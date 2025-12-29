@@ -75,6 +75,7 @@ function TeacherRow({
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
 }) {
   const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
+  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
 
   return (
     <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
@@ -92,32 +93,53 @@ function TeacherRow({
               {roleLabels[teacher.role]}
             </Badge>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-card border shadow-lg z-50">
             <SelectItem value="admin">מנהל</SelectItem>
             <SelectItem value="teacher">מורה</SelectItem>
           </SelectContent>
         </Select>
       </TableCell>
       <TableCell>
-        <div className="flex flex-wrap gap-2">
-          {classes?.map((cls) => {
-            const isAssigned = teacherClassIds?.includes(cls.id);
-            return (
-              <label 
-                key={cls.id} 
-                className="flex items-center gap-1 text-sm cursor-pointer"
-              >
-                <Checkbox 
-                  checked={isAssigned}
-                  onCheckedChange={(checked) => {
-                    onClassToggle(teacher.user_id, cls.id, checked ? 'add' : 'remove');
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-8 gap-2 min-w-[120px] justify-between">
+              <span className="truncate">
+                {assignedClasses.length === 0 
+                  ? 'בחר כיתות' 
+                  : assignedClasses.length === 1
+                    ? assignedClasses[0].name
+                    : `${assignedClasses.length} כיתות`}
+              </span>
+              <MoreHorizontal className="h-4 w-4 shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48 bg-card border shadow-lg z-50">
+            {classes?.map((cls) => {
+              const isAssigned = teacherClassIds?.includes(cls.id);
+              return (
+                <DropdownMenuItem
+                  key={cls.id}
+                  className="flex items-center gap-2 cursor-pointer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onClassToggle(teacher.user_id, cls.id, isAssigned ? 'remove' : 'add');
                   }}
-                />
-                {cls.name}
-              </label>
-            );
-          })}
-        </div>
+                >
+                  <Checkbox 
+                    checked={isAssigned}
+                    className="pointer-events-none"
+                  />
+                  <span>{cls.name}</span>
+                </DropdownMenuItem>
+              );
+            })}
+            {(!classes || classes.length === 0) && (
+              <DropdownMenuItem disabled>
+                אין כיתות במערכת
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </TableCell>
       <TableCell>
         <Badge variant={teacher.is_active ? 'default' : 'secondary'}>
@@ -131,7 +153,7 @@ function TeacherRow({
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
             <DropdownMenuItem
               onClick={() => onToggleActive(teacher.user_id, teacher.is_active)}
               disabled={teacher.user_id === profile?.user_id}
