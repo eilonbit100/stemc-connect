@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = async (userId: string): Promise<Profile | null> => {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -46,7 +46,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       }
 
-      return data as Profile | null;
+      // If profile exists, return it
+      if (data) {
+        return data as Profile;
+      }
+
+      // No profile found - try to create one via ensure-profile edge function
+      console.log('No profile found, calling ensure-profile...');
+      const { data: ensureData, error: ensureError } = await supabase.functions.invoke('ensure-profile');
+      
+      if (ensureError) {
+        console.error('Error ensuring profile:', ensureError);
+        return null;
+      }
+
+      if (ensureData?.profile) {
+        console.log('Profile created/fetched via ensure-profile:', ensureData.profile);
+        return ensureData.profile as Profile;
+      }
+
+      return null;
     } catch (error) {
       console.error('Error fetching profile:', error);
       return null;
