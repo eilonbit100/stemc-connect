@@ -1,0 +1,468 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { 
+  Save, 
+  Send, 
+  Upload, 
+  X, 
+  FileText, 
+  Image as ImageIcon, 
+  File,
+  Loader2,
+  CheckCircle,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import type { Question } from '@/hooks/useQuestions';
+import { 
+  useSaveAnswer, 
+  useUploadFile, 
+  useDeleteFile,
+  type AnswerWithFiles,
+  type AnswerStatus,
+} from '@/hooks/useAnswers';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+interface SubmissionFormProps {
+  taskId: string;
+  questions: Question[];
+  existingAnswers: AnswerWithFiles[];
+  onSubmitSuccess?: () => void;
+}
+
+const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode; className: string }> = {
+  draft: {
+    label: 'טיוטה',
+    icon: <Save className="h-4 w-4" />,
+    className: 'bg-muted text-muted-foreground',
+  },
+  submitted: {
+    label: 'הוגש',
+    icon: <Send className="h-4 w-4" />,
+    className: 'bg-primary/20 text-primary',
+  },
+  waiting_review: {
+    label: 'ממתין לבדיקה',
+    icon: <Clock className="h-4 w-4" />,
+    className: 'bg-yellow-500/20 text-yellow-600',
+  },
+  returned: {
+    label: 'הוחזר לתיקון',
+    icon: <AlertCircle className="h-4 w-4" />,
+    className: 'bg-purple-500/20 text-purple-600',
+  },
+  approved: {
+    label: 'אושר',
+    icon: <CheckCircle className="h-4 w-4" />,
+    className: 'bg-success/20 text-success',
+  },
+};
+
+export function SubmissionForm({ 
+  taskId, 
+  questions, 
+  existingAnswers,
+  onSubmitSuccess,
+}: SubmissionFormProps) {
+  const navigate = useNavigate();
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [hasChanges, setHasChanges] = useState(false);
+  const [showExitDialog, setShowExitDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const saveAnswer = useSaveAnswer();
+  const uploadFile = useUploadFile();
+  const deleteFile = useDeleteFile();
+
+  // Initialize answers from existing data
+  useEffect(() => {
+    const initial: Record<string, string> = {};
+    existingAnswers.forEach(answer => {
+      initial[answer.question_id] = answer.student_note || '';
+    });
+    setAnswers(initial);
+  }, [existingAnswers]);
+
+  // Handle unsaved changes warning
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasChanges]);
+
+  const handleTextChange = (questionId: string, value: string) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+    setHasChanges(true);
+  };
+
+  // Auto-save draft after 2 seconds of no typing
+  const autoSaveTimeouts = useRef<Record<string, NodeJS.Timeout>>({});
+
+  const triggerAutoSave = useCallback((questionId: string, text: string) => {
+    if (autoSaveTimeouts.current[questionId]) {
+      clearTimeout(autoSaveTimeouts.current[questionId]);
+    }
+
+    autoSaveTimeouts.current[questionId] = setTimeout(async () => {
+      try {
+        await saveAnswer.mutateAsync({
+          questionId,
+          taskId,
+          studentNote: text,
+          submit: false,
+        });
+        setHasChanges(false);
+        toast.success('נשמר כטיוטה', { duration: 1500 });
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+      }
+    }, 2000);
+  }, [saveAnswer, taskId]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(autoSaveTimeouts.current).forEach(clearTimeout);
+    };
+  }, []);
+
+  const handleTextChangeWithAutoSave = (questionId: string, value: string) => {
+    handleTextChange(questionId, value);
+    triggerAutoSave(questionId, value);
+  };
+
+  const handleSaveDraft = async (questionId: string) => {
+    try {
+      await saveAnswer.mutateAsync({
+        questionId,
+        taskId,
+        studentNote: answers[questionId] || '',
+        submit: false,
+      });
+      setHasChanges(false);
+      toast.success('נשמר כטיוטה');
+    } catch (error) {
+      toast.error('שגיאה בשמירה');
+    }
+  };
+
+  const handleSubmit = async (questionId: string) => {
+    const text = answers[questionId] || '';
+    if (!text.trim()) {
+      toast.error('יש להזין תשובה לפני השליחה');
+      return;
+    }
+
+    try {
+      await saveAnswer.mutateAsync({
+        questionId,
+        taskId,
+        studentNote: text,
+        submit: true,
+      });
+      setHasChanges(false);
+      toast.success('הוגש בהצלחה!');
+      onSubmitSuccess?.();
+    } catch (error) {
+      toast.error('שגיאה בהגשה');
+    }
+  };
+
+  const handleFileUpload = async (questionId: string, files: FileList | null) => {
+    if (!files || files.length === 0) return;
+
+    const existingAnswer = existingAnswers.find(a => a.question_id === questionId);
+    if (!existingAnswer) {
+      // Create answer first
+      try {
+        const newAnswer = await saveAnswer.mutateAsync({
+          questionId,
+          taskId,
+          studentNote: answers[questionId] || '',
+          submit: false,
+        });
+
+        for (const file of Array.from(files)) {
+          await uploadFile.mutateAsync({
+            answerId: newAnswer.id,
+            taskId,
+            file,
+          });
+        }
+        toast.success('הקבצים הועלו בהצלחה');
+      } catch (error) {
+        toast.error('שגיאה בהעלאת הקבצים');
+      }
+    } else {
+      for (const file of Array.from(files)) {
+        try {
+          await uploadFile.mutateAsync({
+            answerId: existingAnswer.id,
+            taskId,
+            file,
+          });
+        } catch (error) {
+          toast.error(`שגיאה בהעלאת ${file.name}`);
+        }
+      }
+      toast.success('הקבצים הועלו בהצלחה');
+    }
+  };
+
+  const handleDeleteFile = async (fileId: string, fileUrl: string) => {
+    try {
+      await deleteFile.mutateAsync({ fileId, fileUrl });
+      toast.success('הקובץ נמחק');
+    } catch (error) {
+      toast.error('שגיאה במחיקת הקובץ');
+    }
+  };
+
+  const getFileIcon = (type: string | null) => {
+    if (!type) return <File className="h-4 w-4" />;
+    if (type.startsWith('image/')) return <ImageIcon className="h-4 w-4" />;
+    if (type.includes('pdf')) return <FileText className="h-4 w-4" />;
+    return <File className="h-4 w-4" />;
+  };
+
+  const formatFileSize = (bytes: number | null) => {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleNavigateBack = () => {
+    if (hasChanges) {
+      setShowExitDialog(true);
+    } else {
+      navigate(-1);
+    }
+  };
+
+  const confirmNavigation = () => {
+    setShowExitDialog(false);
+    setHasChanges(false);
+    if (pendingNavigation) {
+      navigate(pendingNavigation);
+    } else {
+      navigate(-1);
+    }
+  };
+
+  return (
+    <>
+      <div className="space-y-6">
+        {/* Instructions */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+                <FileText className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-medium text-foreground mb-1">הנחיות להגשה</h3>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  <li>• ענה על כל השאלות בצורה מפורטת</li>
+                  <li>• ניתן להעלות קבצים נלווים (תמונות, מסמכים, וידאו)</li>
+                  <li>• התשובות נשמרות אוטומטית כטיוטה</li>
+                  <li>• לחץ "שלח" כשסיימת להגיש את התשובה</li>
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Questions */}
+        {questions.map((question, index) => {
+          const existingAnswer = existingAnswers.find(a => a.question_id === question.id);
+          const status = existingAnswer?.status || 'draft';
+          const isLocked = status === 'approved' || status === 'submitted' || status === 'waiting_review';
+          const canEdit = status === 'draft' || status === 'returned' || !existingAnswer;
+          const statusInfo = statusConfig[status];
+
+          return (
+            <Card 
+              key={question.id} 
+              className={cn(
+                "transition-all duration-200",
+                isLocked && "opacity-80"
+              )}
+            >
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between gap-4">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                      {index + 1}
+                    </span>
+                    <span>{question.text}</span>
+                  </CardTitle>
+                  {existingAnswer && (
+                    <Badge className={cn("gap-1.5", statusInfo.className)}>
+                      {statusInfo.icon}
+                      {statusInfo.label}
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Text Answer */}
+                <div>
+                  <Textarea
+                    placeholder="כתוב את תשובתך כאן..."
+                    value={answers[question.id] || ''}
+                    onChange={(e) => handleTextChangeWithAutoSave(question.id, e.target.value)}
+                    disabled={!canEdit}
+                    className="min-h-[120px] resize-y"
+                    dir="rtl"
+                  />
+                </div>
+
+                {/* Feedback from teacher */}
+                {existingAnswer?.feedback && (
+                  <div className="p-4 rounded-lg bg-accent/10 border border-accent/20">
+                    <div className="flex items-center gap-2 mb-2">
+                      <AlertCircle className="h-4 w-4 text-accent" />
+                      <span className="font-medium text-sm">הערת המורה:</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{existingAnswer.feedback}</p>
+                  </div>
+                )}
+
+                {/* Grade */}
+                {existingAnswer?.grade !== null && existingAnswer?.grade !== undefined && (
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-lg px-3 py-1">
+                      ציון: {existingAnswer.grade}
+                    </Badge>
+                  </div>
+                )}
+
+                {/* Files */}
+                {existingAnswer?.files && existingAnswer.files.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">קבצים מצורפים:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {existingAnswer.files.map(file => (
+                        <div 
+                          key={file.id}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted text-sm"
+                        >
+                          {getFileIcon(file.file_type)}
+                          <span className="truncate max-w-[150px]">{file.file_name}</span>
+                          <span className="text-muted-foreground text-xs">
+                            {formatFileSize(file.file_size)}
+                          </span>
+                          {canEdit && (
+                            <button
+                              onClick={() => handleDeleteFile(file.id, file.file_url)}
+                              className="text-destructive hover:text-destructive/80 transition-colors"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Actions */}
+                {canEdit && (
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <input
+                      type="file"
+                      multiple
+                      className="hidden"
+                      ref={(el) => { fileInputRefs.current[question.id] = el; }}
+                      onChange={(e) => handleFileUpload(question.id, e.target.files)}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRefs.current[question.id]?.click()}
+                      disabled={uploadFile.isPending}
+                    >
+                      {uploadFile.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                      ) : (
+                        <Upload className="h-4 w-4 ml-2" />
+                      )}
+                      העלה קבצים
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSaveDraft(question.id)}
+                      disabled={saveAnswer.isPending}
+                    >
+                      {saveAnswer.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                      ) : (
+                        <Save className="h-4 w-4 ml-2" />
+                      )}
+                      שמור טיוטה
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => handleSubmit(question.id)}
+                      disabled={saveAnswer.isPending || !answers[question.id]?.trim()}
+                      className="gradient-primary"
+                    >
+                      {saveAnswer.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                      ) : (
+                        <Send className="h-4 w-4 ml-2" />
+                      )}
+                      {status === 'returned' ? 'עדכן הגשה' : 'שלח'}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Exit confirmation dialog */}
+      <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>יש שינויים שלא נשמרו</AlertDialogTitle>
+            <AlertDialogDescription>
+              האם אתה בטוח שברצונך לצאת? השינויים שביצעת לא נשמרו.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>הישאר</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmNavigation} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              צא בלי לשמור
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
