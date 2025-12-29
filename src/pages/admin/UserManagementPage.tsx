@@ -39,7 +39,10 @@ import {
   UserCheck,
   UserX,
   Users,
-  BookOpen
+  BookOpen,
+  Eye,
+  EyeOff,
+  Copy
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -57,6 +60,46 @@ const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = 
   teacher: 'secondary',
   student: 'outline',
 };
+
+// Password display component with show/hide and copy
+function PasswordCell({ password }: { password: string | null }) {
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleCopy = async () => {
+    if (password) {
+      await navigator.clipboard.writeText(password);
+      toast.success('הסיסמה הועתקה');
+    }
+  };
+
+  if (!password) {
+    return <span className="text-muted-foreground">-</span>;
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      <code className="text-sm bg-muted px-2 py-1 rounded font-mono" dir="ltr">
+        {showPassword ? password : '••••••••'}
+      </code>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-6 w-6"
+        onClick={() => setShowPassword(!showPassword)}
+      >
+        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-6 w-6"
+        onClick={handleCopy}
+      >
+        <Copy className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+}
 
 // Teacher row component with class assignments
 function TeacherRow({ 
@@ -81,6 +124,14 @@ function TeacherRow({
     <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
       <TableCell className="font-medium">
         {teacher.full_name || 'ללא שם'}
+      </TableCell>
+      <TableCell className="text-muted-foreground">
+        <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
+          {teacher.email || '-'}
+        </code>
+      </TableCell>
+      <TableCell>
+        <PasswordCell password={teacher.initial_password} />
       </TableCell>
       <TableCell>
         <Select
@@ -338,6 +389,8 @@ export default function UserManagementPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-right">שם</TableHead>
+                    <TableHead className="text-right">אימייל</TableHead>
+                    <TableHead className="text-right">סיסמה</TableHead>
                     <TableHead className="text-right">תפקיד</TableHead>
                     <TableHead className="text-right">כיתות מוקצות</TableHead>
                     <TableHead className="text-right">סטטוס</TableHead>
@@ -347,13 +400,13 @@ export default function UserManagementPage() {
                 <TableBody>
                   {isLoading ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         טוען...
                       </TableCell>
                     </TableRow>
                   ) : teachersAndAdmins?.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         לא נמצאו מורים או מנהלים
                       </TableCell>
                     </TableRow>
@@ -379,11 +432,12 @@ export default function UserManagementPage() {
           {classes?.map((cls) => (
             <TabsContent key={cls.id} value={cls.id} className="space-y-6">
               <div className="border rounded-lg bg-card overflow-hidden">
-                <Table>
+              <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-right">שם</TableHead>
                       <TableHead className="text-right">אימייל</TableHead>
+                      <TableHead className="text-right">סיסמה</TableHead>
                       <TableHead className="text-right">קבוצה</TableHead>
                       <TableHead className="text-right">סטטוס</TableHead>
                       <TableHead className="text-right w-12"></TableHead>
@@ -392,13 +446,13 @@ export default function UserManagementPage() {
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           טוען...
                         </TableCell>
                       </TableRow>
                     ) : getStudentsByClass(cls.id)?.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           אין תלמידים בכיתה זו
                         </TableCell>
                       </TableRow>
@@ -410,12 +464,15 @@ export default function UserManagementPage() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
-                              {(student as any).email || '-'}
+                              {student.email || '-'}
                             </code>
                           </TableCell>
                           <TableCell>
+                            <PasswordCell password={student.initial_password} />
+                          </TableCell>
+                          <TableCell>
                             <Badge variant="outline">
-                              קבוצה {(student as any).group_number || '-'}
+                              קבוצה {student.group_number || '-'}
                             </Badge>
                           </TableCell>
                           <TableCell>

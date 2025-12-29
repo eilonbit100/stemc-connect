@@ -15,6 +15,7 @@ export interface UserView {
   class_id: string | null;
   class_name: string | null;
   group_number: number | null;
+  initial_password: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -49,7 +50,8 @@ export function useUsers() {
           role: profile.role,
           class_id: profile.class_id,
           class_name: userClass?.name || null,
-          group_number: (profile as any).group_number || null,
+          group_number: profile.group_number || null,
+          initial_password: profile.initial_password || null,
           is_active: profile.is_active,
           created_at: profile.created_at,
         };
