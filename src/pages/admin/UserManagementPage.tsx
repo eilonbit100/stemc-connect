@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { 
   GraduationCap, 
   LogOut, 
@@ -277,9 +278,9 @@ export default function UserManagementPage() {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="mb-6">
-          <div className="relative max-w-md">
+        {/* Search and Add User */}
+        <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="relative max-w-md flex-1">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="חיפוש לפי שם..."
@@ -288,6 +289,7 @@ export default function UserManagementPage() {
               className="pr-10"
             />
           </div>
+          <CreateUserDialog classes={classes || []} />
         </div>
 
         <Tabs defaultValue="teachers" className="space-y-6">
