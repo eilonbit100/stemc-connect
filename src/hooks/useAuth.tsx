@@ -120,6 +120,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             error: new Error(`התפקיד שנבחר (${roleLabels[expectedRole] || expectedRole}) אינו תואם לחשבון שלך. התפקיד שלך: ${roleLabels[profileData.role] || profileData.role}`) 
           };
         }
+        
+        // Update profile state immediately to trigger redirect
+        setProfile(profileData);
       }
 
       return { error: null };
