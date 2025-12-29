@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap, Users, Shield } from 'lucide-react';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 
 const emailSchema = z.string().email('כתובת אימייל לא תקינה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
@@ -48,6 +49,27 @@ export default function Auth() {
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [preparingAccount, setPreparingAccount] = useState(false);
+  const [noAdminExists, setNoAdminExists] = useState(false);
+
+  // Check if admin exists when user is logged in but has no profile
+  useEffect(() => {
+    const checkAdminExists = async () => {
+      if (user && !profile) {
+        // Check if any admin exists
+        const { data } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('role', 'admin')
+          .eq('is_active', true)
+          .limit(1);
+        
+        setNoAdminExists(!data || data.length === 0);
+      }
+    };
+    
+    checkAdminExists();
+  }, [user, profile]);
 
   useEffect(() => {
     if (user && profile) {
@@ -56,8 +78,11 @@ export default function Auth() {
       } else {
         navigate('/dashboard', { replace: true });
       }
+    } else if (user && !profile && !authLoading) {
+      // User is logged in but no profile - show preparing message
+      setPreparingAccount(true);
     }
-  }, [user, profile, navigate]);
+  }, [user, profile, authLoading, navigate]);
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
@@ -144,10 +169,73 @@ export default function Auth() {
     }
   };
 
+  const handleBootstrapAdmin = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('bootstrap-admin');
+      
+      if (error) {
+        toast.error('שגיאה בהגדרת מנהל ראשי');
+        console.error('Bootstrap admin error:', error);
+      } else if (data?.error) {
+        toast.error(data.error);
+      } else {
+        toast.success('הוגדרת כמנהל ראשי!');
+        // Reload the page to refresh profile
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Bootstrap admin error:', err);
+      toast.error('שגיאה בהגדרת מנהל ראשי');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Show preparing account state when user logged in but no profile yet
+  if (preparingAccount && user && !profile) {
+    return (
+      <div className="min-h-screen gradient-hero flex flex-col items-center justify-center p-4">
+        <Card className="w-full max-w-md shadow-elegant">
+          <CardHeader className="text-center">
+            <CardTitle className="text-xl font-bold">מכינים את החשבון...</CardTitle>
+            <CardDescription>אנא המתן רגע</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center gap-4">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            
+            {noAdminExists && (
+              <div className="w-full mt-4 p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
+                <p className="text-sm text-amber-800 dark:text-amber-200 text-center mb-3">
+                  לא קיים מנהל במערכת. האם תרצה להיות המנהל הראשי?
+                </p>
+                <Button
+                  onClick={handleBootstrapAdmin}
+                  disabled={loading}
+                  className="w-full"
+                  variant="default"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      מעבד...
+                    </>
+                  ) : (
+                    'הגדר אותי כמנהל ראשי'
+                  )}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     );
   }
