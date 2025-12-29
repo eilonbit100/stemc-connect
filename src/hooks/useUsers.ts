@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
@@ -22,6 +23,33 @@ export interface UserView {
 
 export function useUsers() {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for profiles changes
+  useEffect(() => {
+    if (!profile || profile.role !== 'admin') return;
+
+    const channel = supabase
+      .channel('profiles-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'profiles',
+        },
+        (payload) => {
+          console.log('Profiles table changed:', payload);
+          // Invalidate and refetch users when profiles change
+          queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profile, queryClient]);
 
   return useQuery({
     queryKey: ['admin-users'],
