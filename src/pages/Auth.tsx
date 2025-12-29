@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap, KeyRound } from 'lucide-react';
 import { z } from 'zod';
+import { validateAndUseInvitationCode } from '@/hooks/useInvitationCodes';
 
 const emailSchema = z.string().email('כתובת אימייל לא תקינה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
@@ -22,6 +23,7 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [invitationCode, setInvitationCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
@@ -80,7 +82,7 @@ export default function Auth() {
           toast.success('התחברת בהצלחה!');
         }
       } else if (mode === 'signup') {
-        const { error } = await signUp(email, password, fullName);
+        const { error, data } = await signUp(email, password, fullName);
         if (error) {
           if (error.message.includes('already registered')) {
             toast.error('המשתמש כבר רשום במערכת');
@@ -88,7 +90,17 @@ export default function Auth() {
             toast.error(error.message);
           }
         } else {
-          toast.success('נרשמת בהצלחה! מתחבר...');
+          // If invitation code was provided, apply it
+          if (invitationCode.trim() && data?.user?.id) {
+            const result = await validateAndUseInvitationCode(invitationCode.trim(), data.user.id);
+            if (result.valid) {
+              toast.success(`נרשמת בהצלחה כ${result.role === 'teacher' ? 'מורה' : 'מנהל'}!`);
+            } else {
+              toast.warning(result.error || 'קוד ההזמנה לא תקין, נרשמת כתלמיד');
+            }
+          } else {
+            toast.success('נרשמת בהצלחה! מתחבר...');
+          }
         }
       } else if (mode === 'forgot-password') {
         const { error } = await resetPassword(email);
@@ -210,6 +222,28 @@ export default function Auth() {
                 {errors.password && (
                   <p className="text-sm text-destructive">{errors.password}</p>
                 )}
+              </div>
+            )}
+
+            {mode === 'signup' && (
+              <div className="space-y-2">
+                <Label htmlFor="invitationCode">קוד הזמנה (למורים/מנהלים)</Label>
+                <div className="relative">
+                  <KeyRound className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="invitationCode"
+                    type="text"
+                    placeholder="השאר ריק להרשמה כתלמיד"
+                    value={invitationCode}
+                    onChange={(e) => setInvitationCode(e.target.value.toUpperCase())}
+                    className="pr-10 font-mono"
+                    dir="ltr"
+                    maxLength={8}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  אם קיבלת קוד הזמנה ממנהל, הכנס אותו כאן
+                </p>
               </div>
             )}
 
