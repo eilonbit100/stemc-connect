@@ -150,7 +150,7 @@ export default function Auth() {
 
   const getDescription = () => {
     switch (mode) {
-      case 'login': return `כניסה כ${userTypeConfig[selectedUserType].label}`;
+      case 'login': return 'הכנס עם האימייל והסיסמה שלך';
       case 'signup': return 'צור חשבון חדש במערכת';
       case 'forgot-password': return 'הכנס את כתובת האימייל שלך לאיפוס סיסמה';
     }
@@ -179,8 +179,8 @@ export default function Auth() {
         </div>
       </div>
 
-      {/* User Type Selector */}
-      {mode !== 'forgot-password' && (
+      {/* User Type Selector - Only show for signup */}
+      {mode === 'signup' && (
         <div className="w-full max-w-md mb-4 animate-slide-up">
           <div className="grid grid-cols-3 gap-2">
             {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
