@@ -15,6 +15,7 @@ import NotFound from "./pages/NotFound";
 import TopicsPlaylist from "./pages/student/TopicsPlaylist";
 import TopicPage from "./pages/student/TopicPage";
 import TaskGroupPage from "./pages/student/TaskGroupPage";
+import TaskSubmissionPage from "./pages/student/TaskSubmissionPage";
 
 const queryClient = new QueryClient();
 

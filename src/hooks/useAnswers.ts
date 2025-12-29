@@ -1,0 +1,296 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from 'sonner';
+
+export type AnswerStatus = 'draft' | 'submitted' | 'waiting_review' | 'returned' | 'approved';
+
+export interface Answer {
+  id: string;
+  student_id: string;
+  task_id: string;
+  question_id: string;
+  student_note: string | null;
+  status: AnswerStatus;
+  feedback: string | null;
+  grade: number | null;
+  grader_id: string | null;
+  submitted_at: string | null;
+  graded_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnswerFile {
+  id: string;
+  answer_id: string;
+  file_url: string;
+  file_name: string;
+  file_type: string | null;
+  file_size: number | null;
+  created_at: string;
+}
+
+export interface AnswerWithFiles extends Answer {
+  files: AnswerFile[];
+}
+
+// Get all answers for a task
+export function useTaskAnswers(taskId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ['answers', taskId, user?.id],
+    queryFn: async () => {
+      if (!taskId || !user?.id) return [];
+
+      const { data: answers, error } = await supabase
+        .from('answers')
+        .select('*')
+        .eq('task_id', taskId)
+        .eq('student_id', user.id);
+
+      if (error) throw error;
+
+      // Fetch files for each answer
+      if (answers && answers.length > 0) {
+        const answerIds = answers.map(a => a.id);
+        const { data: files, error: filesError } = await supabase
+          .from('answer_files')
+          .select('*')
+          .in('answer_id', answerIds);
+
+        if (filesError) throw filesError;
+
+        const answersWithFiles: AnswerWithFiles[] = answers.map(answer => ({
+          ...answer,
+          status: answer.status as AnswerStatus,
+          files: files?.filter(f => f.answer_id === answer.id) || [],
+        }));
+
+        return answersWithFiles;
+      }
+
+      return [] as AnswerWithFiles[];
+    },
+    enabled: !!taskId && !!user?.id,
+  });
+}
+
+// Get a specific answer for a question
+export function useAnswer(questionId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ['answer', questionId, user?.id],
+    queryFn: async () => {
+      if (!questionId || !user?.id) return null;
+
+      const { data, error } = await supabase
+        .from('answers')
+        .select('*')
+        .eq('question_id', questionId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (!data) return null;
+
+      // Fetch files
+      const { data: files, error: filesError } = await supabase
+        .from('answer_files')
+        .select('*')
+        .eq('answer_id', data.id);
+
+      if (filesError) throw filesError;
+
+      return {
+        ...data,
+        status: data.status as AnswerStatus,
+        files: files || [],
+      } as AnswerWithFiles;
+    },
+    enabled: !!questionId && !!user?.id,
+  });
+}
+
+// Save draft or submit answer
+export function useSaveAnswer() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      questionId,
+      taskId,
+      studentNote,
+      submit = false,
+    }: {
+      questionId: string;
+      taskId: string;
+      studentNote: string;
+      submit?: boolean;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      // Check if answer exists
+      const { data: existing } = await supabase
+        .from('answers')
+        .select('id, status')
+        .eq('question_id', questionId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+
+      const newStatus = submit ? 'submitted' : 'draft';
+      const submittedAt = submit ? new Date().toISOString() : null;
+
+      if (existing) {
+        // Update existing
+        const { data, error } = await supabase
+          .from('answers')
+          .update({
+            student_note: studentNote,
+            status: newStatus,
+            submitted_at: submit ? submittedAt : existing.status === 'draft' ? null : undefined,
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      } else {
+        // Insert new
+        const { data, error } = await supabase
+          .from('answers')
+          .insert({
+            question_id: questionId,
+            task_id: taskId,
+            student_id: user.id,
+            student_note: studentNote,
+            status: newStatus,
+            submitted_at: submittedAt,
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      }
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['answer', variables.questionId] });
+      queryClient.invalidateQueries({ queryKey: ['answers', variables.taskId] });
+      queryClient.invalidateQueries({ queryKey: ['task-status'] });
+    },
+  });
+}
+
+// Upload file
+export function useUploadFile() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      answerId,
+      taskId,
+      file,
+    }: {
+      answerId: string;
+      taskId: string;
+      file: File;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      const timestamp = Date.now();
+      const filePath = `${user.id}/${taskId}/${timestamp}_${file.name}`;
+
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from('submissions')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('submissions')
+        .getPublicUrl(filePath);
+
+      // Save file record
+      const { data, error } = await supabase
+        .from('answer_files')
+        .insert({
+          answer_id: answerId,
+          file_url: filePath,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['answer'] });
+      queryClient.invalidateQueries({ queryKey: ['answers'] });
+    },
+    onError: (error) => {
+      toast.error('שגיאה בהעלאת הקובץ');
+      console.error('Upload error:', error);
+    },
+  });
+}
+
+// Delete file
+export function useDeleteFile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ fileId, fileUrl }: { fileId: string; fileUrl: string }) => {
+      // Delete from storage
+      const { error: storageError } = await supabase.storage
+        .from('submissions')
+        .remove([fileUrl]);
+
+      if (storageError) throw storageError;
+
+      // Delete record
+      const { error } = await supabase
+        .from('answer_files')
+        .delete()
+        .eq('id', fileId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['answer'] });
+      queryClient.invalidateQueries({ queryKey: ['answers'] });
+    },
+  });
+}
+
+// Compute task status from answers
+export function computeTaskStatus(answers: AnswerWithFiles[]): 'not_submitted' | 'draft' | 'pending_review' | 'returned' | 'approved' {
+  if (!answers || answers.length === 0) return 'not_submitted';
+
+  const statuses = answers.map(a => a.status);
+
+  // If any is returned, task is returned
+  if (statuses.some(s => s === 'returned')) return 'returned';
+
+  // If all are approved, task is approved
+  if (statuses.every(s => s === 'approved')) return 'approved';
+
+  // If any is submitted/waiting_review, task is pending
+  if (statuses.some(s => s === 'submitted' || s === 'waiting_review')) return 'pending_review';
+
+  // If any is draft, task is draft
+  if (statuses.some(s => s === 'draft')) return 'draft';
+
+  return 'not_submitted';
+}

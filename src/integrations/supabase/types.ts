@@ -14,8 +14,137 @@ export type Database = {
   }
   public: {
     Tables: {
+      answer_files: {
+        Row: {
+          answer_id: string
+          created_at: string
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+        }
+        Insert: {
+          answer_id: string
+          created_at?: string
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+        }
+        Update: {
+          answer_id?: string
+          created_at?: string
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "answer_files_answer_id_fkey"
+            columns: ["answer_id"]
+            isOneToOne: false
+            referencedRelation: "answers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      answers: {
+        Row: {
+          created_at: string
+          feedback: string | null
+          grade: number | null
+          graded_at: string | null
+          grader_id: string | null
+          id: string
+          question_id: string
+          status: Database["public"]["Enums"]["answer_status"]
+          student_id: string
+          student_note: string | null
+          submitted_at: string | null
+          task_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          feedback?: string | null
+          grade?: number | null
+          graded_at?: string | null
+          grader_id?: string | null
+          id?: string
+          question_id: string
+          status?: Database["public"]["Enums"]["answer_status"]
+          student_id: string
+          student_note?: string | null
+          submitted_at?: string | null
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          feedback?: string | null
+          grade?: number | null
+          graded_at?: string | null
+          grader_id?: string | null
+          id?: string
+          question_id?: string
+          status?: Database["public"]["Enums"]["answer_status"]
+          student_id?: string
+          student_note?: string | null
+          submitted_at?: string | null
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "answers_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classes: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          school_year: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          school_year?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          school_year?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          class_id: string | null
           created_at: string
           full_name: string | null
           id: string
@@ -25,6 +154,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          class_id?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
@@ -34,6 +164,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          class_id?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
@@ -42,7 +173,53 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      questions: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          order: number
+          task_id: string
+          text: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          order?: number
+          task_id: string
+          text: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          order?: number
+          task_id?: string
+          text?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       submissions: {
         Row: {
@@ -155,6 +332,35 @@ export type Database = {
           },
         ]
       }
+      teacher_classes: {
+        Row: {
+          class_id: string
+          created_at: string
+          id: string
+          teacher_id: string
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          id?: string
+          teacher_id: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_classes_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           coming_soon_text: string | null
@@ -225,6 +431,12 @@ export type Database = {
       is_user_active: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
+      answer_status:
+        | "draft"
+        | "submitted"
+        | "waiting_review"
+        | "returned"
+        | "approved"
       app_role: "admin" | "teacher" | "student"
       submission_status:
         | "not_submitted"
@@ -358,6 +570,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      answer_status: [
+        "draft",
+        "submitted",
+        "waiting_review",
+        "returned",
+        "approved",
+      ],
       app_role: ["admin", "teacher", "student"],
       submission_status: [
         "not_submitted",

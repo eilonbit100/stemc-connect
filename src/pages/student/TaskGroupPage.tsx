@@ -70,6 +70,7 @@ export default function TaskGroupPage() {
               title={task.title}
               description={task.description}
               status={task.status}
+              onClick={() => navigate(`/student/topic/${topicId}/group/${groupId}/task/${task.id}`)}
             />
           </div>
         ))}
