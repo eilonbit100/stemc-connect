@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.create-demo-data]
 verify_jwt = false
+
+[functions.get-users]
+verify_jwt = false

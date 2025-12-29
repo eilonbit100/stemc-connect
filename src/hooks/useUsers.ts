@@ -26,38 +26,27 @@ export function useUsers() {
   return useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
-      // Fetch all profiles
-      const { data: profiles, error: profilesError } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
+      // Get current session for authorization
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
 
-      if (profilesError) throw profilesError;
+      if (!accessToken) {
+        throw new Error('No access token available');
+      }
 
-      // Fetch all classes
-      const { data: classes } = await supabase
-        .from('classes')
-        .select('id, name');
-
-      // Build the view
-      const users: UserView[] = (profiles || []).map(profile => {
-        const userClass = classes?.find(c => c.id === profile.class_id);
-
-        return {
-          id: profile.id,
-          user_id: profile.user_id,
-          full_name: profile.full_name,
-          role: profile.role,
-          class_id: profile.class_id,
-          class_name: userClass?.name || null,
-          group_number: profile.group_number || null,
-          initial_password: profile.initial_password || null,
-          is_active: profile.is_active,
-          created_at: profile.created_at,
-        };
+      // Call edge function to get users with emails
+      const { data, error } = await supabase.functions.invoke('get-users', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       });
 
-      return users;
+      if (error) {
+        console.error('Error fetching users:', error);
+        throw error;
+      }
+
+      return data.users as UserView[];
     },
     enabled: !!profile && profile.role === 'admin',
   });
