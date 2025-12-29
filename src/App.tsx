@@ -17,6 +17,9 @@ import TopicPage from "./pages/student/TopicPage";
 import TaskGroupPage from "./pages/student/TaskGroupPage";
 import TaskSubmissionPage from "./pages/student/TaskSubmissionPage";
 
+// Admin pages
+import UserManagementPage from "./pages/admin/UserManagementPage";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -71,6 +74,16 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={['teacher', 'admin']}>
                   <TeacherDashboard />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Admin Only Routes */}
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <UserManagementPage />
                 </ProtectedRoute>
               }
             />
