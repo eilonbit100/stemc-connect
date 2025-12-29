@@ -95,7 +95,7 @@ export default function Auth() {
 
     try {
       if (mode === 'login') {
-        const { error } = await signIn(email, password);
+        const { error } = await signIn(email, password, selectedUserType);
         if (error) {
           if (error.message.includes('Invalid login credentials')) {
             toast.error('פרטי התחברות שגויים');
@@ -150,13 +150,14 @@ export default function Auth() {
 
   const getDescription = () => {
     switch (mode) {
-      case 'login': return 'הכנס עם האימייל והסיסמה שלך';
+      case 'login': return `כניסה כ${userTypeConfig[selectedUserType].label}`;
       case 'signup': return 'צור חשבון חדש במערכת';
       case 'forgot-password': return 'הכנס את כתובת האימייל שלך לאיפוס סיסמה';
     }
   };
 
-  const showInvitationCodeField = mode === 'signup' && (selectedUserType === 'teacher' || selectedUserType === 'admin');
+  // Only show invitation code for teachers (not admins)
+  const showInvitationCodeField = mode === 'signup' && selectedUserType === 'teacher';
 
   if (authLoading) {
     return (
@@ -179,8 +180,8 @@ export default function Auth() {
         </div>
       </div>
 
-      {/* User Type Selector - Only show for signup */}
-      {mode === 'signup' && (
+      {/* User Type Selector - Show for login and signup (not forgot-password) */}
+      {mode !== 'forgot-password' && (
         <div className="w-full max-w-md mb-4 animate-slide-up">
           <div className="grid grid-cols-3 gap-2">
             {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
@@ -306,9 +307,7 @@ export default function Auth() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {selectedUserType === 'teacher' 
-                    ? 'קבל קוד הזמנה מהמנהל להרשמה כמורה'
-                    : 'קבל קוד הזמנה מהמנהל להרשמה כמנהל'}
+                  קבל קוד הזמנה מהמנהל להרשמה כמורה
                 </p>
               </div>
             )}

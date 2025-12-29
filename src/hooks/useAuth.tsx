@@ -19,7 +19,7 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string, expectedRole?: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error: Error | null; data?: { user: User | null } }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string, expectedRole?: string) => {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -100,12 +100,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error };
       }
 
-      // Check if user is active
+      // Check if user is active and role matches
       if (data.user) {
         const profileData = await fetchProfile(data.user.id);
         if (profileData && !profileData.is_active) {
           await supabase.auth.signOut();
           return { error: new Error('החשבון שלך אינו פעיל. פנה למנהל המערכת.') };
+        }
+        
+        // Validate role if expectedRole is provided
+        if (expectedRole && profileData && profileData.role !== expectedRole) {
+          await supabase.auth.signOut();
+          const roleLabels: Record<string, string> = {
+            admin: 'מנהל',
+            teacher: 'מורה',
+            student: 'תלמיד'
+          };
+          return { 
+            error: new Error(`התפקיד שנבחר (${roleLabels[expectedRole] || expectedRole}) אינו תואם לחשבון שלך. התפקיד שלך: ${roleLabels[profileData.role] || profileData.role}`) 
+          };
         }
       }
 
