@@ -1,0 +1,67 @@
+import { LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+interface AdminDashboardCardProps {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  to: string;
+  disabled?: boolean;
+  comingSoonText?: string;
+}
+
+export function AdminDashboardCard({
+  title,
+  description,
+  icon: Icon,
+  to,
+  disabled = false,
+  comingSoonText = 'בקרוב',
+}: AdminDashboardCardProps) {
+  const content = (
+    <div
+      className={`
+        relative overflow-hidden rounded-2xl p-8
+        bg-card border border-border
+        transition-all duration-300
+        ${disabled 
+          ? 'opacity-60 cursor-not-allowed' 
+          : 'hover:shadow-lg hover:shadow-primary/10 hover:border-primary/30 hover:-translate-y-1 cursor-pointer'
+        }
+      `}
+    >
+      {/* Background gradient effect */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      
+      {/* Coming soon badge */}
+      {disabled && (
+        <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-muted text-muted-foreground text-sm font-medium">
+          {comingSoonText}
+        </div>
+      )}
+
+      {/* Icon */}
+      <div className={`
+        w-16 h-16 rounded-xl mb-6 flex items-center justify-center
+        ${disabled ? 'bg-muted' : 'bg-primary/10'}
+        transition-colors duration-300
+      `}>
+        <Icon className={`w-8 h-8 ${disabled ? 'text-muted-foreground' : 'text-primary'}`} />
+      </div>
+
+      {/* Content */}
+      <h3 className="text-xl font-bold text-foreground mb-2">{title}</h3>
+      <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
+    </div>
+  );
+
+  if (disabled) {
+    return <div className="group">{content}</div>;
+  }
+
+  return (
+    <Link to={to} className="group block">
+      {content}
+    </Link>
+  );
+}

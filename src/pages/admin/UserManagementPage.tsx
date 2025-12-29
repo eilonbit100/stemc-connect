@@ -292,12 +292,8 @@ export default function UserManagementPage() {
           <CreateUserDialog classes={classes || []} />
         </div>
 
-        <Tabs defaultValue="teachers" className="space-y-6">
+        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6">
           <TabsList className="flex-wrap h-auto gap-1">
-            <TabsTrigger value="teachers" className="gap-2">
-              <Users className="h-4 w-4" />
-              מורים ומנהלים
-            </TabsTrigger>
             {classes?.map((cls) => (
               <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
                 <GraduationCap className="h-4 w-4" />
@@ -307,6 +303,10 @@ export default function UserManagementPage() {
                 </Badge>
               </TabsTrigger>
             ))}
+            <TabsTrigger value="teachers" className="gap-2">
+              <Users className="h-4 w-4" />
+              מורים ומנהלים
+            </TabsTrigger>
           </TabsList>
 
           {/* Teachers Tab */}
@@ -353,7 +353,7 @@ export default function UserManagementPage() {
             </div>
           </TabsContent>
 
-          {/* Class Tabs */}
+          {/* Class Tabs - Now rendered first */}
           {classes?.map((cls) => (
             <TabsContent key={cls.id} value={cls.id} className="space-y-6">
               <div className="border rounded-lg bg-card overflow-hidden">
@@ -361,8 +361,8 @@ export default function UserManagementPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-right">שם</TableHead>
+                      <TableHead className="text-right">אימייל</TableHead>
                       <TableHead className="text-right">קבוצה</TableHead>
-                      <TableHead className="text-right">כיתה</TableHead>
                       <TableHead className="text-right">סטטוס</TableHead>
                       <TableHead className="text-right w-12"></TableHead>
                     </TableRow>
@@ -386,28 +386,15 @@ export default function UserManagementPage() {
                           <TableCell className="font-medium">
                             {student.full_name || 'ללא שם'}
                           </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
+                              {(student as any).email || '-'}
+                            </code>
+                          </TableCell>
                           <TableCell>
                             <Badge variant="outline">
                               קבוצה {(student as any).group_number || '-'}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Select
-                              value={student.class_id || 'none'}
-                              onValueChange={(val) => handleClassChange(student.user_id, val)}
-                            >
-                              <SelectTrigger className="w-32 h-8">
-                                <SelectValue placeholder="בחר כיתה" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">ללא כיתה</SelectItem>
-                                {classes?.map((c) => (
-                                  <SelectItem key={c.id} value={c.id}>
-                                    {c.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
                           </TableCell>
                           <TableCell>
                             <Badge variant={student.is_active ? 'default' : 'secondary'}>
@@ -437,6 +424,12 @@ export default function UserManagementPage() {
                                     </>
                                   )}
                                 </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => {
+                                  // Open class change dialog or use select
+                                }}>
+                                  <GraduationCap className="h-4 w-4 ml-2" />
+                                  שנה כיתה
+                                </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
@@ -448,6 +441,50 @@ export default function UserManagementPage() {
               </div>
             </TabsContent>
           ))}
+
+          {/* Teachers Tab - Now rendered last */}
+          <TabsContent value="teachers" className="space-y-6">
+            <div className="border rounded-lg bg-card overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-right">שם</TableHead>
+                    <TableHead className="text-right">תפקיד</TableHead>
+                    <TableHead className="text-right">כיתות מוקצות</TableHead>
+                    <TableHead className="text-right">סטטוס</TableHead>
+                    <TableHead className="text-right w-12"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        טוען...
+                      </TableCell>
+                    </TableRow>
+                  ) : teachersAndAdmins?.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        לא נמצאו מורים או מנהלים
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    teachersAndAdmins?.map((teacher) => (
+                      <TeacherRow
+                        key={teacher.id}
+                        teacher={teacher}
+                        classes={classes || []}
+                        profile={profile}
+                        onRoleChange={handleRoleChange}
+                        onToggleActive={handleToggleActive}
+                        onClassToggle={handleTeacherClassToggle}
+                      />
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
         </Tabs>
       </main>
     </div>
