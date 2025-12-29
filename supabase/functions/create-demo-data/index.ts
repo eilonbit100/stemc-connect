@@ -5,18 +5,47 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const classIds = [
-  '11111111-1111-1111-1111-111111111111', // ז1
-  '22222222-2222-2222-2222-222222222222', // ז2
-  '33333333-3333-3333-3333-333333333333', // ח1
-  '44444444-4444-4444-4444-444444444444', // ח2
+const classDefinitions = [
+  { id: '11111111-1111-1111-1111-111111111111', name: 'ז1', school_year: '2024-2025' },
+  { id: '22222222-2222-2222-2222-222222222222', name: 'ז2', school_year: '2024-2025' },
+  { id: '33333333-3333-3333-3333-333333333333', name: 'ח1', school_year: '2024-2025' },
+  { id: '44444444-4444-4444-4444-444444444444', name: 'ח2', school_year: '2024-2025' },
 ]
 
 const demoTeachers = [
-  { full_name: 'דר. רחל מזרחי', email: 'teacher1@demo.com' },
-  { full_name: 'מר אלון בן-דוד', email: 'teacher2@demo.com' },
-  { full_name: 'גב. שרה גולדשטיין', email: 'teacher3@demo.com' },
+  { full_name: 'דר. רחל מזרחי', email: 'teacher1@demo.school' },
+  { full_name: 'מר אלון בן-דוד', email: 'teacher2@demo.school' },
+  { full_name: 'גב. שרה גולדשטיין', email: 'teacher3@demo.school' },
 ]
+
+const demoStudents = [
+  // ז1 students
+  { full_name: 'יוסי כהן', class_index: 0, group: 1 },
+  { full_name: 'מיכל לוי', class_index: 0, group: 1 },
+  { full_name: 'דני אברהם', class_index: 0, group: 2 },
+  { full_name: 'רונית שמעון', class_index: 0, group: 2 },
+  // ז2 students
+  { full_name: 'אבי גולן', class_index: 1, group: 1 },
+  { full_name: 'שירה דוד', class_index: 1, group: 1 },
+  { full_name: 'נועה משה', class_index: 1, group: 2 },
+  { full_name: 'עומר יצחק', class_index: 1, group: 2 },
+  // ח1 students
+  { full_name: 'איתי יעקב', class_index: 2, group: 1 },
+  { full_name: 'מאיה רחל', class_index: 2, group: 1 },
+]
+
+function generateEmail(name: string, index: number): string {
+  return `student${index + 1}@demo.school`
+}
+
+function generatePassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  let password = ''
+  for (let i = 0; i < 8; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+  return password + '!'
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -25,7 +54,7 @@ Deno.serve(async (req) => {
 
   try {
     const url = new URL(req.url)
-    const action = url.searchParams.get('action') || 'teachers'
+    const action = url.searchParams.get('action') || 'all'
 
     console.log(`Starting demo creation, action: ${action}`)
 
@@ -39,38 +68,81 @@ Deno.serve(async (req) => {
       },
     })
 
-    const defaultPassword = 'Demo1234!'
+    const results: { type: string; name: string; email?: string; password?: string; success: boolean; error?: string }[] = []
 
-    if (action === 'teachers') {
-      // Create teachers
-      const results: { email: string; success: boolean; error?: string }[] = []
+    // Action: classes - Create classes
+    if (action === 'classes' || action === 'all') {
+      console.log('Creating classes...')
+      
+      for (const classDef of classDefinitions) {
+        try {
+          const { error } = await supabaseAdmin
+            .from('classes')
+            .upsert({
+              id: classDef.id,
+              name: classDef.name,
+              school_year: classDef.school_year,
+              is_active: true,
+            }, { onConflict: 'id' })
+
+          if (error) {
+            console.error(`Error creating class ${classDef.name}:`, error)
+            results.push({ type: 'class', name: classDef.name, success: false, error: error.message })
+          } else {
+            console.log(`Created class: ${classDef.name}`)
+            results.push({ type: 'class', name: classDef.name, success: true })
+          }
+        } catch (error) {
+          results.push({ type: 'class', name: classDef.name, success: false, error: String(error) })
+        }
+      }
+    }
+
+    // Action: teachers - Create teachers
+    if (action === 'teachers' || action === 'all') {
+      console.log('Creating teachers...')
+      const teacherPassword = 'Teacher123!'
 
       for (const teacher of demoTeachers) {
         console.log(`Creating teacher: ${teacher.email}`)
 
         try {
+          // Check if user already exists
+          const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers()
+          const existingUser = existingUsers?.users.find(u => u.email === teacher.email)
+
+          if (existingUser) {
+            console.log(`Teacher ${teacher.email} already exists, skipping`)
+            results.push({ type: 'teacher', name: teacher.full_name, email: teacher.email, success: true, error: 'Already exists' })
+            continue
+          }
+
           const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email: teacher.email,
-            password: defaultPassword,
+            password: teacherPassword,
             email_confirm: true,
             user_metadata: { full_name: teacher.full_name },
           })
 
           if (authError) {
             console.error(`Error creating teacher ${teacher.email}:`, authError)
-            results.push({ email: teacher.email, success: false, error: authError.message })
+            results.push({ type: 'teacher', name: teacher.full_name, email: teacher.email, success: false, error: authError.message })
             continue
           }
 
           if (!authData.user) {
-            results.push({ email: teacher.email, success: false, error: 'No user returned' })
+            results.push({ type: 'teacher', name: teacher.full_name, email: teacher.email, success: false, error: 'No user returned' })
             continue
           }
 
           // Update profile to teacher role
           const { error: profileError } = await supabaseAdmin
             .from('profiles')
-            .update({ role: 'teacher', full_name: teacher.full_name })
+            .update({ 
+              role: 'teacher', 
+              full_name: teacher.full_name,
+              initial_password: teacherPassword,
+            })
             .eq('user_id', authData.user.id)
 
           if (profileError) {
@@ -88,80 +160,113 @@ Deno.serve(async (req) => {
           }
 
           // Assign to all classes
-          for (const classId of classIds) {
-            await supabaseAdmin.from('teacher_classes').insert({
+          for (const classDef of classDefinitions) {
+            await supabaseAdmin.from('teacher_classes').upsert({
               teacher_id: authData.user.id,
-              class_id: classId,
-            })
+              class_id: classDef.id,
+            }, { onConflict: 'teacher_id,class_id', ignoreDuplicates: true })
           }
 
           console.log(`Successfully created teacher: ${teacher.email}`)
-          results.push({ email: teacher.email, success: true })
+          results.push({ 
+            type: 'teacher', 
+            name: teacher.full_name, 
+            email: teacher.email, 
+            password: teacherPassword,
+            success: true 
+          })
 
         } catch (error) {
           console.error(`Unexpected error for ${teacher.email}:`, error)
-          results.push({ email: teacher.email, success: false, error: String(error) })
+          results.push({ type: 'teacher', name: teacher.full_name, email: teacher.email, success: false, error: String(error) })
         }
       }
-
-      return new Response(
-        JSON.stringify({
-          message: `Created ${results.filter(r => r.success).length} teachers`,
-          password: defaultPassword,
-          results,
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-
-    } else if (action === 'update-groups') {
-      // Update student groups
-      const { data: students, error: fetchError } = await supabaseAdmin
-        .from('profiles')
-        .select('id, class_id')
-        .eq('role', 'student')
-        .not('class_id', 'is', null)
-        .order('class_id')
-
-      if (fetchError) {
-        throw fetchError
-      }
-
-      // Group students by class and assign group numbers
-      const studentsByClass: Record<string, string[]> = {}
-      for (const student of students || []) {
-        if (!studentsByClass[student.class_id]) {
-          studentsByClass[student.class_id] = []
-        }
-        studentsByClass[student.class_id].push(student.id)
-      }
-
-      let updated = 0
-      for (const classId of Object.keys(studentsByClass)) {
-        const classStudents = studentsByClass[classId]
-        // Assign groups of 2-3 students
-        let groupNum = 1
-        for (let i = 0; i < classStudents.length; i++) {
-          const { error } = await supabaseAdmin
-            .from('profiles')
-            .update({ group_number: groupNum })
-            .eq('id', classStudents[i])
-
-          if (!error) updated++
-          
-          // Move to next group every 2 students
-          if ((i + 1) % 2 === 0) groupNum++
-        }
-      }
-
-      return new Response(
-        JSON.stringify({ message: `Updated ${updated} students with group numbers` }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
     }
 
+    // Action: students - Create students
+    if (action === 'students' || action === 'all') {
+      console.log('Creating students...')
+
+      for (let i = 0; i < demoStudents.length; i++) {
+        const student = demoStudents[i]
+        const email = generateEmail(student.full_name, i)
+        const password = generatePassword()
+        const classId = classDefinitions[student.class_index].id
+
+        console.log(`Creating student: ${email}`)
+
+        try {
+          // Check if user already exists
+          const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers()
+          const existingUser = existingUsers?.users.find(u => u.email === email)
+
+          if (existingUser) {
+            console.log(`Student ${email} already exists, skipping`)
+            results.push({ type: 'student', name: student.full_name, email, success: true, error: 'Already exists' })
+            continue
+          }
+
+          const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+            email: email,
+            password: password,
+            email_confirm: true,
+            user_metadata: { full_name: student.full_name },
+          })
+
+          if (authError) {
+            console.error(`Error creating student ${email}:`, authError)
+            results.push({ type: 'student', name: student.full_name, email, success: false, error: authError.message })
+            continue
+          }
+
+          if (!authData.user) {
+            results.push({ type: 'student', name: student.full_name, email, success: false, error: 'No user returned' })
+            continue
+          }
+
+          // Update profile with class and group
+          const { error: profileError } = await supabaseAdmin
+            .from('profiles')
+            .update({ 
+              role: 'student', 
+              full_name: student.full_name,
+              class_id: classId,
+              group_number: student.group,
+              initial_password: password,
+            })
+            .eq('user_id', authData.user.id)
+
+          if (profileError) {
+            console.error(`Error updating profile:`, profileError)
+          }
+
+          console.log(`Successfully created student: ${email}`)
+          results.push({ 
+            type: 'student', 
+            name: student.full_name, 
+            email, 
+            password,
+            success: true 
+          })
+
+        } catch (error) {
+          console.error(`Unexpected error for ${email}:`, error)
+          results.push({ type: 'student', name: student.full_name, email, success: false, error: String(error) })
+        }
+      }
+    }
+
+    // Summary
+    const classes = results.filter(r => r.type === 'class' && r.success).length
+    const teachers = results.filter(r => r.type === 'teacher' && r.success).length
+    const students = results.filter(r => r.type === 'student' && r.success).length
+
     return new Response(
-      JSON.stringify({ error: 'Invalid action. Use ?action=teachers or ?action=update-groups' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      JSON.stringify({
+        message: `Created ${classes} classes, ${teachers} teachers, ${students} students`,
+        results,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {
