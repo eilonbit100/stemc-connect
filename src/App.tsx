@@ -8,9 +8,13 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
-import StudentDashboard from "./pages/StudentDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import NotFound from "./pages/NotFound";
+
+// Student pages
+import TopicsPlaylist from "./pages/student/TopicsPlaylist";
+import TopicPage from "./pages/student/TopicPage";
+import TaskGroupPage from "./pages/student/TaskGroupPage";
 
 const queryClient = new QueryClient();
 
@@ -25,14 +29,34 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            
+            {/* Student Routes */}
             <Route
               path="/student"
               element={
                 <ProtectedRoute allowedRoles={['student']}>
-                  <StudentDashboard />
+                  <TopicsPlaylist />
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/student/topic/:topicId"
+              element={
+                <ProtectedRoute allowedRoles={['student']}>
+                  <TopicPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/student/topic/:topicId/group/:groupId"
+              element={
+                <ProtectedRoute allowedRoles={['student']}>
+                  <TaskGroupPage />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Teacher/Admin Routes */}
             <Route
               path="/dashboard"
               element={
@@ -41,6 +65,7 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

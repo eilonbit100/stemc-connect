@@ -44,6 +44,150 @@ export type Database = {
         }
         Relationships: []
       }
+      submissions: {
+        Row: {
+          created_at: string
+          id: string
+          status: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          task_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_groups: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          name: string
+          order: number
+          topic_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name: string
+          order?: number
+          topic_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name?: string
+          order?: number
+          topic_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_groups_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          order: number
+          task_group_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          order?: number
+          task_group_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          order?: number
+          task_group_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_task_group_id_fkey"
+            columns: ["task_group_id"]
+            isOneToOne: false
+            referencedRelation: "task_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          coming_soon_text: string | null
+          created_at: string
+          icon: string
+          id: string
+          is_enabled: boolean
+          name: string
+          order: number
+          updated_at: string
+        }
+        Insert: {
+          coming_soon_text?: string | null
+          created_at?: string
+          icon?: string
+          id?: string
+          is_enabled?: boolean
+          name: string
+          order?: number
+          updated_at?: string
+        }
+        Update: {
+          coming_soon_text?: string | null
+          created_at?: string
+          icon?: string
+          id?: string
+          is_enabled?: boolean
+          name?: string
+          order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -82,6 +226,11 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "teacher" | "student"
+      submission_status:
+        | "not_submitted"
+        | "pending_review"
+        | "returned"
+        | "approved"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -210,6 +359,12 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "teacher", "student"],
+      submission_status: [
+        "not_submitted",
+        "pending_review",
+        "returned",
+        "approved",
+      ],
     },
   },
 } as const
