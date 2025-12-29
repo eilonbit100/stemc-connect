@@ -46,8 +46,7 @@ export default function TeacherDashboard() {
       description: 'ניהול נושאים, קבוצות משימות ושאלות.',
       icon: BookOpen,
       to: '/admin/topics',
-      disabled: true,
-      comingSoonText: 'בקרוב',
+      disabled: false,
     },
     {
       title: 'דוחות',
