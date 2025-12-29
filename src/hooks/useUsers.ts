@@ -1,0 +1,235 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from 'sonner';
+import type { Database } from '@/integrations/supabase/types';
+
+type AppRole = Database['public']['Enums']['app_role'];
+
+export interface UserView {
+  id: string;
+  user_id: string;
+  full_name: string | null;
+  email?: string;
+  role: AppRole;
+  class_id: string | null;
+  class_name: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export function useUsers() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['admin-users'],
+    queryFn: async () => {
+      // Fetch all profiles
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (profilesError) throw profilesError;
+
+      // Fetch all classes
+      const { data: classes } = await supabase
+        .from('classes')
+        .select('id, name');
+
+      // Build the view
+      const users: UserView[] = (profiles || []).map(profile => {
+        const userClass = classes?.find(c => c.id === profile.class_id);
+
+        return {
+          id: profile.id,
+          user_id: profile.user_id,
+          full_name: profile.full_name,
+          role: profile.role,
+          class_id: profile.class_id,
+          class_name: userClass?.name || null,
+          is_active: profile.is_active,
+          created_at: profile.created_at,
+        };
+      });
+
+      return users;
+    },
+    enabled: !!profile && profile.role === 'admin',
+  });
+}
+
+export function useUpdateUserRole() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      newRole,
+    }: {
+      userId: string;
+      newRole: AppRole;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      // Update profile role
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('user_id', userId);
+
+      if (profileError) throw profileError;
+
+      // Update user_roles
+      const { error: rolesError } = await supabase
+        .from('user_roles')
+        .update({ role: newRole })
+        .eq('user_id', userId);
+
+      if (rolesError) throw rolesError;
+
+      return { userId, newRole };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('התפקיד עודכן בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון התפקיד');
+      console.error('Update role error:', error);
+    },
+  });
+}
+
+export function useUpdateUserClass() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      classId,
+    }: {
+      userId: string;
+      classId: string | null;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ class_id: classId })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      return { userId, classId };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('הכיתה עודכנה בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון הכיתה');
+      console.error('Update class error:', error);
+    },
+  });
+}
+
+export function useToggleUserActive() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      isActive,
+    }: {
+      userId: string;
+      isActive: boolean;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_active: isActive })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      return { userId, isActive };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success(variables.isActive ? 'המשתמש הופעל' : 'המשתמש הושבת');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון סטטוס המשתמש');
+      console.error('Toggle active error:', error);
+    },
+  });
+}
+
+export function useAssignTeacherToClass() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      teacherId,
+      classId,
+      action,
+    }: {
+      teacherId: string;
+      classId: string;
+      action: 'add' | 'remove';
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      if (action === 'add') {
+        const { error } = await supabase
+          .from('teacher_classes')
+          .insert({ teacher_id: teacherId, class_id: classId });
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('teacher_classes')
+          .delete()
+          .eq('teacher_id', teacherId)
+          .eq('class_id', classId);
+
+        if (error) throw error;
+      }
+
+      return { teacherId, classId, action };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-classes'] });
+      toast.success(variables.action === 'add' ? 'המורה שויך לכיתה' : 'השיוך הוסר');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון שיוך הכיתה');
+      console.error('Assign teacher error:', error);
+    },
+  });
+}
+
+export function useTeacherClasses(teacherId?: string) {
+  return useQuery({
+    queryKey: ['teacher-classes', teacherId],
+    queryFn: async () => {
+      if (!teacherId) return [];
+
+      const { data, error } = await supabase
+        .from('teacher_classes')
+        .select('class_id')
+        .eq('teacher_id', teacherId);
+
+      if (error) throw error;
+      return data.map(tc => tc.class_id);
+    },
+    enabled: !!teacherId,
+  });
+}

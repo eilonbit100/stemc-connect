@@ -1,6 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, LogOut, User } from 'lucide-react';
+import { GraduationCap, LogOut, User, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { SubmissionsTable } from '@/components/teacher/SubmissionsTable';
@@ -45,6 +45,12 @@ export default function TeacherDashboard() {
                 </span>
               </div>
             </div>
+            {profile?.role === 'admin' && (
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/users')}>
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline mr-2">ניהול משתמשים</span>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline mr-2">התנתק</span>
