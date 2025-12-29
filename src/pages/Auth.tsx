@@ -6,20 +6,44 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap, KeyRound } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap, KeyRound, Users, Shield } from 'lucide-react';
 import { z } from 'zod';
 import { validateAndUseInvitationCode } from '@/hooks/useInvitationCodes';
+import { cn } from '@/lib/utils';
 
 const emailSchema = z.string().email('כתובת אימייל לא תקינה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
 
 type AuthMode = 'login' | 'signup' | 'forgot-password';
+type UserType = 'student' | 'teacher' | 'admin';
+
+const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationCap; description: string; color: string }> = {
+  student: {
+    label: 'תלמיד',
+    icon: GraduationCap,
+    description: 'כניסה לפעילויות ומשימות',
+    color: 'bg-blue-500/10 text-blue-600 border-blue-200',
+  },
+  teacher: {
+    label: 'מורה',
+    icon: Users,
+    description: 'ניהול כיתות והגשות',
+    color: 'bg-green-500/10 text-green-600 border-green-200',
+  },
+  admin: {
+    label: 'מנהל',
+    icon: Shield,
+    description: 'ניהול מלא של המערכת',
+    color: 'bg-purple-500/10 text-purple-600 border-purple-200',
+  },
+};
 
 export default function Auth() {
   const navigate = useNavigate();
   const { user, profile, signIn, signUp, resetPassword, loading: authLoading } = useAuth();
   
   const [mode, setMode] = useState<AuthMode>('login');
+  const [selectedUserType, setSelectedUserType] = useState<UserType>('student');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -126,11 +150,13 @@ export default function Auth() {
 
   const getDescription = () => {
     switch (mode) {
-      case 'login': return 'הכנס את פרטי ההתחברות שלך';
+      case 'login': return `כניסה כ${userTypeConfig[selectedUserType].label}`;
       case 'signup': return 'צור חשבון חדש במערכת';
       case 'forgot-password': return 'הכנס את כתובת האימייל שלך לאיפוס סיסמה';
     }
   };
+
+  const showInvitationCodeField = mode === 'signup' && (selectedUserType === 'teacher' || selectedUserType === 'admin');
 
   if (authLoading) {
     return (
@@ -143,20 +169,55 @@ export default function Auth() {
   return (
     <div className="min-h-screen gradient-hero flex flex-col items-center justify-center p-4">
       {/* Logo and Title */}
-      <div className="flex flex-col items-center gap-4 mb-8 animate-fade-in">
-        <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center shadow-elegant">
-          <GraduationCap className="w-10 h-10 text-primary-foreground" />
+      <div className="flex flex-col items-center gap-4 mb-6 animate-fade-in">
+        <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center shadow-elegant">
+          <GraduationCap className="w-8 h-8 text-primary-foreground" />
         </div>
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gradient">StemC</h1>
-          <p className="text-muted-foreground mt-1">בית ספר קיסריה</p>
+          <h1 className="text-2xl font-bold text-gradient">StemC</h1>
+          <p className="text-muted-foreground text-sm">בית ספר קיסריה</p>
         </div>
       </div>
+
+      {/* User Type Selector */}
+      {mode !== 'forgot-password' && (
+        <div className="w-full max-w-md mb-4 animate-slide-up">
+          <div className="grid grid-cols-3 gap-2">
+            {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
+              const config = userTypeConfig[type];
+              const Icon = config.icon;
+              const isSelected = selectedUserType === type;
+              
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setSelectedUserType(type)}
+                  className={cn(
+                    'flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all',
+                    isSelected
+                      ? `${config.color} border-current shadow-sm`
+                      : 'bg-card border-border hover:border-muted-foreground/30'
+                  )}
+                >
+                  <Icon className={cn('h-5 w-5', isSelected ? '' : 'text-muted-foreground')} />
+                  <span className={cn('text-sm font-medium', isSelected ? '' : 'text-muted-foreground')}>
+                    {config.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-center text-xs text-muted-foreground mt-2">
+            {userTypeConfig[selectedUserType].description}
+          </p>
+        </div>
+      )}
 
       {/* Auth Card */}
       <Card className="w-full max-w-md shadow-elegant animate-slide-up" style={{ animationDelay: '0.1s' }}>
         <CardHeader className="text-center pb-4">
-          <CardTitle className="text-2xl font-bold">{getTitle()}</CardTitle>
+          <CardTitle className="text-xl font-bold">{getTitle()}</CardTitle>
           <CardDescription>{getDescription()}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -225,24 +286,29 @@ export default function Auth() {
               </div>
             )}
 
-            {mode === 'signup' && (
+            {showInvitationCodeField && (
               <div className="space-y-2">
-                <Label htmlFor="invitationCode">קוד הזמנה (למורים/מנהלים)</Label>
+                <Label htmlFor="invitationCode">
+                  קוד הזמנה <span className="text-destructive">*</span>
+                </Label>
                 <div className="relative">
                   <KeyRound className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="invitationCode"
                     type="text"
-                    placeholder="השאר ריק להרשמה כתלמיד"
+                    placeholder="הכנס קוד הזמנה"
                     value={invitationCode}
                     onChange={(e) => setInvitationCode(e.target.value.toUpperCase())}
                     className="pr-10 font-mono"
                     dir="ltr"
                     maxLength={8}
+                    required
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  אם קיבלת קוד הזמנה ממנהל, הכנס אותו כאן
+                  {selectedUserType === 'teacher' 
+                    ? 'קבל קוד הזמנה מהמנהל להרשמה כמורה'
+                    : 'קבל קוד הזמנה מהמנהל להרשמה כמנהל'}
                 </p>
               </div>
             )}
@@ -316,7 +382,7 @@ export default function Auth() {
       </Card>
 
       {/* Footer */}
-      <p className="text-sm text-muted-foreground mt-8 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+      <p className="text-sm text-muted-foreground mt-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
         © 2024 StemC - בית ספר קיסריה
       </p>
     </div>
