@@ -53,7 +53,7 @@ export default function TeacherDashboard() {
             {isAdmin && (
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/users')}>
                 <Users className="h-4 w-4" />
-                <span className="hidden sm:inline mr-2">משתמשים וקודים</span>
+                <span className="hidden sm:inline mr-2">משתמשים</span>
               </Button>
             )}
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
