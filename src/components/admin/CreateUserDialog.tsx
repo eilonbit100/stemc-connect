@@ -30,10 +30,19 @@ interface CreateUserDialogProps {
   classes: { id: string; name: string }[];
 }
 
+// Generate a random password
+function generatePassword(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let password = '';
+  for (let i = 0; i < 8; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password + '!';
+}
+
 export function CreateUserDialog({ classes }: CreateUserDialogProps) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<AppRole>('student');
   const [classId, setClassId] = useState<string>('');
@@ -85,7 +94,6 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
 
   const resetForm = () => {
     setEmail('');
-    setPassword('');
     setFullName('');
     setRole('student');
     setClassId('');
@@ -95,22 +103,20 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!email || !password || !fullName) {
+    if (!email || !fullName) {
       toast.error('נא למלא את כל השדות הנדרשים');
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('הסיסמה חייבת להכיל לפחות 6 תווים');
-      return;
-    }
+    // Auto-generate password
+    const password = generatePassword();
 
     createUserMutation.mutate({
       email,
       password,
       fullName,
       role,
-      classId: classId || undefined,
+      classId: classId && classId !== 'none' ? classId : undefined,
       groupNumber: groupNumber ? parseInt(groupNumber) : undefined,
     });
   };
@@ -130,7 +136,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
         <DialogHeader>
           <DialogTitle>יצירת משתמש חדש</DialogTitle>
           <DialogDescription>
-            הזן את פרטי המשתמש החדש
+            הזן את פרטי המשתמש החדש. הסיסמה תיווצר אוטומטית ותוצג בטבלה.
           </DialogDescription>
         </DialogHeader>
 
@@ -155,20 +161,6 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="user@example.com"
               dir="ltr"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">סיסמה *</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="לפחות 6 תווים"
-              dir="ltr"
-              minLength={6}
               required
             />
           </div>
@@ -209,14 +201,19 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
           {role === 'student' && (
             <div className="space-y-2">
               <Label htmlFor="groupNumber">מספר קבוצה</Label>
-              <Input
-                id="groupNumber"
-                type="number"
-                value={groupNumber}
-                onChange={(e) => setGroupNumber(e.target.value)}
-                placeholder="1"
-                min={1}
-              />
+              <Select value={groupNumber} onValueChange={setGroupNumber}>
+                <SelectTrigger>
+                  <SelectValue placeholder="בחר קבוצה (לא חובה)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">ללא קבוצה</SelectItem>
+                  <SelectItem value="1">קבוצה 1</SelectItem>
+                  <SelectItem value="2">קבוצה 2</SelectItem>
+                  <SelectItem value="3">קבוצה 3</SelectItem>
+                  <SelectItem value="4">קבוצה 4</SelectItem>
+                  <SelectItem value="5">קבוצה 5</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           )}
 
