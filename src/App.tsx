@@ -56,6 +56,14 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/student/topic/:topicId/group/:groupId/task/:taskId"
+              element={
+                <ProtectedRoute allowedRoles={['student']}>
+                  <TaskSubmissionPage />
+                </ProtectedRoute>
+              }
+            />
             
             {/* Teacher/Admin Routes */}
             <Route

@@ -1,18 +1,24 @@
 import { cn } from '@/lib/utils';
-import type { SubmissionStatus } from '@/hooks/useTasks';
+import type { TaskStatus } from '@/hooks/useTasks';
+import { ChevronLeft } from 'lucide-react';
 
 interface TaskItemProps {
   title: string;
   description?: string | null;
-  status: SubmissionStatus;
+  status: TaskStatus;
   onClick?: () => void;
 }
 
-const statusConfig: Record<SubmissionStatus, { label: string; icon: string; className: string }> = {
+const statusConfig: Record<TaskStatus, { label: string; icon: string; className: string }> = {
   not_submitted: {
     label: 'לא הוגש',
     icon: '❗',
     className: 'bg-destructive/20 text-destructive border-destructive/30',
+  },
+  draft: {
+    label: 'בטיוטה',
+    icon: '📝',
+    className: 'bg-muted text-muted-foreground border-muted',
   },
   pending_review: {
     label: 'ממתין לבדיקה',
@@ -21,7 +27,7 @@ const statusConfig: Record<SubmissionStatus, { label: string; icon: string; clas
   },
   returned: {
     label: 'הוחזר לתיקון',
-    icon: '📝',
+    icon: '🔁',
     className: 'bg-purple-500/20 text-purple-500 border-purple-500/30',
   },
   approved: {
@@ -40,10 +46,10 @@ export function TaskItem({ title, description, status, onClick }: TaskItemProps)
       className={cn(
         "w-full p-4 rounded-xl border transition-all duration-200",
         "bg-card/30 border-border/30 hover:border-border/60",
-        onClick && "cursor-pointer hover:bg-card/50"
+        onClick && "cursor-pointer hover:bg-card/50 group"
       )}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         {/* Task info */}
         <div className="flex-1 text-right">
           <h4 className="font-medium text-foreground">{title}</h4>
@@ -60,6 +66,11 @@ export function TaskItem({ title, description, status, onClick }: TaskItemProps)
           <span>{icon}</span>
           <span>{label}</span>
         </div>
+
+        {/* Arrow indicator */}
+        {onClick && (
+          <ChevronLeft className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+        )}
       </div>
     </div>
   );

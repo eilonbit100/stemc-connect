@@ -10,10 +10,31 @@ export interface Task {
   order: number;
 }
 
-export type SubmissionStatus = 'not_submitted' | 'pending_review' | 'returned' | 'approved';
+export type TaskStatus = 'not_submitted' | 'draft' | 'pending_review' | 'returned' | 'approved';
 
 export interface TaskWithStatus extends Task {
-  status: SubmissionStatus;
+  status: TaskStatus;
+}
+
+// Map answer status to task status
+function computeTaskStatusFromAnswers(
+  answerStatuses: string[]
+): TaskStatus {
+  if (!answerStatuses || answerStatuses.length === 0) return 'not_submitted';
+
+  // If any is returned, task is returned
+  if (answerStatuses.some(s => s === 'returned')) return 'returned';
+
+  // If all are approved, task is approved
+  if (answerStatuses.every(s => s === 'approved')) return 'approved';
+
+  // If any is submitted/waiting_review, task is pending
+  if (answerStatuses.some(s => s === 'submitted' || s === 'waiting_review')) return 'pending_review';
+
+  // If any is draft, task is draft
+  if (answerStatuses.some(s => s === 'draft')) return 'draft';
+
+  return 'not_submitted';
 }
 
 export function useTasks(groupId: string | undefined) {
@@ -33,26 +54,28 @@ export function useTasks(groupId: string | undefined) {
 
       if (tasksError) throw tasksError;
 
-      // Fetch submissions for this user
+      // Fetch answers for this user for all tasks in this group
       const taskIds = tasks.map(t => t.id);
-      const { data: submissions, error: submissionsError } = await supabase
-        .from('submissions')
+      const { data: answers, error: answersError } = await supabase
+        .from('answers')
         .select('task_id, status')
         .eq('student_id', user.id)
         .in('task_id', taskIds);
 
-      if (submissionsError) throw submissionsError;
+      if (answersError) throw answersError;
 
-      // Create a map of task_id -> status
-      const statusMap = new Map<string, SubmissionStatus>();
-      submissions?.forEach(sub => {
-        statusMap.set(sub.task_id, sub.status as SubmissionStatus);
+      // Group answers by task_id
+      const answersByTask = new Map<string, string[]>();
+      answers?.forEach(answer => {
+        const existing = answersByTask.get(answer.task_id) || [];
+        existing.push(answer.status);
+        answersByTask.set(answer.task_id, existing);
       });
 
-      // Merge tasks with their status
+      // Merge tasks with their computed status
       const tasksWithStatus: TaskWithStatus[] = tasks.map(task => ({
         ...task,
-        status: statusMap.get(task.id) || 'not_submitted',
+        status: computeTaskStatusFromAnswers(answersByTask.get(task.id) || []),
       }));
 
       return tasksWithStatus;
