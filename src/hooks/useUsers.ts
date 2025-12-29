@@ -140,6 +140,40 @@ export function useUpdateUserClass() {
   });
 }
 
+export function useUpdateUserGroup() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      groupNumber,
+    }: {
+      userId: string;
+      groupNumber: number | null;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ group_number: groupNumber })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      return { userId, groupNumber };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('מספר הקבוצה עודכן בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון מספר הקבוצה');
+      console.error('Update group error:', error);
+    },
+  });
+}
+
 export function useToggleUserActive() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
