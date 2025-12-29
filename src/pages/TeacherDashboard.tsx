@@ -1,13 +1,18 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, LogOut, User, Users } from 'lucide-react';
+import { GraduationCap, LogOut, User, Users, FileText, School } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubmissionsTable } from '@/components/teacher/SubmissionsTable';
+import { TeachersTab } from '@/components/admin/TeachersTab';
+import { ClassesTab } from '@/components/admin/ClassesTab';
+import { TeacherClassesView } from '@/components/teacher/TeacherClassesView';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const isAdmin = profile?.role === 'admin';
 
   const handleSignOut = async () => {
     await signOut();
@@ -15,7 +20,7 @@ export default function TeacherDashboard() {
   };
 
   const getRoleBadge = () => {
-    if (profile?.role === 'admin') {
+    if (isAdmin) {
       return <Badge className="bg-accent text-accent-foreground">מנהל</Badge>;
     }
     return <Badge variant="secondary">מורה</Badge>;
@@ -41,14 +46,14 @@ export default function TeacherDashboard() {
               <div className="flex items-center gap-2">
                 <User className="h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground hidden sm:inline">
-                  {profile?.full_name || (profile?.role === 'admin' ? 'מנהל' : 'מורה')}
+                  {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}
                 </span>
               </div>
             </div>
-            {profile?.role === 'admin' && (
+            {isAdmin && (
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/users')}>
                 <Users className="h-4 w-4" />
-                <span className="hidden sm:inline mr-2">ניהול משתמשים</span>
+                <span className="hidden sm:inline mr-2">משתמשים וקודים</span>
               </Button>
             )}
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
@@ -60,12 +65,71 @@ export default function TeacherDashboard() {
       </header>
 
       <main className="container px-4 py-8">
-        <div className="mb-8 animate-fade-in">
-          <h2 className="text-2xl font-bold mb-2">ניהול הגשות</h2>
-          <p className="text-muted-foreground">צפה בהגשות התלמידים, כתוב משוב ותן ציונים</p>
-        </div>
+        {isAdmin ? (
+          // Admin View - Full management interface
+          <Tabs defaultValue="submissions" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div className="animate-fade-in">
+                <h2 className="text-2xl font-bold">לוח בקרה</h2>
+                <p className="text-muted-foreground">ניהול מערכת StemC</p>
+              </div>
+              <TabsList className="grid grid-cols-3 w-full sm:w-auto">
+                <TabsTrigger value="submissions" className="gap-2">
+                  <FileText className="h-4 w-4" />
+                  <span className="hidden sm:inline">הגשות</span>
+                </TabsTrigger>
+                <TabsTrigger value="teachers" className="gap-2">
+                  <Users className="h-4 w-4" />
+                  <span className="hidden sm:inline">מורים</span>
+                </TabsTrigger>
+                <TabsTrigger value="classes" className="gap-2">
+                  <School className="h-4 w-4" />
+                  <span className="hidden sm:inline">כיתות</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-        <SubmissionsTable />
+            <TabsContent value="submissions">
+              <SubmissionsTable />
+            </TabsContent>
+
+            <TabsContent value="teachers">
+              <TeachersTab />
+            </TabsContent>
+
+            <TabsContent value="classes">
+              <ClassesTab />
+            </TabsContent>
+          </Tabs>
+        ) : (
+          // Teacher View - Limited interface
+          <Tabs defaultValue="submissions" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div className="animate-fade-in">
+                <h2 className="text-2xl font-bold">שלום, {profile?.full_name || 'מורה'}</h2>
+                <p className="text-muted-foreground">ניהול הגשות וכיתות</p>
+              </div>
+              <TabsList className="grid grid-cols-2 w-full sm:w-auto">
+                <TabsTrigger value="submissions" className="gap-2">
+                  <FileText className="h-4 w-4" />
+                  <span className="hidden sm:inline">הגשות</span>
+                </TabsTrigger>
+                <TabsTrigger value="classes" className="gap-2">
+                  <School className="h-4 w-4" />
+                  <span className="hidden sm:inline">הכיתות שלי</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="submissions">
+              <SubmissionsTable />
+            </TabsContent>
+
+            <TabsContent value="classes">
+              <TeacherClassesView />
+            </TabsContent>
+          </Tabs>
+        )}
       </main>
     </div>
   );
