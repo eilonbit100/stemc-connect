@@ -377,12 +377,12 @@ export default function TopicsManagementPage() {
                 </p>
 
                 <div className="flex items-center justify-between pt-4 border-t" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">פעיל</span>
-                    <Switch
-                      checked={topic.is_enabled}
-                      onCheckedChange={() => handleToggleTopic(topic)}
-                    />
+                <div className="flex items-center gap-2 flex-row-reverse">
+                  <span className="text-sm text-muted-foreground">פעיל</span>
+                  <Switch
+                    checked={topic.is_enabled}
+                    onCheckedChange={() => handleToggleTopic(topic)}
+                  />
                   </div>
                   
                   <div className="flex gap-1">
