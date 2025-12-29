@@ -104,8 +104,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update profile with role, class, and group if provided
-    const updateData: any = {};
+    // Update profile with role, class, group and initial password
+    const updateData: any = {
+      initial_password: password // Store the initial password for admin reference
+    };
     if (role && role !== 'student') {
       updateData.role = role;
     }
@@ -116,15 +118,13 @@ Deno.serve(async (req) => {
       updateData.group_number = groupNumber;
     }
 
-    if (Object.keys(updateData).length > 0) {
-      const { error: profileError } = await adminClient
-        .from('profiles')
-        .update(updateData)
-        .eq('user_id', newUser.user.id);
+    const { error: profileError } = await adminClient
+      .from('profiles')
+      .update(updateData)
+      .eq('user_id', newUser.user.id);
 
-      if (profileError) {
-        console.error('Update profile error:', profileError);
-      }
+    if (profileError) {
+      console.error('Update profile error:', profileError);
     }
 
     // Update user_roles if not student
