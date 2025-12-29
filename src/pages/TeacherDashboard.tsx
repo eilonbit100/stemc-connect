@@ -35,17 +35,17 @@ export default function TeacherDashboard() {
       disabled: false,
     },
     {
+      title: 'משימות',
+      description: 'ניהול תחומים, נושאי STEM ומשימות לתלמידים.',
+      icon: BookOpen,
+      to: '/admin/topics',
+      disabled: false,
+    },
+    {
       title: 'הגשות',
       description: 'צפייה ובדיקת הגשות של תלמידים מכל הכיתות.',
       icon: FileText,
       to: '/teacher/submissions',
-      disabled: false,
-    },
-    {
-      title: 'נושאים ומשימות',
-      description: 'ניהול נושאים, קבוצות משימות ושאלות.',
-      icon: BookOpen,
-      to: '/admin/topics',
       disabled: false,
     },
     {
