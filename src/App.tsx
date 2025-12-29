@@ -19,8 +19,7 @@ import TaskSubmissionPage from "./pages/student/TaskSubmissionPage";
 
 // Admin pages
 import UserManagementPage from "./pages/admin/UserManagementPage";
-
-// Teacher pages
+import TopicsManagementPage from "./pages/admin/TopicsManagementPage";
 import TeacherStudentsPage from "./pages/teacher/TeacherStudentsPage";
 import TeacherSubmissionsPage from "./pages/teacher/TeacherSubmissionsPage";
 import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
@@ -89,6 +88,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
                   <UserManagementPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/topics"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <TopicsManagementPage />
                 </ProtectedRoute>
               }
             />
