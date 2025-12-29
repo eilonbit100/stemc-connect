@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -239,6 +239,7 @@ export default function UserManagementPage() {
   const updateClass = useUpdateUserClass();
   const toggleActive = useToggleUserActive();
   const assignTeacher = useAssignTeacherToClass();
+  const updateGroup = useUpdateUserGroup();
 
   const handleSignOut = async () => {
     await signOut();
@@ -259,6 +260,10 @@ export default function UserManagementPage() {
 
   const handleTeacherClassToggle = (teacherId: string, classId: string, action: 'add' | 'remove') => {
     assignTeacher.mutate({ teacherId, classId, action });
+  };
+
+  const handleGroupChange = (userId: string, groupNumber: number | null) => {
+    updateGroup.mutate({ userId, groupNumber });
   };
 
   // Filter students by class
@@ -471,9 +476,22 @@ export default function UserManagementPage() {
                             <PasswordCell password={student.initial_password} />
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline">
-                              קבוצה {student.group_number || '-'}
-                            </Badge>
+                            <Select
+                              value={student.group_number?.toString() || 'none'}
+                              onValueChange={(val) => handleGroupChange(student.user_id, val === 'none' ? null : parseInt(val))}
+                            >
+                              <SelectTrigger className="w-24 h-8">
+                                <SelectValue placeholder="בחר" />
+                              </SelectTrigger>
+                              <SelectContent className="bg-card border shadow-lg z-50">
+                                <SelectItem value="none">ללא</SelectItem>
+                                <SelectItem value="1">קבוצה 1</SelectItem>
+                                <SelectItem value="2">קבוצה 2</SelectItem>
+                                <SelectItem value="3">קבוצה 3</SelectItem>
+                                <SelectItem value="4">קבוצה 4</SelectItem>
+                                <SelectItem value="5">קבוצה 5</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </TableCell>
                           <TableCell>
                             <Badge variant={student.is_active ? 'default' : 'secondary'}>
