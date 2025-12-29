@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
-import { useInvitationCodes, useCreateInvitationCode, useDeactivateInvitationCode } from '@/hooks/useInvitationCodes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -28,14 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   GraduationCap, 
@@ -46,10 +38,7 @@ import {
   UserCheck,
   UserX,
   Users,
-  KeyRound,
-  Plus,
-  Copy,
-  Trash2
+  BookOpen
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -68,34 +57,119 @@ const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = 
   student: 'outline',
 };
 
+// Teacher row component with class assignments
+function TeacherRow({ 
+  teacher, 
+  classes, 
+  profile, 
+  onRoleChange, 
+  onToggleActive,
+  onClassToggle 
+}: { 
+  teacher: any; 
+  classes: any[];
+  profile: any;
+  onRoleChange: (userId: string, role: AppRole) => void;
+  onToggleActive: (userId: string, isActive: boolean) => void;
+  onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
+}) {
+  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
+
+  return (
+    <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
+      <TableCell className="font-medium">
+        {teacher.full_name || 'ללא שם'}
+      </TableCell>
+      <TableCell>
+        <Select
+          value={teacher.role}
+          onValueChange={(val) => onRoleChange(teacher.user_id, val as AppRole)}
+          disabled={teacher.user_id === profile?.user_id}
+        >
+          <SelectTrigger className="w-28 h-8">
+            <Badge variant={roleBadgeVariants[teacher.role]}>
+              {roleLabels[teacher.role]}
+            </Badge>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="admin">מנהל</SelectItem>
+            <SelectItem value="teacher">מורה</SelectItem>
+          </SelectContent>
+        </Select>
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-wrap gap-2">
+          {classes?.map((cls) => {
+            const isAssigned = teacherClassIds?.includes(cls.id);
+            return (
+              <label 
+                key={cls.id} 
+                className="flex items-center gap-1 text-sm cursor-pointer"
+              >
+                <Checkbox 
+                  checked={isAssigned}
+                  onCheckedChange={(checked) => {
+                    onClassToggle(teacher.user_id, cls.id, checked ? 'add' : 'remove');
+                  }}
+                />
+                {cls.name}
+              </label>
+            );
+          })}
+        </div>
+      </TableCell>
+      <TableCell>
+        <Badge variant={teacher.is_active ? 'default' : 'secondary'}>
+          {teacher.is_active ? 'פעיל' : 'מושבת'}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => onToggleActive(teacher.user_id, teacher.is_active)}
+              disabled={teacher.user_id === profile?.user_id}
+            >
+              {teacher.is_active ? (
+                <>
+                  <UserX className="h-4 w-4 ml-2" />
+                  השבת משתמש
+                </>
+              ) : (
+                <>
+                  <UserCheck className="h-4 w-4 ml-2" />
+                  הפעל משתמש
+                </>
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 export default function UserManagementPage() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<AppRole | 'all'>('all');
-  const [newCodeRole, setNewCodeRole] = useState<'teacher' | 'admin'>('teacher');
-  const [isCreateCodeDialogOpen, setIsCreateCodeDialogOpen] = useState(false);
 
   const { data: users, isLoading } = useUsers();
   const { data: classes } = useClasses();
-  const { data: invitationCodes, isLoading: codesLoading } = useInvitationCodes();
   const updateRole = useUpdateUserRole();
   const updateClass = useUpdateUserClass();
   const toggleActive = useToggleUserActive();
-  const createCode = useCreateInvitationCode();
-  const deactivateCode = useDeactivateInvitationCode();
+  const assignTeacher = useAssignTeacherToClass();
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/auth', { replace: true });
   };
-
-  const filteredUsers = users?.filter(user => {
-    const matchesSearch = !searchQuery || 
-      user.full_name?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    return matchesSearch && matchesRole;
-  });
 
   const handleRoleChange = (userId: string, newRole: AppRole) => {
     updateRole.mutate({ userId, newRole });
@@ -109,23 +183,26 @@ export default function UserManagementPage() {
     toggleActive.mutate({ userId, isActive: !currentActive });
   };
 
-  const handleCreateCode = () => {
-    createCode.mutate(
-      { role: newCodeRole, expiresInDays: 7 },
-      {
-        onSuccess: () => {
-          setIsCreateCodeDialogOpen(false);
-        },
-      }
-    );
+  const handleTeacherClassToggle = (teacherId: string, classId: string, action: 'add' | 'remove') => {
+    assignTeacher.mutate({ teacherId, classId, action });
   };
 
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    toast.success('הקוד הועתק!');
+  // Filter students by class
+  const getStudentsByClass = (classId: string) => {
+    return users?.filter(u => u.role === 'student' && u.class_id === classId && 
+      (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
   };
 
-  const activeInvitationCodes = invitationCodes?.filter(c => c.is_active && !c.used_by) || [];
+  // Get teachers/admins
+  const teachersAndAdmins = users?.filter(u => 
+    (u.role === 'teacher' || u.role === 'admin') &&
+    (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  // Stats
+  const totalStudents = users?.filter(u => u.role === 'student').length || 0;
+  const totalTeachers = users?.filter(u => u.role === 'teacher').length || 0;
+  const totalAdmins = users?.filter(u => u.role === 'admin').length || 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -160,82 +237,85 @@ export default function UserManagementPage() {
       </header>
 
       <main className="container px-4 py-8">
-        <Tabs defaultValue="users" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="users" className="gap-2">
+        {/* Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <Users className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{users?.length || 0}</p>
+              <p className="text-sm text-muted-foreground">סה״כ משתמשים</p>
+            </div>
+          </div>
+          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
+              <GraduationCap className="h-5 w-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{totalStudents}</p>
+              <p className="text-sm text-muted-foreground">תלמידים</p>
+            </div>
+          </div>
+          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+              <BookOpen className="h-5 w-5 text-green-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{totalTeachers}</p>
+              <p className="text-sm text-muted-foreground">מורים</p>
+            </div>
+          </div>
+          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center">
+              <UserCheck className="h-5 w-5 text-purple-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{totalAdmins}</p>
+              <p className="text-sm text-muted-foreground">מנהלים</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <div className="relative max-w-md">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="חיפוש לפי שם..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pr-10"
+            />
+          </div>
+        </div>
+
+        <Tabs defaultValue="teachers" className="space-y-6">
+          <TabsList className="flex-wrap h-auto gap-1">
+            <TabsTrigger value="teachers" className="gap-2">
               <Users className="h-4 w-4" />
-              משתמשים
+              מורים ומנהלים
             </TabsTrigger>
-            <TabsTrigger value="invitations" className="gap-2">
-              <KeyRound className="h-4 w-4" />
-              קודי הזמנה
-            </TabsTrigger>
+            {classes?.map((cls) => (
+              <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
+                <GraduationCap className="h-4 w-4" />
+                {cls.name}
+                <Badge variant="secondary" className="mr-1 text-xs">
+                  {getStudentsByClass(cls.id)?.length || 0}
+                </Badge>
+              </TabsTrigger>
+            ))}
           </TabsList>
 
-          <TabsContent value="users" className="space-y-6">
-            {/* Filters */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="חיפוש לפי שם..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pr-10"
-                />
-              </div>
-              <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val as AppRole | 'all')}>
-                <SelectTrigger className="w-full sm:w-40">
-                  <SelectValue placeholder="סנן לפי תפקיד" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">כל התפקידים</SelectItem>
-                  <SelectItem value="admin">מנהלים</SelectItem>
-                  <SelectItem value="teacher">מורים</SelectItem>
-                  <SelectItem value="student">תלמידים</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Users className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{users?.length || 0}</p>
-                  <p className="text-sm text-muted-foreground">סה״כ משתמשים</p>
-                </div>
-              </div>
-              <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
-                  <UserCheck className="h-5 w-5 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{users?.filter(u => u.is_active).length || 0}</p>
-                  <p className="text-sm text-muted-foreground">משתמשים פעילים</p>
-                </div>
-              </div>
-              <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
-                  <UserX className="h-5 w-5 text-red-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{users?.filter(u => !u.is_active).length || 0}</p>
-                  <p className="text-sm text-muted-foreground">משתמשים מושבתים</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Table */}
+          {/* Teachers Tab */}
+          <TabsContent value="teachers" className="space-y-6">
             <div className="border rounded-lg bg-card overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-right">שם</TableHead>
                     <TableHead className="text-right">תפקיד</TableHead>
-                    <TableHead className="text-right">כיתה</TableHead>
+                    <TableHead className="text-right">כיתות מוקצות</TableHead>
                     <TableHead className="text-right">סטטוס</TableHead>
                     <TableHead className="text-right w-12"></TableHead>
                   </TableRow>
@@ -247,251 +327,125 @@ export default function UserManagementPage() {
                         טוען...
                       </TableCell>
                     </TableRow>
-                  ) : filteredUsers?.length === 0 ? (
+                  ) : teachersAndAdmins?.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        לא נמצאו משתמשים
+                        לא נמצאו מורים או מנהלים
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredUsers?.map((user) => (
-                      <TableRow key={user.id} className={!user.is_active ? 'opacity-50' : ''}>
-                        <TableCell className="font-medium">
-                          {user.full_name || 'ללא שם'}
+                    teachersAndAdmins?.map((teacher) => (
+                      <TeacherRow
+                        key={teacher.id}
+                        teacher={teacher}
+                        classes={classes || []}
+                        profile={profile}
+                        onRoleChange={handleRoleChange}
+                        onToggleActive={handleToggleActive}
+                        onClassToggle={handleTeacherClassToggle}
+                      />
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+
+          {/* Class Tabs */}
+          {classes?.map((cls) => (
+            <TabsContent key={cls.id} value={cls.id} className="space-y-6">
+              <div className="border rounded-lg bg-card overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-right">שם</TableHead>
+                      <TableHead className="text-right">קבוצה</TableHead>
+                      <TableHead className="text-right">כיתה</TableHead>
+                      <TableHead className="text-right">סטטוס</TableHead>
+                      <TableHead className="text-right w-12"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                          טוען...
                         </TableCell>
-                        <TableCell>
-                          <Select
-                            value={user.role}
-                            onValueChange={(val) => handleRoleChange(user.user_id, val as AppRole)}
-                            disabled={user.user_id === profile?.user_id}
-                          >
-                            <SelectTrigger className="w-28 h-8">
-                              <Badge variant={roleBadgeVariants[user.role]}>
-                                {roleLabels[user.role]}
-                              </Badge>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="admin">מנהל</SelectItem>
-                              <SelectItem value="teacher">מורה</SelectItem>
-                              <SelectItem value="student">תלמיד</SelectItem>
-                            </SelectContent>
-                          </Select>
+                      </TableRow>
+                    ) : getStudentsByClass(cls.id)?.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                          אין תלמידים בכיתה זו
                         </TableCell>
-                        <TableCell>
-                          {user.role === 'student' ? (
+                      </TableRow>
+                    ) : (
+                      getStudentsByClass(cls.id)?.map((student) => (
+                        <TableRow key={student.id} className={!student.is_active ? 'opacity-50' : ''}>
+                          <TableCell className="font-medium">
+                            {student.full_name || 'ללא שם'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">
+                              קבוצה {(student as any).group_number || '-'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
                             <Select
-                              value={user.class_id || 'none'}
-                              onValueChange={(val) => handleClassChange(user.user_id, val)}
+                              value={student.class_id || 'none'}
+                              onValueChange={(val) => handleClassChange(student.user_id, val)}
                             >
                               <SelectTrigger className="w-32 h-8">
                                 <SelectValue placeholder="בחר כיתה" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="none">ללא כיתה</SelectItem>
-                                {classes?.map((cls) => (
-                                  <SelectItem key={cls.id} value={cls.id}>
-                                    {cls.name}
+                                {classes?.map((c) => (
+                                  <SelectItem key={c.id} value={c.id}>
+                                    {c.name}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={user.is_active ? 'default' : 'secondary'}>
-                            {user.is_active ? 'פעיל' : 'מושבת'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => handleToggleActive(user.user_id, user.is_active)}
-                                disabled={user.user_id === profile?.user_id}
-                              >
-                                {user.is_active ? (
-                                  <>
-                                    <UserX className="h-4 w-4 ml-2" />
-                                    השבת משתמש
-                                  </>
-                                ) : (
-                                  <>
-                                    <UserCheck className="h-4 w-4 ml-2" />
-                                    הפעל משתמש
-                                  </>
-                                )}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="invitations" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold">קודי הזמנה</h2>
-                <p className="text-sm text-muted-foreground">צור קודים להזמנת מורים ומנהלים</p>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={student.is_active ? 'default' : 'secondary'}>
+                              {student.is_active ? 'פעיל' : 'מושבת'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => handleToggleActive(student.user_id, student.is_active)}
+                                >
+                                  {student.is_active ? (
+                                    <>
+                                      <UserX className="h-4 w-4 ml-2" />
+                                      השבת משתמש
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UserCheck className="h-4 w-4 ml-2" />
+                                      הפעל משתמש
+                                    </>
+                                  )}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
               </div>
-              <Dialog open={isCreateCodeDialogOpen} onOpenChange={setIsCreateCodeDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 ml-2" />
-                    צור קוד חדש
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>יצירת קוד הזמנה</DialogTitle>
-                    <DialogDescription>
-                      הקוד יהיה תקף ל-7 ימים ויאפשר למשתמש להירשם עם התפקיד שתבחר
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">תפקיד</label>
-                      <Select value={newCodeRole} onValueChange={(val) => setNewCodeRole(val as 'teacher' | 'admin')}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="teacher">מורה</SelectItem>
-                          <SelectItem value="admin">מנהל</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button onClick={handleCreateCode} className="w-full" disabled={createCode.isPending}>
-                      {createCode.isPending ? 'יוצר...' : 'צור קוד'}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
-
-            {/* Active Codes */}
-            <div className="border rounded-lg bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-right">קוד</TableHead>
-                    <TableHead className="text-right">תפקיד</TableHead>
-                    <TableHead className="text-right">תאריך יצירה</TableHead>
-                    <TableHead className="text-right">תוקף</TableHead>
-                    <TableHead className="text-right w-24">פעולות</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {codesLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        טוען...
-                      </TableCell>
-                    </TableRow>
-                  ) : activeInvitationCodes.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        אין קודי הזמנה פעילים
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    activeInvitationCodes.map((code) => (
-                      <TableRow key={code.id}>
-                        <TableCell>
-                          <code className="font-mono text-lg font-bold bg-muted px-2 py-1 rounded">
-                            {code.code}
-                          </code>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={code.role === 'admin' ? 'default' : 'secondary'}>
-                            {roleLabels[code.role]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {new Date(code.created_at).toLocaleDateString('he-IL')}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {code.expires_at
-                            ? new Date(code.expires_at).toLocaleDateString('he-IL')
-                            : 'ללא הגבלה'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleCopyCode(code.code)}
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
-                              onClick={() => deactivateCode.mutate(code.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Used Codes */}
-            {invitationCodes && invitationCodes.filter(c => c.used_by).length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-muted-foreground">קודים שנוצלו</h3>
-                <div className="border rounded-lg bg-card/50 overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-right">קוד</TableHead>
-                        <TableHead className="text-right">תפקיד</TableHead>
-                        <TableHead className="text-right">תאריך שימוש</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {invitationCodes
-                        .filter((c) => c.used_by)
-                        .map((code) => (
-                          <TableRow key={code.id} className="opacity-60">
-                            <TableCell>
-                              <code className="font-mono bg-muted px-2 py-1 rounded">
-                                {code.code}
-                              </code>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{roleLabels[code.role]}</Badge>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {code.used_at
-                                ? new Date(code.used_at).toLocaleDateString('he-IL')
-                                : '-'}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            )}
-          </TabsContent>
+            </TabsContent>
+          ))}
         </Tabs>
       </main>
     </div>
