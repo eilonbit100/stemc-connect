@@ -1,1 +1,4 @@
 project_id = "dnbfhcpuhnphjvjhvwkl"
+
+[functions.create-demo-students]
+verify_jwt = false
