@@ -464,49 +464,6 @@ export default function UserManagementPage() {
             </TabsContent>
           ))}
 
-          {/* Teachers Tab - Now rendered last */}
-          <TabsContent value="teachers" className="space-y-6">
-            <div className="border rounded-lg bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-right">שם</TableHead>
-                    <TableHead className="text-right">תפקיד</TableHead>
-                    <TableHead className="text-right">כיתות מוקצות</TableHead>
-                    <TableHead className="text-right">סטטוס</TableHead>
-                    <TableHead className="text-right w-12"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        טוען...
-                      </TableCell>
-                    </TableRow>
-                  ) : teachersAndAdmins?.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        לא נמצאו מורים או מנהלים
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    teachersAndAdmins?.map((teacher) => (
-                      <TeacherRow
-                        key={teacher.id}
-                        teacher={teacher}
-                        classes={classes || []}
-                        profile={profile}
-                        onRoleChange={handleRoleChange}
-                        onToggleActive={handleToggleActive}
-                        onClassToggle={handleTeacherClassToggle}
-                      />
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
         </Tabs>
       </main>
     </div>
