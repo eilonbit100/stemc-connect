@@ -3,15 +3,16 @@ import { Button } from '@/components/ui/button';
 import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SubmissionsTable } from '@/components/teacher/SubmissionsTable';
-import { TeacherClassesView } from '@/components/teacher/TeacherClassesView';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
+import { usePendingSubmissionsCount } from '@/hooks/useTeacherStats';
+import { useTeacherClasses } from '@/hooks/useAdminData';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const isAdmin = profile?.role === 'admin';
+  const { data: pendingCount } = usePendingSubmissionsCount();
+  const { data: teacherClasses } = useTeacherClasses();
 
   const handleSignOut = async () => {
     await signOut();
@@ -37,9 +38,8 @@ export default function TeacherDashboard() {
       title: 'הגשות',
       description: 'צפייה ובדיקת הגשות של תלמידים מכל הכיתות.',
       icon: FileText,
-      to: '/admin/submissions',
-      disabled: true,
-      comingSoonText: 'בקרוב',
+      to: '/teacher/submissions',
+      disabled: false,
     },
     {
       title: 'נושאים ומשימות',
@@ -53,9 +53,37 @@ export default function TeacherDashboard() {
       title: 'דוחות',
       description: 'סטטיסטיקות והתקדמות תלמידים.',
       icon: BarChart3,
-      to: '/admin/reports',
-      disabled: true,
-      comingSoonText: 'בקרוב',
+      to: '/teacher/reports',
+      disabled: false,
+    },
+  ];
+
+  // Teacher cards - limited view
+  const teacherCards = [
+    {
+      title: 'התלמידים שלי',
+      description: teacherClasses?.length === 1 
+        ? `כיתה ${teacherClasses[0].name} - ${teacherClasses[0].students_count || 0} תלמידים`
+        : `${teacherClasses?.length || 0} כיתות, ${teacherClasses?.reduce((acc, c) => acc + (c.students_count || 0), 0) || 0} תלמידים`,
+      icon: Users,
+      to: '/teacher/students',
+      disabled: false,
+    },
+    {
+      title: 'הגשות לבדיקה',
+      description: pendingCount && pendingCount > 0 
+        ? `${pendingCount} הגשות ממתינות לבדיקה`
+        : 'צפייה ובדיקת הגשות של תלמידים',
+      icon: FileText,
+      to: '/teacher/submissions',
+      disabled: false,
+    },
+    {
+      title: 'נתונים וסטטיסטיקות',
+      description: 'סיכום התקדמות התלמידים וציונים',
+      icon: BarChart3,
+      to: '/teacher/reports',
+      disabled: false,
     },
   ];
 
@@ -94,49 +122,18 @@ export default function TeacherDashboard() {
       </header>
 
       <main className="container px-4 py-8">
-        {isAdmin ? (
-          // Admin View - Card-based dashboard
-          <div className="space-y-8">
-            <div className="animate-fade-in">
-              <h2 className="text-2xl font-bold">שלום, {profile?.full_name || 'מנהל'}</h2>
-              <p className="text-muted-foreground">בחר באחת האפשרויות להמשך</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {adminCards.map((card) => (
-                <AdminDashboardCard key={card.title} {...card} />
-              ))}
-            </div>
+        <div className="space-y-8">
+          <div className="animate-fade-in">
+            <h2 className="text-2xl font-bold">שלום, {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}</h2>
+            <p className="text-muted-foreground">בחר באחת האפשרויות להמשך</p>
           </div>
-        ) : (
-          // Teacher View - Limited interface
-          <Tabs defaultValue="submissions" className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-              <div className="animate-fade-in">
-                <h2 className="text-2xl font-bold">שלום, {profile?.full_name || 'מורה'}</h2>
-                <p className="text-muted-foreground">ניהול הגשות וכיתות</p>
-              </div>
-              <TabsList className="grid grid-cols-2 w-full sm:w-auto">
-                <TabsTrigger value="submissions" className="gap-2">
-                  <FileText className="h-4 w-4" />
-                  <span className="hidden sm:inline">הגשות</span>
-                </TabsTrigger>
-                <TabsTrigger value="classes" className="gap-2">
-                  <School className="h-4 w-4" />
-                  <span className="hidden sm:inline">הכיתות שלי</span>
-                </TabsTrigger>
-              </TabsList>
-            </div>
 
-            <TabsContent value="submissions">
-              <SubmissionsTable />
-            </TabsContent>
-
-            <TabsContent value="classes">
-              <TeacherClassesView />
-            </TabsContent>
-          </Tabs>
-        )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {(isAdmin ? adminCards : teacherCards).map((card) => (
+              <AdminDashboardCard key={card.title} {...card} />
+            ))}
+          </div>
+        </div>
       </main>
     </div>
   );

@@ -20,6 +20,11 @@ import TaskSubmissionPage from "./pages/student/TaskSubmissionPage";
 // Admin pages
 import UserManagementPage from "./pages/admin/UserManagementPage";
 
+// Teacher pages
+import TeacherStudentsPage from "./pages/teacher/TeacherStudentsPage";
+import TeacherSubmissionsPage from "./pages/teacher/TeacherSubmissionsPage";
+import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -84,6 +89,32 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
                   <UserManagementPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Teacher Routes */}
+            <Route
+              path="/teacher/students"
+              element={
+                <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+                  <TeacherStudentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/submissions"
+              element={
+                <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+                  <TeacherSubmissionsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/reports"
+              element={
+                <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+                  <TeacherReportsPage />
                 </ProtectedRoute>
               }
             />
