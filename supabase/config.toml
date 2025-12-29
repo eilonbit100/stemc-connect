@@ -2,3 +2,9 @@ project_id = "dnbfhcpuhnphjvjhvwkl"
 
 [functions.create-demo-students]
 verify_jwt = false
+
+[functions.create-user]
+verify_jwt = false
+
+[functions.create-demo-data]
+verify_jwt = false
