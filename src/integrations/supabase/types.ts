@@ -183,6 +183,7 @@ export type Database = {
           class_id: string | null
           created_at: string
           full_name: string | null
+          group_number: number | null
           id: string
           is_active: boolean
           role: Database["public"]["Enums"]["app_role"]
@@ -193,6 +194,7 @@ export type Database = {
           class_id?: string | null
           created_at?: string
           full_name?: string | null
+          group_number?: number | null
           id?: string
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
@@ -203,6 +205,7 @@ export type Database = {
           class_id?: string | null
           created_at?: string
           full_name?: string | null
+          group_number?: number | null
           id?: string
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
