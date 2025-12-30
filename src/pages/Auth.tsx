@@ -14,7 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 const emailSchema = z.string().email('כתובת אימייל לא תקינה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
 
-type AuthMode = 'login' | 'signup' | 'forgot-password';
+type AuthMode = 'login' | 'forgot-password';
 type UserType = 'student' | 'teacher' | 'admin';
 
 const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationCap; description: string; color: string }> = {
@@ -128,17 +128,6 @@ export default function Auth() {
         } else {
           toast.success('התחברת בהצלחה!');
         }
-      } else if (mode === 'signup') {
-        const { error } = await signUp(email, password, fullName);
-        if (error) {
-          if (error.message.includes('already registered')) {
-            toast.error('המשתמש כבר רשום במערכת');
-          } else {
-            toast.error(error.message);
-          }
-        } else {
-          toast.success('נרשמת בהצלחה! מתחבר...');
-        }
       } else if (mode === 'forgot-password') {
         const { error } = await resetPassword(email);
         if (error) {
@@ -156,15 +145,13 @@ export default function Auth() {
   const getTitle = () => {
     switch (mode) {
       case 'login': return 'התחברות';
-      case 'signup': return 'הרשמה';
       case 'forgot-password': return 'שכחתי סיסמה';
     }
   };
 
   const getDescription = () => {
     switch (mode) {
-      case 'login': return `כניסה כ${userTypeConfig[selectedUserType].label}`;
-      case 'signup': return 'צור חשבון חדש במערכת';
+      case 'login': return 'הכנס את פרטי ההתחברות שלך';
       case 'forgot-password': return 'הכנס את כתובת האימייל שלך לאיפוס סיסמה';
     }
   };
@@ -253,41 +240,6 @@ export default function Auth() {
         </div>
       </div>
 
-      {/* User Type Selector - Show for login and signup (not forgot-password) */}
-      {mode !== 'forgot-password' && (
-        <div className="w-full max-w-md mb-4 animate-slide-up">
-          <div className="grid grid-cols-3 gap-2">
-            {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
-              const config = userTypeConfig[type];
-              const Icon = config.icon;
-              const isSelected = selectedUserType === type;
-              
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setSelectedUserType(type)}
-                  className={cn(
-                    'flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all',
-                    isSelected
-                      ? `${config.color} border-current shadow-sm`
-                      : 'bg-card border-border hover:border-muted-foreground/30'
-                  )}
-                >
-                  <Icon className={cn('h-5 w-5', isSelected ? '' : 'text-muted-foreground')} />
-                  <span className={cn('text-sm font-medium', isSelected ? '' : 'text-muted-foreground')}>
-                    {config.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-center text-xs text-muted-foreground mt-2">
-            {userTypeConfig[selectedUserType].description}
-          </p>
-        </div>
-      )}
-
       {/* Auth Card */}
       <Card className="w-full max-w-md shadow-elegant animate-slide-up" style={{ animationDelay: '0.1s' }}>
         <CardHeader className="text-center pb-4">
@@ -296,20 +248,35 @@ export default function Auth() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
+            {/* Role selector inside card - only for login */}
+            {mode === 'login' && (
               <div className="space-y-2">
-                <Label htmlFor="fullName">שם מלא</Label>
-                <div className="relative">
-                  <User className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="הכנס שם מלא"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="pr-10"
-                    dir="rtl"
-                  />
+                <Label>סוג משתמש</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
+                    const config = userTypeConfig[type];
+                    const Icon = config.icon;
+                    const isSelected = selectedUserType === type;
+                    
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setSelectedUserType(type)}
+                        className={cn(
+                          'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border transition-all text-xs',
+                          isSelected
+                            ? `${config.color} border-current`
+                            : 'bg-muted/50 border-transparent hover:bg-muted'
+                        )}
+                      >
+                        <Icon className={cn('h-3.5 w-3.5', isSelected ? '' : 'text-muted-foreground')} />
+                        <span className={cn('font-medium', isSelected ? '' : 'text-muted-foreground')}>
+                          {config.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -378,40 +345,15 @@ export default function Auth() {
             </Button>
           </form>
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 text-center">
             {mode === 'login' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setMode('forgot-password')}
-                  className="w-full text-sm text-primary hover:underline"
-                >
-                  שכחתי סיסמה
-                </button>
-                <div className="text-center text-sm text-muted-foreground">
-                  אין לך חשבון?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setMode('signup')}
-                    className="text-primary font-medium hover:underline"
-                  >
-                    הרשם עכשיו
-                  </button>
-                </div>
-              </>
-            )}
-
-            {mode === 'signup' && (
-              <div className="text-center text-sm text-muted-foreground">
-                יש לך כבר חשבון?{' '}
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="text-primary font-medium hover:underline"
-                >
-                  התחבר
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setMode('forgot-password')}
+                className="text-sm text-primary hover:underline"
+              >
+                שכחתי סיסמה
+              </button>
             )}
 
             {mode === 'forgot-password' && (
