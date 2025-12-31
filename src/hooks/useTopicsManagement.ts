@@ -367,3 +367,201 @@ export function useDeleteTask() {
     },
   });
 }
+
+// ============ Questions/Content Items ============
+
+export interface Question {
+  id: string;
+  task_id: string;
+  order: number;
+  is_active: boolean;
+  text: string;
+  title: string | null;
+  type: 'question' | 'video';
+  video_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useQuestions(taskId?: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['admin-questions', taskId],
+    queryFn: async () => {
+      if (!taskId) return [];
+      
+      const { data, error } = await supabase
+        .from('questions')
+        .select('*')
+        .eq('task_id', taskId)
+        .order('order', { ascending: true });
+
+      if (error) throw error;
+      return data as Question[];
+    },
+    enabled: !!profile && !!taskId && (profile.role === 'admin' || profile.role === 'teacher'),
+  });
+}
+
+export function useCreateQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ 
+      task_id, 
+      type, 
+      title, 
+      text, 
+      video_url 
+    }: { 
+      task_id: string; 
+      type: 'question' | 'video';
+      title?: string;
+      text?: string;
+      video_url?: string;
+    }) => {
+      const { data: existing } = await supabase
+        .from('questions')
+        .select('order')
+        .eq('task_id', task_id)
+        .order('order', { ascending: false })
+        .limit(1);
+
+      const maxOrder = existing?.[0]?.order ?? -1;
+
+      const { data, error } = await supabase
+        .from('questions')
+        .insert({
+          task_id,
+          type,
+          title: title || null,
+          text: text || '',
+          video_url: video_url || null,
+          order: maxOrder + 1,
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      toast.success('הפריט נוסף בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בהוספת הפריט');
+      console.error('Create question error:', error);
+    },
+  });
+}
+
+export function useUpdateQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      title,
+      text,
+      video_url,
+      is_active,
+      type,
+    }: {
+      id: string;
+      title?: string;
+      text?: string;
+      video_url?: string;
+      is_active?: boolean;
+      type?: 'question' | 'video';
+    }) => {
+      const updates: Record<string, unknown> = {};
+      if (title !== undefined) updates.title = title;
+      if (text !== undefined) updates.text = text;
+      if (video_url !== undefined) updates.video_url = video_url;
+      if (is_active !== undefined) updates.is_active = is_active;
+      if (type !== undefined) updates.type = type;
+
+      const { error } = await supabase
+        .from('questions')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      toast.success('הפריט עודכן בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון הפריט');
+      console.error('Update question error:', error);
+    },
+  });
+}
+
+export function useDeleteQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('questions')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      toast.success('הפריט נמחק בהצלחה');
+    },
+    onError: (error) => {
+      toast.error('שגיאה במחיקת הפריט');
+      console.error('Delete question error:', error);
+    },
+  });
+}
+
+export function useReorderQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ 
+      id, 
+      newOrder,
+      swapWithId,
+      swapWithOrder,
+    }: { 
+      id: string; 
+      newOrder: number;
+      swapWithId: string;
+      swapWithOrder: number;
+    }) => {
+      // Update the first item
+      const { error: error1 } = await supabase
+        .from('questions')
+        .update({ order: newOrder })
+        .eq('id', id);
+
+      if (error1) throw error1;
+
+      // Update the second item
+      const { error: error2 } = await supabase
+        .from('questions')
+        .update({ order: swapWithOrder })
+        .eq('id', swapWithId);
+
+      if (error2) throw error2;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+    },
+    onError: (error) => {
+      toast.error('שגיאה בשינוי הסדר');
+      console.error('Reorder question error:', error);
+    },
+  });
+}
