@@ -233,7 +233,10 @@ export type Database = {
           order: number
           task_id: string
           text: string
+          title: string | null
+          type: string
           updated_at: string
+          video_url: string | null
         }
         Insert: {
           created_at?: string
@@ -242,7 +245,10 @@ export type Database = {
           order?: number
           task_id: string
           text: string
+          title?: string | null
+          type?: string
           updated_at?: string
+          video_url?: string | null
         }
         Update: {
           created_at?: string
@@ -251,7 +257,10 @@ export type Database = {
           order?: number
           task_id?: string
           text?: string
+          title?: string | null
+          type?: string
           updated_at?: string
+          video_url?: string | null
         }
         Relationships: [
           {
