@@ -13,6 +13,7 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
     // Get the authorization header from the request
@@ -25,15 +26,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create client with user's token to verify they're a teacher
-    const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
+    // Create client with anon key and user's token to get the authenticated user
+    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    // Get current user
-    const { data: { user }, error: userError } = await supabaseUser.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    );
+    // Get current user using the client
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
 
     if (userError || !user) {
       console.error('User auth error:', userError);
