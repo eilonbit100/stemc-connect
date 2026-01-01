@@ -663,7 +663,7 @@ export default function UserManagementPage() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-orange-500" />
+                <AlertTriangle className="h-5 w-5 text-destructive" />
                 שינוי קבוצה - פעולה קריטית
               </AlertDialogTitle>
               <AlertDialogDescription className="text-right space-y-2">
@@ -673,7 +673,7 @@ export default function UserManagementPage() {
                 <p>
                   מקבוצה <strong>{groupChangeDialog.currentGroup}</strong> לקבוצה <strong>{groupChangeDialog.newGroup}</strong>
                 </p>
-                <p className="text-orange-600 dark:text-orange-400 font-medium mt-4">
+                <p className="text-muted-foreground font-medium mt-4">
                   ⚠️ שים לב: כל חברי הקבוצה רואים את אותה התקדמות ותשובות. שינוי קבוצה יגרום לתלמיד לראות את התקדמות הקבוצה החדשה במקום הקודמת.
                 </p>
               </AlertDialogDescription>
@@ -682,7 +682,7 @@ export default function UserManagementPage() {
               <AlertDialogCancel>ביטול</AlertDialogCancel>
               <AlertDialogAction 
                 onClick={confirmGroupChange}
-                className="bg-orange-600 hover:bg-orange-700"
+                className="bg-destructive hover:bg-destructive/90"
               >
                 אני מבין, שנה קבוצה
               </AlertDialogAction>

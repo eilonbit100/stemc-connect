@@ -23,17 +23,17 @@ const statusConfig: Record<TaskStatus, { label: string; icon: string; className:
   pending_review: {
     label: 'ממתין לבדיקה',
     icon: '⏳',
-    className: 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30',
+    className: 'bg-muted text-muted-foreground border-border',
   },
   returned: {
     label: 'הוחזר לתיקון',
     icon: '🔁',
-    className: 'bg-purple-500/20 text-purple-500 border-purple-500/30',
+    className: 'bg-muted text-foreground border-border',
   },
   approved: {
     label: 'הוגש ואושר',
     icon: '✅',
-    className: 'bg-green-500/20 text-green-500 border-green-500/30',
+    className: 'bg-primary/20 text-primary border-primary/30',
   },
 };
 

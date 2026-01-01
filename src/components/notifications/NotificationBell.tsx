@@ -34,16 +34,7 @@ export function NotificationBell() {
 
   const getNotificationColor = (type: string, isRead: boolean) => {
     if (isRead) return 'bg-muted/50';
-    switch (type) {
-      case 'new_submission':
-        return 'bg-blue-500/10 border-r-2 border-r-blue-500';
-      case 'answer_reviewed':
-        return 'bg-green-500/10 border-r-2 border-r-green-500';
-      case 'answer_returned':
-        return 'bg-orange-500/10 border-r-2 border-r-orange-500';
-      default:
-        return 'bg-primary/10 border-r-2 border-r-primary';
-    }
+    return 'bg-primary/10 border-r-2 border-r-primary';
   };
 
   return (

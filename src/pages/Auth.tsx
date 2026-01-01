@@ -200,8 +200,8 @@ export default function Auth() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             
             {noAdminExists && (
-              <div className="w-full mt-4 p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
-                <p className="text-sm text-amber-800 dark:text-amber-200 text-center mb-3">
+              <div className="w-full mt-4 p-4 bg-muted border border-border rounded-lg">
+                <p className="text-sm text-foreground text-center mb-3">
                   לא קיים מנהל במערכת. האם תרצה להיות המנהל הראשי?
                 </p>
                 <Button
