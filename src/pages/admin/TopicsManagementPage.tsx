@@ -192,6 +192,7 @@ export default function TopicsManagementPage() {
   // Question handlers
   const handleCreateQuestion = async () => {
     if (!selectedTaskGroup) return;
+    if (!formQuestionTitle.trim()) return;
     
     if (formQuestionType === 'question' && !formQuestionText.trim()) return;
     if (formQuestionType === 'video' && !formVideoUrl.trim()) return;
@@ -199,7 +200,7 @@ export default function TopicsManagementPage() {
     await createQuestion.mutateAsync({
       task_group_id: selectedTaskGroup.id,
       type: formQuestionType,
-      title: formQuestionTitle || undefined,
+      title: formQuestionTitle,
       text: formQuestionType === 'question' ? formQuestionText : undefined,
       video_url: formQuestionType === 'video' ? formVideoUrl : undefined,
     });
@@ -339,7 +340,7 @@ export default function TopicsManagementPage() {
                     <span>{selectedTaskGroup.icon}</span>
                     {selectedTaskGroup.name}
                   </h1>
-                  <p className="text-muted-foreground">שאלות וסרטונים</p>
+                  <p className="text-muted-foreground">משימות וסרטונים</p>
                 </>
               )}
             </div>
@@ -360,7 +361,7 @@ export default function TopicsManagementPage() {
           {viewMode === 'questions' && (
             <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-2">
               <Plus className="h-4 w-4" />
-              הוסף פריט
+              הוסף משימה
             </Button>
           )}
         </div>
@@ -477,7 +478,7 @@ export default function TopicsManagementPage() {
 
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-bold truncate">{group.name}</h3>
-                  <p className="text-sm text-muted-foreground">לחץ לניהול שאלות וסרטונים</p>
+                  <p className="text-sm text-muted-foreground">לחץ לניהול משימות וסרטונים</p>
                 </div>
 
                 <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -530,7 +531,7 @@ export default function TopicsManagementPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <Badge variant={question.type === 'video' ? 'destructive' : 'default'} className="text-xs">
-                      {question.type === 'video' ? 'סרטון' : 'שאלה'}
+                      {question.type === 'video' ? 'סרטון' : 'משימה'}
                     </Badge>
                     {!question.is_active && (
                       <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
@@ -577,10 +578,10 @@ export default function TopicsManagementPage() {
               <div className="text-center py-12">
                 <HelpCircle className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
                 <h3 className="text-lg font-semibold">אין תכנים</h3>
-                <p className="text-muted-foreground mb-4">הוסף שאלות או סרטונים לנושא זה</p>
+                <p className="text-muted-foreground mb-4">הוסף משימות או סרטונים לנושא זה</p>
                 <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }}>
                   <Plus className="h-4 w-4 ml-2" />
-                  הוסף פריט ראשון
+                  הוסף משימה ראשונה
                 </Button>
               </div>
             )}
@@ -777,19 +778,19 @@ export default function TopicsManagementPage() {
 
         {/* Create Question Dialog */}
         <Dialog open={createQuestionOpen} onOpenChange={setCreateQuestionOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>הוספת פריט חדש</DialogTitle>
+              <DialogTitle>הוספת משימה חדשה</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-3">
-                <label className="text-sm font-medium">סוג הפריט</label>
+                <label className="text-sm font-medium">סוג המשימה</label>
                 <RadioGroup value={formQuestionType} onValueChange={(val) => setFormQuestionType(val as 'question' | 'video')} className="flex gap-4">
                   <div className="flex items-center space-x-2 space-x-reverse">
                     <RadioGroupItem value="question" id="type-question" />
                     <Label htmlFor="type-question" className="flex items-center gap-2 cursor-pointer">
                       <HelpCircle className="h-4 w-4" />
-                      שאלה
+                      משימה
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2 space-x-reverse">
@@ -803,30 +804,32 @@ export default function TopicsManagementPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">כותרת (אופציונלי)</label>
+                <label className="text-sm font-medium">כותרת המשימה <span className="text-destructive">*</span></label>
                 <Input
                   value={formQuestionTitle}
                   onChange={(e) => setFormQuestionTitle(e.target.value)}
-                  placeholder="כותרת הפריט"
+                  placeholder="הזן כותרת למשימה"
                   dir="rtl"
                 />
               </div>
 
               {formQuestionType === 'question' && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">טקסט השאלה</label>
-                  <Input
+                  <label className="text-sm font-medium">תוכן המשימה (שאלות) <span className="text-destructive">*</span></label>
+                  <textarea
                     value={formQuestionText}
                     onChange={(e) => setFormQuestionText(e.target.value)}
-                    placeholder="הזן את טקסט השאלה"
+                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספר שאלות"
                     dir="rtl"
+                    rows={8}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y min-h-[150px]"
                   />
                 </div>
               )}
 
               {formQuestionType === 'video' && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">קישור YouTube</label>
+                  <label className="text-sm font-medium">קישור YouTube <span className="text-destructive">*</span></label>
                   <Input
                     value={formVideoUrl}
                     onChange={(e) => setFormVideoUrl(e.target.value)}
@@ -842,11 +845,12 @@ export default function TopicsManagementPage() {
                 onClick={handleCreateQuestion} 
                 disabled={
                   createQuestion.isPending || 
+                  !formQuestionTitle.trim() ||
                   (formQuestionType === 'question' && !formQuestionText.trim()) ||
                   (formQuestionType === 'video' && !formVideoUrl.trim())
                 }
               >
-                {createQuestion.isPending ? 'מוסיף...' : 'הוסף פריט'}
+                {createQuestion.isPending ? 'מוסיף...' : 'הוסף משימה'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -854,19 +858,19 @@ export default function TopicsManagementPage() {
 
         {/* Edit Question Dialog */}
         <Dialog open={editQuestionOpen} onOpenChange={setEditQuestionOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>עריכת פריט</DialogTitle>
+              <DialogTitle>עריכת משימה</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-3">
-                <label className="text-sm font-medium">סוג הפריט</label>
+                <label className="text-sm font-medium">סוג המשימה</label>
                 <RadioGroup value={formQuestionType} onValueChange={(val) => setFormQuestionType(val as 'question' | 'video')} className="flex gap-4">
                   <div className="flex items-center space-x-2 space-x-reverse">
                     <RadioGroupItem value="question" id="edit-type-question" />
                     <Label htmlFor="edit-type-question" className="flex items-center gap-2 cursor-pointer">
                       <HelpCircle className="h-4 w-4" />
-                      שאלה
+                      משימה
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2 space-x-reverse">
@@ -880,23 +884,25 @@ export default function TopicsManagementPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">כותרת (אופציונלי)</label>
+                <label className="text-sm font-medium">כותרת המשימה <span className="text-destructive">*</span></label>
                 <Input
                   value={formQuestionTitle}
                   onChange={(e) => setFormQuestionTitle(e.target.value)}
-                  placeholder="כותרת הפריט"
+                  placeholder="הזן כותרת למשימה"
                   dir="rtl"
                 />
               </div>
 
               {formQuestionType === 'question' && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">טקסט השאלה</label>
-                  <Input
+                  <label className="text-sm font-medium">תוכן המשימה (שאלות) <span className="text-destructive">*</span></label>
+                  <textarea
                     value={formQuestionText}
                     onChange={(e) => setFormQuestionText(e.target.value)}
-                    placeholder="הזן את טקסט השאלה"
+                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספר שאלות"
                     dir="rtl"
+                    rows={8}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y min-h-[150px]"
                   />
                 </div>
               )}
