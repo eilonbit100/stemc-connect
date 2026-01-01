@@ -4,6 +4,7 @@ import { StudentLayout } from '@/components/student/StudentLayout';
 import { TaskGroupCard } from '@/components/student/TaskGroupCard';
 import { useTopic } from '@/hooks/useTopics';
 import { useTaskGroups } from '@/hooks/useTaskGroups';
+import { useTaskGroupsProgress } from '@/hooks/useTasks';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function TopicPage() {
@@ -11,6 +12,7 @@ export default function TopicPage() {
   const navigate = useNavigate();
   const { data: topic, isLoading: topicLoading } = useTopic(topicId);
   const { data: taskGroups, isLoading: groupsLoading } = useTaskGroups(topicId);
+  const { data: unlockedGroups, isLoading: progressLoading } = useTaskGroupsProgress(topicId);
 
   // Redirect if topic is not enabled or not found
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function TopicPage() {
     navigate(`/student/topic/${topicId}/group/${groupId}`);
   };
 
-  const isLoading = topicLoading || groupsLoading;
+  const isLoading = topicLoading || groupsLoading || progressLoading;
 
   if (topicLoading) {
     return (
@@ -56,13 +58,13 @@ export default function TopicPage() {
       {/* Topic Header */}
       <div className="mb-6 animate-fade-in">
         <p className="text-muted-foreground">
-          בחר קבוצת משימות כדי להתחיל
+          השלם כל קטגוריה לפי הסדר כדי לפתוח את הבאה
         </p>
       </div>
 
       {/* Task Groups List */}
       <div className="space-y-3">
-        {groupsLoading && (
+        {(groupsLoading || progressLoading) && (
           <>
             {[1, 2, 3, 4, 5].map(i => (
               <Skeleton key={i} className="h-24 rounded-xl" />
@@ -70,20 +72,25 @@ export default function TopicPage() {
           </>
         )}
 
-        {taskGroups && taskGroups.map((group, index) => (
-          <div 
-            key={group.id}
-            className="animate-slide-up"
-            style={{ animationDelay: `${index * 0.1}s` }}
-          >
-            <TaskGroupCard
-              id={group.id}
-              name={group.name}
-              icon={group.icon}
-              onClick={() => handleGroupClick(group.id)}
-            />
-          </div>
-        ))}
+        {taskGroups && !progressLoading && taskGroups.map((group, index) => {
+          const isUnlocked = unlockedGroups?.get(group.id) ?? (index === 0);
+          
+          return (
+            <div 
+              key={group.id}
+              className="animate-slide-up"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
+              <TaskGroupCard
+                id={group.id}
+                name={group.name}
+                icon={group.icon}
+                isLocked={!isUnlocked}
+                onClick={() => handleGroupClick(group.id)}
+              />
+            </div>
+          );
+        })}
 
         {taskGroups && taskGroups.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
