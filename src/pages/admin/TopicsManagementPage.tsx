@@ -521,9 +521,9 @@ export default function TopicsManagementPage() {
                 className={`flex items-center gap-4 rounded-xl border bg-card p-4 transition-all duration-200 ${!question.is_active ? 'opacity-50' : ''}`}
               >
                 <span className="text-lg font-bold text-muted-foreground w-8">{index + 1}.</span>
-                <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${question.type === 'video' ? 'bg-red-500/10' : 'bg-primary/10'}`}>
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
                   {question.type === 'video' ? (
-                    <Video className="h-6 w-6 text-red-500" />
+                    <Video className="h-6 w-6 text-primary" />
                   ) : (
                     <HelpCircle className="h-6 w-6 text-primary" />
                   )}
@@ -531,7 +531,7 @@ export default function TopicsManagementPage() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <Badge variant={question.type === 'video' ? 'destructive' : 'default'} className="text-xs">
+                    <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
                       {question.type === 'video' ? 'סרטון' : 'משימה'}
                     </Badge>
                     {!question.is_active && (

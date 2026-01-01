@@ -38,10 +38,10 @@ interface TaskGroupQuestionViewProps {
 
 const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode; className: string }> = {
   draft: { label: 'טיוטה', icon: <Save className="h-3 w-3" />, className: 'bg-muted text-muted-foreground' },
-  submitted: { label: 'נשלח', icon: <Clock className="h-3 w-3" />, className: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300' },
-  waiting_review: { label: 'ממתין לבדיקה', icon: <Clock className="h-3 w-3" />, className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300' },
-  returned: { label: 'הוחזר לתיקון', icon: <RotateCcw className="h-3 w-3" />, className: 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300' },
-  approved: { label: 'אושר', icon: <CheckCircle2 className="h-3 w-3" />, className: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' },
+  submitted: { label: 'נשלח', icon: <Clock className="h-3 w-3" />, className: 'bg-primary/10 text-primary' },
+  waiting_review: { label: 'ממתין לבדיקה', icon: <Clock className="h-3 w-3" />, className: 'bg-muted text-muted-foreground' },
+  returned: { label: 'הוחזר לתיקון', icon: <RotateCcw className="h-3 w-3" />, className: 'bg-muted text-foreground' },
+  approved: { label: 'אושר', icon: <CheckCircle2 className="h-3 w-3" />, className: 'bg-primary/20 text-primary' },
 };
 
 // Extract YouTube video ID from URL
@@ -296,8 +296,8 @@ export function TaskGroupQuestionView({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   {isVideo ? (
-                    <div className="h-10 w-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                      <Play className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Play className="h-5 w-5 text-primary" />
                     </div>
                   ) : (
                     <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -348,11 +348,11 @@ export function TaskGroupQuestionView({
                 <>
                   {/* Feedback from teacher */}
                   {existingAnswer?.feedback && (
-                    <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
-                      <p className="text-sm font-medium text-orange-800 dark:text-orange-300 mb-1">
+                    <div className="p-3 bg-muted rounded-lg border border-border">
+                      <p className="text-sm font-medium text-foreground mb-1">
                         הערות המורה:
                       </p>
-                      <p className="text-sm text-orange-700 dark:text-orange-400">
+                      <p className="text-sm text-muted-foreground">
                         {existingAnswer.feedback}
                       </p>
                     </div>
