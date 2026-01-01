@@ -43,6 +43,7 @@ import {
   useReorderQuestion,
   Question,
 } from '@/hooks/useTopicsManagement';
+import { RichTextEditor } from '@/components/admin/RichTextEditor';
 
 const topicIcons = [
   { icon: '🚀', label: 'חלל' },
@@ -816,13 +817,10 @@ export default function TopicsManagementPage() {
               {formQuestionType === 'question' && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium">תוכן המשימה (שאלות) <span className="text-destructive">*</span></label>
-                  <textarea
-                    value={formQuestionText}
-                    onChange={(e) => setFormQuestionText(e.target.value)}
-                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספר שאלות"
-                    dir="rtl"
-                    rows={8}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y min-h-[150px]"
+                  <RichTextEditor
+                    content={formQuestionText}
+                    onChange={setFormQuestionText}
+                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספור, טבלאות ועיצוב טקסט"
                   />
                 </div>
               )}
@@ -896,13 +894,10 @@ export default function TopicsManagementPage() {
               {formQuestionType === 'question' && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium">תוכן המשימה (שאלות) <span className="text-destructive">*</span></label>
-                  <textarea
-                    value={formQuestionText}
-                    onChange={(e) => setFormQuestionText(e.target.value)}
-                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספר שאלות"
-                    dir="rtl"
-                    rows={8}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y min-h-[150px]"
+                  <RichTextEditor
+                    content={formQuestionText}
+                    onChange={setFormQuestionText}
+                    placeholder="הזן את השאלות של המשימה - ניתן להזין מספור, טבלאות ועיצוב טקסט"
                   />
                 </div>
               )}
