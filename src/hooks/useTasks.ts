@@ -101,6 +101,7 @@ export function useGroupProgress(groupId: string | undefined) {
 }
 
 // Hook to get progress for a task group based on questions (not tasks)
+// Now uses group-based progress - RLS returns answers from all group members
 export function useTaskGroupQuestionProgress(groupId: string | undefined) {
   const { user } = useAuth();
 
@@ -128,20 +129,32 @@ export function useTaskGroupQuestionProgress(groupId: string | undefined) {
         return { total: 0, completed: 0, submitted: 0, percentage: 100, isComplete: true };
       }
 
-      // Fetch answers for these questions
+      // Fetch answers for these questions (RLS now returns group members' answers too)
       const questionIds = questionItems.map(q => q.id);
       const { data: answers, error: answersError } = await supabase
         .from('answers')
         .select('question_id, status')
-        .eq('student_id', user.id)
         .in('question_id', questionIds);
 
       if (answersError) throw answersError;
 
       // Count submitted answers (submitted, waiting_review, or approved)
+      // Only count unique questions that have been answered
       const submittedStatuses = ['submitted', 'waiting_review', 'approved'];
-      const submitted = answers?.filter(a => submittedStatuses.includes(a.status)).length || 0;
-      const completed = answers?.filter(a => a.status === 'approved').length || 0;
+      const answeredQuestions = new Set<string>();
+      const approvedQuestions = new Set<string>();
+      
+      answers?.forEach(a => {
+        if (submittedStatuses.includes(a.status)) {
+          answeredQuestions.add(a.question_id);
+        }
+        if (a.status === 'approved') {
+          approvedQuestions.add(a.question_id);
+        }
+      });
+
+      const submitted = answeredQuestions.size;
+      const completed = approvedQuestions.size;
       const percentage = Math.round((submitted / total) * 100);
       const isComplete = submitted >= total;
 
@@ -152,6 +165,7 @@ export function useTaskGroupQuestionProgress(groupId: string | undefined) {
 }
 
 // Hook to check if all previous task groups in a topic are complete
+// Now uses group-based progress - RLS returns answers from all group members
 export function useTaskGroupsProgress(topicId: string | undefined) {
   const { user } = useAuth();
 
@@ -183,12 +197,11 @@ export function useTaskGroupsProgress(topicId: string | undefined) {
 
       if (questionsError) throw questionsError;
 
-      // Fetch all answers for the user
+      // Fetch all answers visible to this user (RLS now includes group members)
       const questionIds = questions?.map(q => q.id) || [];
       const { data: answers, error: answersError } = await supabase
         .from('answers')
         .select('question_id, status')
-        .eq('student_id', user.id)
         .in('question_id', questionIds);
 
       if (answersError) throw answersError;

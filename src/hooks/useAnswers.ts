@@ -78,7 +78,7 @@ export function useTaskAnswers(taskId: string | undefined) {
   });
 }
 
-// Get all answers for a task group
+// Get all answers for a task group (including group members' answers)
 export function useTaskGroupAnswers(taskGroupId: string | undefined) {
   const { user } = useAuth();
 
@@ -87,11 +87,11 @@ export function useTaskGroupAnswers(taskGroupId: string | undefined) {
     queryFn: async () => {
       if (!taskGroupId || !user?.id) return [];
 
+      // Answers RLS policy now includes group members, so we fetch all visible answers
       const { data: answers, error } = await supabase
         .from('answers')
         .select('*')
-        .eq('task_group_id', taskGroupId)
-        .eq('student_id', user.id);
+        .eq('task_group_id', taskGroupId);
 
       if (error) throw error;
 
