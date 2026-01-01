@@ -225,3 +225,30 @@
 .animate-pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
 }
+
+/* Table styles for rich text content */
+.prose table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  width: 100%;
+  table-layout: auto;
+  direction: rtl;
+}
+
+.prose table td,
+.prose table th {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem;
+  text-align: right;
+  vertical-align: top;
+  font-size: 0.875rem;
+}
+
+.prose table th {
+  background-color: hsl(var(--muted));
+  font-weight: 600;
+}
+
+.prose table tr:nth-child(even) td {
+  background-color: hsl(var(--muted) / 0.3);
+}
