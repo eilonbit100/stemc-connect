@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { GroupChatButton } from './GroupChatButton';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -110,6 +111,9 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
       <main className="container px-4 py-6">
         {children}
       </main>
+
+      {/* Group Chat */}
+      <GroupChatButton />
     </div>
   );
 }
