@@ -74,11 +74,10 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
 
       // Build CSV content
       const className = classes.find(c => c.id === selectedClassId)?.name || 'כיתה';
-      const headers = ['שם מלא', 'אימייל', 'סיסמה', 'קבוצה'];
+      const headers = ['שם מלא', 'אימייל', 'קבוצה'];
       const rows = students.map(student => [
         student.full_name || 'ללא שם',
         emailsMap[student.user_id] || '-',
-        student.initial_password || '-',
         student.group_number?.toString() || '-',
       ]);
 
@@ -148,8 +147,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
           </div>
 
           <p className="text-sm text-muted-foreground">
-            הקובץ יכלול: שם מלא, אימייל, סיסמה התחלתית ומספר קבוצה.
-            ניתן לשלוח את הקובץ למורים לשיתוף עם התלמידים.
+            הקובץ יכלול: שם מלא, אימייל ומספר קבוצה.
           </p>
         </div>
 

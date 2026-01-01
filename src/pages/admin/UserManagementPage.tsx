@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -52,11 +53,10 @@ import {
   UserX,
   Users,
   BookOpen,
-  Eye,
-  EyeOff,
-  Copy,
   AlertTriangle,
-  Trash2
+  Trash2,
+  Mail,
+  Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -75,43 +75,51 @@ const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = 
   student: 'outline',
 };
 
-// Password display component with show/hide and copy
-function PasswordCell({ password }: { password: string | null }) {
-  const [showPassword, setShowPassword] = useState(false);
+// Password reset button component
+function PasswordResetButton({ email }: { email: string | null }) {
+  const [isSending, setIsSending] = useState(false);
 
-  const handleCopy = async () => {
-    if (password) {
-      await navigator.clipboard.writeText(password);
-      toast.success('הסיסמה הועתקה');
+  const handleSendReset = async () => {
+    if (!email) {
+      toast.error('אין כתובת אימייל למשתמש זה');
+      return;
+    }
+    
+    setIsSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      
+      if (error) throw error;
+      toast.success('קישור איפוס סיסמה נשלח לאימייל');
+    } catch (error) {
+      console.error('Password reset error:', error);
+      toast.error('שגיאה בשליחת קישור איפוס');
+    } finally {
+      setIsSending(false);
     }
   };
 
-  if (!password) {
+  if (!email) {
     return <span className="text-muted-foreground">-</span>;
   }
 
   return (
-    <div className="flex items-center gap-1">
-      <code className="text-sm bg-muted px-2 py-1 rounded font-mono" dir="ltr">
-        {showPassword ? password : '••••••••'}
-      </code>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6"
-        onClick={() => setShowPassword(!showPassword)}
-      >
-        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6"
-        onClick={handleCopy}
-      >
-        <Copy className="h-3 w-3" />
-      </Button>
-    </div>
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={handleSendReset}
+      disabled={isSending}
+      className="gap-1"
+    >
+      {isSending ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : (
+        <Mail className="h-3 w-3" />
+      )}
+      שלח איפוס
+    </Button>
   );
 }
 
@@ -147,7 +155,7 @@ function TeacherRow({
         </code>
       </TableCell>
       <TableCell>
-        <PasswordCell password={teacher.initial_password} />
+        <PasswordResetButton email={teacher.email} />
       </TableCell>
       <TableCell>
         <Select
@@ -568,7 +576,7 @@ export default function UserManagementPage() {
                             </code>
                           </TableCell>
                           <TableCell>
-                            <PasswordCell password={student.initial_password} />
+                            <PasswordResetButton email={student.email} />
                           </TableCell>
                           <TableCell>
                             <Input
