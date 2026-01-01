@@ -23,10 +23,8 @@ import {
   ChevronUp,
   ChevronDown,
   Atom,
-  FileText,
   Video,
   HelpCircle,
-  Settings,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -38,11 +36,7 @@ import {
   useCreateTaskGroup,
   useUpdateTaskGroup,
   useDeleteTaskGroup,
-  useTasks,
-  useCreateTask,
-  useUpdateTask,
-  useDeleteTask,
-  useQuestions,
+  useQuestionsByTaskGroup,
   useCreateQuestion,
   useUpdateQuestion,
   useDeleteQuestion,
@@ -68,7 +62,7 @@ const subjectIcons = [
   { icon: '📐', label: 'Math' },
 ];
 
-type ViewMode = 'topics' | 'taskGroups' | 'tasks' | 'questions';
+type ViewMode = 'topics' | 'taskGroups' | 'questions';
 
 export default function TopicsManagementPage() {
   const navigate = useNavigate();
@@ -77,13 +71,11 @@ export default function TopicsManagementPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('topics');
   const [selectedTopic, setSelectedTopic] = useState<{ id: string; name: string; icon: string } | null>(null);
   const [selectedTaskGroup, setSelectedTaskGroup] = useState<{ id: string; name: string; icon: string | null } | null>(null);
-  const [selectedTask, setSelectedTask] = useState<{ id: string; title: string } | null>(null);
 
   // Data hooks
   const { data: topics, isLoading: topicsLoading } = useTopics();
   const { data: taskGroups, isLoading: taskGroupsLoading } = useTaskGroups(selectedTopic?.id);
-  const { data: tasks, isLoading: tasksLoading } = useTasks(selectedTaskGroup?.id);
-  const { data: questions, isLoading: questionsLoading } = useQuestions(selectedTask?.id);
+  const { data: questions, isLoading: questionsLoading } = useQuestionsByTaskGroup(selectedTaskGroup?.id);
 
   // Mutation hooks
   const createTopic = useCreateTopic();
@@ -92,9 +84,6 @@ export default function TopicsManagementPage() {
   const createTaskGroup = useCreateTaskGroup();
   const updateTaskGroup = useUpdateTaskGroup();
   const deleteTaskGroup = useDeleteTaskGroup();
-  const createTask = useCreateTask();
-  const updateTask = useUpdateTask();
-  const deleteTask = useDeleteTask();
   const createQuestion = useCreateQuestion();
   const updateQuestion = useUpdateQuestion();
   const deleteQuestion = useDeleteQuestion();
@@ -111,11 +100,6 @@ export default function TopicsManagementPage() {
   const [deleteGroupOpen, setDeleteGroupOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<NonNullable<typeof taskGroups>[0] | null>(null);
 
-  const [createTaskOpen, setCreateTaskOpen] = useState(false);
-  const [editTaskOpen, setEditTaskOpen] = useState(false);
-  const [deleteTaskOpen, setDeleteTaskOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<NonNullable<typeof tasks>[0] | null>(null);
-
   const [createQuestionOpen, setCreateQuestionOpen] = useState(false);
   const [editQuestionOpen, setEditQuestionOpen] = useState(false);
   const [deleteQuestionOpen, setDeleteQuestionOpen] = useState(false);
@@ -124,7 +108,6 @@ export default function TopicsManagementPage() {
   // Form states
   const [formName, setFormName] = useState('');
   const [formIcon, setFormIcon] = useState('📚');
-  const [formDescription, setFormDescription] = useState('');
   
   // Question form states
   const [formQuestionType, setFormQuestionType] = useState<'question' | 'video'>('question');
@@ -141,19 +124,11 @@ export default function TopicsManagementPage() {
 
   const openTaskGroup = (group: NonNullable<typeof taskGroups>[0]) => {
     setSelectedTaskGroup({ id: group.id, name: group.name, icon: group.icon });
-    setViewMode('tasks');
-  };
-
-  const openTask = (task: NonNullable<typeof tasks>[0]) => {
-    setSelectedTask({ id: task.id, title: task.title });
     setViewMode('questions');
   };
 
   const goBack = () => {
     if (viewMode === 'questions') {
-      setSelectedTask(null);
-      setViewMode('tasks');
-    } else if (viewMode === 'tasks') {
       setSelectedTaskGroup(null);
       setViewMode('taskGroups');
     } else if (viewMode === 'taskGroups') {
@@ -214,45 +189,15 @@ export default function TopicsManagementPage() {
     setEditingGroup(null);
   };
 
-  // Task handlers
-  const handleCreateTask = async () => {
-    if (!formName.trim() || !selectedTaskGroup) return;
-    await createTask.mutateAsync({ 
-      title: formName, 
-      description: formDescription,
-      task_group_id: selectedTaskGroup.id 
-    });
-    setCreateTaskOpen(false);
-    resetForm();
-  };
-
-  const handleEditTask = async () => {
-    if (!editingTask || !formName.trim()) return;
-    await updateTask.mutateAsync({ 
-      id: editingTask.id, 
-      title: formName, 
-      description: formDescription 
-    });
-    setEditTaskOpen(false);
-    resetForm();
-  };
-
-  const handleDeleteTask = async () => {
-    if (!editingTask) return;
-    await deleteTask.mutateAsync(editingTask.id);
-    setDeleteTaskOpen(false);
-    setEditingTask(null);
-  };
-
   // Question handlers
   const handleCreateQuestion = async () => {
-    if (!selectedTask) return;
+    if (!selectedTaskGroup) return;
     
     if (formQuestionType === 'question' && !formQuestionText.trim()) return;
     if (formQuestionType === 'video' && !formVideoUrl.trim()) return;
 
     await createQuestion.mutateAsync({
-      task_id: selectedTask.id,
+      task_group_id: selectedTaskGroup.id,
       type: formQuestionType,
       title: formQuestionTitle || undefined,
       text: formQuestionType === 'question' ? formQuestionText : undefined,
@@ -305,7 +250,6 @@ export default function TopicsManagementPage() {
   const resetForm = () => {
     setFormName('');
     setFormIcon('📚');
-    setFormDescription('');
   };
 
   const resetQuestionForm = () => {
@@ -330,13 +274,6 @@ export default function TopicsManagementPage() {
     setEditGroupOpen(true);
   };
 
-  const openEditTaskDialog = (task: NonNullable<typeof tasks>[0]) => {
-    setEditingTask(task);
-    setFormName(task.title);
-    setFormDescription(task.description || '');
-    setEditTaskOpen(true);
-  };
-
   const openEditQuestionDialog = (question: Question) => {
     setEditingQuestion(question);
     setFormQuestionType(question.type);
@@ -348,8 +285,7 @@ export default function TopicsManagementPage() {
   };
 
   const isLoading = viewMode === 'topics' ? topicsLoading : 
-                   viewMode === 'taskGroups' ? taskGroupsLoading : 
-                   viewMode === 'tasks' ? tasksLoading : questionsLoading;
+                   viewMode === 'taskGroups' ? taskGroupsLoading : questionsLoading;
 
   if (isLoading) {
     return (
@@ -397,22 +333,13 @@ export default function TopicsManagementPage() {
                   <p className="text-muted-foreground">נושאי STEM</p>
                 </>
               )}
-              {viewMode === 'tasks' && selectedTaskGroup && (
+              {viewMode === 'questions' && selectedTaskGroup && (
                 <>
                   <h1 className="text-2xl font-bold flex items-center gap-2">
                     <span>{selectedTaskGroup.icon}</span>
                     {selectedTaskGroup.name}
                   </h1>
-                  <p className="text-muted-foreground">משימות לתלמידים</p>
-                </>
-              )}
-              {viewMode === 'questions' && selectedTask && (
-                <>
-                  <h1 className="text-2xl font-bold flex items-center gap-2">
-                    <FileText className="h-6 w-6" />
-                    {selectedTask.title}
-                  </h1>
-                  <p className="text-muted-foreground">ניהול תכנים</p>
+                  <p className="text-muted-foreground">שאלות וסרטונים</p>
                 </>
               )}
             </div>
@@ -430,12 +357,6 @@ export default function TopicsManagementPage() {
               נושא STEM חדש
             </Button>
           )}
-          {viewMode === 'tasks' && (
-            <Button onClick={() => { resetForm(); setCreateTaskOpen(true); }} className="gap-2">
-              <Plus className="h-4 w-4" />
-              משימה חדשה
-            </Button>
-          )}
           {viewMode === 'questions' && (
             <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-2">
               <Plus className="h-4 w-4" />
@@ -447,14 +368,14 @@ export default function TopicsManagementPage() {
         {/* Breadcrumb */}
         {viewMode !== 'topics' && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-            <button onClick={() => { setViewMode('topics'); setSelectedTopic(null); setSelectedTaskGroup(null); setSelectedTask(null); }} className="hover:text-foreground">
+            <button onClick={() => { setViewMode('topics'); setSelectedTopic(null); setSelectedTaskGroup(null); }} className="hover:text-foreground">
               משימות
             </button>
             {selectedTopic && (
               <>
                 <ChevronLeft className="h-4 w-4" />
                 <button 
-                  onClick={() => { setViewMode('taskGroups'); setSelectedTaskGroup(null); setSelectedTask(null); }} 
+                  onClick={() => { setViewMode('taskGroups'); setSelectedTaskGroup(null); }} 
                   className={viewMode === 'taskGroups' ? 'text-foreground font-medium' : 'hover:text-foreground'}
                 >
                   {selectedTopic.icon} {selectedTopic.name}
@@ -464,19 +385,8 @@ export default function TopicsManagementPage() {
             {selectedTaskGroup && (
               <>
                 <ChevronLeft className="h-4 w-4" />
-                <button
-                  onClick={() => { setViewMode('tasks'); setSelectedTask(null); }}
-                  className={viewMode === 'tasks' ? 'text-foreground font-medium' : 'hover:text-foreground'}
-                >
-                  {selectedTaskGroup.icon} {selectedTaskGroup.name}
-                </button>
-              </>
-            )}
-            {selectedTask && (
-              <>
-                <ChevronLeft className="h-4 w-4" />
                 <span className="text-foreground font-medium">
-                  {selectedTask.title}
+                  {selectedTaskGroup.icon} {selectedTaskGroup.name}
                 </span>
               </>
             )}
@@ -567,6 +477,7 @@ export default function TopicsManagementPage() {
 
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-bold truncate">{group.name}</h3>
+                  <p className="text-sm text-muted-foreground">לחץ לניהול שאלות וסרטונים</p>
                 </div>
 
                 <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -593,65 +504,6 @@ export default function TopicsManagementPage() {
                 <Button onClick={() => { resetForm(); setCreateGroupOpen(true); }}>
                   <Plus className="h-4 w-4 ml-2" />
                   הוסף נושא STEM
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Tasks List */}
-        {viewMode === 'tasks' && (
-          <div className="space-y-3">
-            {tasks?.map((task, index) => (
-              <div
-                key={task.id}
-                className="flex items-center gap-4 rounded-xl border bg-card p-4 transition-all duration-200 hover:shadow-md"
-              >
-                <span className="text-lg font-bold text-muted-foreground w-8">{index + 1}.</span>
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <FileText className="h-6 w-6 text-primary" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-bold truncate">{task.title}</h3>
-                  {task.description && (
-                    <p className="text-sm text-muted-foreground truncate">{task.description}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => openTask(task)}
-                    className="gap-2"
-                  >
-                    <Settings className="h-4 w-4" />
-                    ערוך תכנים
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEditTaskDialog(task)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => { setEditingTask(task); setDeleteTaskOpen(true); }}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            {(!tasks || tasks.length === 0) && (
-              <div className="text-center py-12">
-                <FileText className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold">אין משימות</h3>
-                <p className="text-muted-foreground mb-4">צור משימות לתלמידים</p>
-                <Button onClick={() => { resetForm(); setCreateTaskOpen(true); }}>
-                  <Plus className="h-4 w-4 ml-2" />
-                  צור משימה ראשונה
                 </Button>
               </div>
             )}
@@ -725,7 +577,7 @@ export default function TopicsManagementPage() {
               <div className="text-center py-12">
                 <HelpCircle className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
                 <h3 className="text-lg font-semibold">אין תכנים</h3>
-                <p className="text-muted-foreground mb-4">הוסף שאלות או סרטונים למשימה זו</p>
+                <p className="text-muted-foreground mb-4">הוסף שאלות או סרטונים לנושא זה</p>
                 <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }}>
                   <Plus className="h-4 w-4 ml-2" />
                   הוסף פריט ראשון
@@ -819,7 +671,7 @@ export default function TopicsManagementPage() {
               <DialogTitle>מחיקת תחום</DialogTitle>
             </DialogHeader>
             <p className="text-muted-foreground">האם אתה בטוח שברצונך למחוק את "{editingTopic?.name}"?</p>
-            <p className="text-destructive text-sm">פעולה זו תמחק את כל הנושאים והמשימות הקשורים.</p>
+            <p className="text-destructive text-sm">פעולה זו תמחק את כל הנושאים והתכנים הקשורים.</p>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDeleteTopicOpen(false)}>ביטול</Button>
               <Button variant="destructive" onClick={handleDeleteTopic} disabled={deleteTopic.isPending}>
@@ -913,87 +765,11 @@ export default function TopicsManagementPage() {
               <DialogTitle>מחיקת נושא STEM</DialogTitle>
             </DialogHeader>
             <p className="text-muted-foreground">האם אתה בטוח שברצונך למחוק את "{editingGroup?.name}"?</p>
-            <p className="text-destructive text-sm">פעולה זו תמחק את כל המשימות הקשורות.</p>
+            <p className="text-destructive text-sm">פעולה זו תמחק את כל השאלות והסרטונים הקשורים.</p>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDeleteGroupOpen(false)}>ביטול</Button>
               <Button variant="destructive" onClick={handleDeleteGroup} disabled={deleteTaskGroup.isPending}>
                 {deleteTaskGroup.isPending ? 'מוחק...' : 'מחק'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Create Task Dialog */}
-        <Dialog open={createTaskOpen} onOpenChange={setCreateTaskOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>יצירת משימה חדשה</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">כותרת המשימה</label>
-                <Input
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="שם המשימה"
-                  dir="rtl"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">תיאור (אופציונלי)</label>
-                <Input
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="תיאור קצר של המשימה"
-                  dir="rtl"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setCreateTaskOpen(false)}>ביטול</Button>
-              <Button onClick={handleCreateTask} disabled={!formName.trim() || createTask.isPending}>
-                {createTask.isPending ? 'יוצר...' : 'צור משימה'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Edit Task Dialog */}
-        <Dialog open={editTaskOpen} onOpenChange={setEditTaskOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>עריכת משימה</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">כותרת המשימה</label>
-                <Input value={formName} onChange={(e) => setFormName(e.target.value)} dir="rtl" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">תיאור</label>
-                <Input value={formDescription} onChange={(e) => setFormDescription(e.target.value)} dir="rtl" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditTaskOpen(false)}>ביטול</Button>
-              <Button onClick={handleEditTask} disabled={!formName.trim() || updateTask.isPending}>
-                {updateTask.isPending ? 'שומר...' : 'שמור'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Delete Task Dialog */}
-        <Dialog open={deleteTaskOpen} onOpenChange={setDeleteTaskOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>מחיקת משימה</DialogTitle>
-            </DialogHeader>
-            <p className="text-muted-foreground">האם אתה בטוח שברצונך למחוק את "{editingTask?.title}"?</p>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDeleteTaskOpen(false)}>ביטול</Button>
-              <Button variant="destructive" onClick={handleDeleteTask} disabled={deleteTask.isPending}>
-                {deleteTask.isPending ? 'מוחק...' : 'מחק'}
               </Button>
             </DialogFooter>
           </DialogContent>
