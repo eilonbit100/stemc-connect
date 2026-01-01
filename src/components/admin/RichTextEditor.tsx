@@ -382,6 +382,65 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
 
           <div className="w-px h-5 bg-border" />
 
+          {/* Table Size Controls */}
+          <div className="flex items-center gap-1">
+            <span className="text-xs text-muted-foreground">רוחב:</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => {
+                const table = document.querySelector('.ProseMirror table');
+                if (table) (table as HTMLElement).style.width = '40%';
+              }}
+              title="טבלה קטנה"
+            >
+              40%
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => {
+                const table = document.querySelector('.ProseMirror table');
+                if (table) (table as HTMLElement).style.width = '60%';
+              }}
+              title="טבלה בינונית"
+            >
+              60%
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => {
+                const table = document.querySelector('.ProseMirror table');
+                if (table) (table as HTMLElement).style.width = '80%';
+              }}
+              title="טבלה גדולה"
+            >
+              80%
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => {
+                const table = document.querySelector('.ProseMirror table');
+                if (table) (table as HTMLElement).style.width = '100%';
+              }}
+              title="טבלה מלאה"
+            >
+              100%
+            </Button>
+          </div>
+
+          <div className="w-px h-5 bg-border" />
+
           <Button
             type="button"
             variant="outline"
@@ -397,7 +456,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       )}
 
       {/* Editor */}
-      <EditorContent editor={editor} className="[&_.ProseMirror]:min-h-[200px] [&_.ProseMirror]:p-4" />
+      <EditorContent editor={editor} className="[&_.ProseMirror]:min-h-[150px] [&_.ProseMirror]:p-4" />
 
       <style>{`
         .ProseMirror {
@@ -415,17 +474,18 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           border-collapse: collapse;
           margin: 1rem 0;
           overflow: hidden;
-          width: 100%;
-          table-layout: fixed;
+          width: 60%;
+          table-layout: auto;
         }
         .ProseMirror table td,
         .ProseMirror table th {
-          border: 2px solid hsl(var(--border));
+          border: 1px solid hsl(var(--border));
           box-sizing: border-box;
-          min-width: 50px;
-          padding: 0.75rem;
+          min-width: 40px;
+          padding: 0.5rem;
           position: relative;
           vertical-align: top;
+          font-size: 0.875rem;
         }
         .ProseMirror table th {
           background-color: hsl(var(--muted));
