@@ -9,6 +9,11 @@ import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Button } from '@/components/ui/button';
 import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { 
   Bold, 
   Italic, 
   Underline as UnderlineIcon, 
@@ -23,8 +28,10 @@ import {
   Plus,
   Minus,
   Trash2,
+  Rows,
+  Columns,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 interface RichTextEditorProps {
   content: string;
@@ -33,6 +40,9 @@ interface RichTextEditorProps {
 }
 
 export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכן...' }: RichTextEditorProps) {
+  const [tablePopoverOpen, setTablePopoverOpen] = useState(false);
+  const [hoveredCell, setHoveredCell] = useState({ rows: 0, cols: 0 });
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -46,6 +56,9 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       }),
       Table.configure({
         resizable: true,
+        handleWidth: 5,
+        cellMinWidth: 50,
+        lastColumnResizable: true,
       }),
       TableRow,
       TableHeader,
@@ -76,16 +89,26 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
     return null;
   }
 
-  const insertTable = () => {
-    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+  const insertTable = (rows: number, cols: number) => {
+    editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    setTablePopoverOpen(false);
+    setHoveredCell({ rows: 0, cols: 0 });
   };
 
   const addRowAfter = () => {
     editor.chain().focus().addRowAfter().run();
   };
 
+  const addRowBefore = () => {
+    editor.chain().focus().addRowBefore().run();
+  };
+
   const addColumnAfter = () => {
     editor.chain().focus().addColumnAfter().run();
+  };
+
+  const addColumnBefore = () => {
+    editor.chain().focus().addColumnBefore().run();
   };
 
   const deleteRow = () => {
@@ -100,6 +123,9 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
     editor.chain().focus().deleteTable().run();
   };
 
+  const maxRows = 8;
+  const maxCols = 8;
+
   return (
     <div className="border border-input rounded-md overflow-hidden bg-background">
       {/* Toolbar */}
@@ -112,6 +138,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().toggleBold().run()}
+            title="מודגש"
           >
             <Bold className="h-4 w-4" />
           </Button>
@@ -121,6 +148,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().toggleItalic().run()}
+            title="נטוי"
           >
             <Italic className="h-4 w-4" />
           </Button>
@@ -130,6 +158,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().toggleUnderline().run()}
+            title="קו תחתון"
           >
             <UnderlineIcon className="h-4 w-4" />
           </Button>
@@ -143,6 +172,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
+            title="רשימה"
           >
             <List className="h-4 w-4" />
           </Button>
@@ -152,6 +182,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            title="רשימה ממוספרת"
           >
             <ListOrdered className="h-4 w-4" />
           </Button>
@@ -165,6 +196,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().setTextAlign('right').run()}
+            title="יישור לימין"
           >
             <AlignRight className="h-4 w-4" />
           </Button>
@@ -174,6 +206,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().setTextAlign('center').run()}
+            title="יישור למרכז"
           >
             <AlignCenter className="h-4 w-4" />
           </Button>
@@ -183,6 +216,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             size="icon"
             className="h-8 w-8"
             onClick={() => editor.chain().focus().setTextAlign('left').run()}
+            title="יישור לשמאל"
           >
             <AlignLeft className="h-4 w-4" />
           </Button>
@@ -190,50 +224,50 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
 
         {/* Table */}
         <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={insertTable}
-            title="הוסף טבלה"
-          >
-            <TableIcon className="h-4 w-4" />
-          </Button>
-          {editor.isActive('table') && (
-            <>
+          <Popover open={tablePopoverOpen} onOpenChange={setTablePopoverOpen}>
+            <PopoverTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
-                onClick={addRowAfter}
-                title="הוסף שורה"
+                title="הוסף טבלה"
               >
-                <Plus className="h-3 w-3" />
+                <TableIcon className="h-4 w-4" />
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={deleteRow}
-                title="מחק שורה"
-              >
-                <Minus className="h-3 w-3" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive"
-                onClick={deleteTable}
-                title="מחק טבלה"
-              >
-                <Trash2 className="h-3 w-3" />
-              </Button>
-            </>
-          )}
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-3" align="start">
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-center">בחר גודל טבלה</p>
+                <div 
+                  className="grid gap-1"
+                  style={{ gridTemplateColumns: `repeat(${maxCols}, 1fr)` }}
+                  onMouseLeave={() => setHoveredCell({ rows: 0, cols: 0 })}
+                >
+                  {Array.from({ length: maxRows }).map((_, rowIndex) => (
+                    Array.from({ length: maxCols }).map((_, colIndex) => (
+                      <button
+                        key={`${rowIndex}-${colIndex}`}
+                        type="button"
+                        className={`w-5 h-5 border rounded-sm transition-colors ${
+                          rowIndex < hoveredCell.rows && colIndex < hoveredCell.cols
+                            ? 'bg-primary border-primary'
+                            : 'bg-muted/50 border-border hover:border-primary/50'
+                        }`}
+                        onMouseEnter={() => setHoveredCell({ rows: rowIndex + 1, cols: colIndex + 1 })}
+                        onClick={() => insertTable(rowIndex + 1, colIndex + 1)}
+                      />
+                    ))
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  {hoveredCell.rows > 0 && hoveredCell.cols > 0 
+                    ? `${hoveredCell.rows} × ${hoveredCell.cols}`
+                    : 'בחר גודל'}
+                </p>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
 
         {/* Undo/Redo */}
@@ -245,6 +279,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             className="h-8 w-8"
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
+            title="בטל"
           >
             <Undo className="h-4 w-4" />
           </Button>
@@ -255,11 +290,111 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             className="h-8 w-8"
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
+            title="בצע שוב"
           >
             <Redo className="h-4 w-4" />
           </Button>
         </div>
       </div>
+
+      {/* Table Controls - Show when table is active */}
+      {editor.isActive('table') && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-input bg-primary/5">
+          <span className="text-xs font-medium text-muted-foreground">עריכת טבלה:</span>
+          
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={addRowBefore}
+              title="הוסף שורה למעלה"
+            >
+              <Rows className="h-3 w-3" />
+              <Plus className="h-3 w-3" />
+              למעלה
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={addRowAfter}
+              title="הוסף שורה למטה"
+            >
+              <Rows className="h-3 w-3" />
+              <Plus className="h-3 w-3" />
+              למטה
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1 text-destructive hover:text-destructive"
+              onClick={deleteRow}
+              title="מחק שורה"
+            >
+              <Rows className="h-3 w-3" />
+              <Minus className="h-3 w-3" />
+            </Button>
+          </div>
+
+          <div className="w-px h-5 bg-border" />
+
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={addColumnBefore}
+              title="הוסף עמודה לפני"
+            >
+              <Columns className="h-3 w-3" />
+              <Plus className="h-3 w-3" />
+              לפני
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={addColumnAfter}
+              title="הוסף עמודה אחרי"
+            >
+              <Columns className="h-3 w-3" />
+              <Plus className="h-3 w-3" />
+              אחרי
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1 text-destructive hover:text-destructive"
+              onClick={deleteColumn}
+              title="מחק עמודה"
+            >
+              <Columns className="h-3 w-3" />
+              <Minus className="h-3 w-3" />
+            </Button>
+          </div>
+
+          <div className="w-px h-5 bg-border" />
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs gap-1 text-destructive hover:text-destructive border-destructive/30"
+            onClick={deleteTable}
+            title="מחק טבלה"
+          >
+            <Trash2 className="h-3 w-3" />
+            מחק טבלה
+          </Button>
+        </div>
+      )}
 
       {/* Editor */}
       <EditorContent editor={editor} className="[&_.ProseMirror]:min-h-[200px] [&_.ProseMirror]:p-4" />
@@ -281,13 +416,14 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           margin: 1rem 0;
           overflow: hidden;
           width: 100%;
+          table-layout: fixed;
         }
         .ProseMirror table td,
         .ProseMirror table th {
-          border: 1px solid hsl(var(--border));
+          border: 2px solid hsl(var(--border));
           box-sizing: border-box;
-          min-width: 1em;
-          padding: 0.5rem;
+          min-width: 50px;
+          padding: 0.75rem;
           position: relative;
           vertical-align: top;
         }
@@ -297,7 +433,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           text-align: right;
         }
         .ProseMirror table .selectedCell:after {
-          background: hsl(var(--primary) / 0.2);
+          background: hsl(var(--primary) / 0.15);
           content: "";
           left: 0;
           right: 0;
@@ -306,6 +442,22 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           pointer-events: none;
           position: absolute;
           z-index: 2;
+        }
+        .ProseMirror .tableWrapper {
+          overflow-x: auto;
+          margin: 1rem 0;
+        }
+        .ProseMirror .column-resize-handle {
+          background-color: hsl(var(--primary));
+          bottom: -2px;
+          pointer-events: none;
+          position: absolute;
+          right: -2px;
+          top: 0;
+          width: 4px;
+        }
+        .ProseMirror.resize-cursor {
+          cursor: col-resize;
         }
         .ProseMirror ul,
         .ProseMirror ol {
