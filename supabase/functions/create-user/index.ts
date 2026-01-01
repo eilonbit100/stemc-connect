@@ -104,10 +104,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update profile with role, class, group and initial password
-    const updateData: any = {
-      initial_password: password // Store the initial password for admin reference
-    };
+    // Update profile with role, class, and group
+    const updateData: Record<string, unknown> = {};
     if (role && role !== 'student') {
       updateData.role = role;
     }
