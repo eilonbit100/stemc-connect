@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import DOMPurify from 'dompurify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -338,7 +339,7 @@ export function TaskGroupQuestionView({
               {question.text && (
                 <div 
                   className="prose prose-sm dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: question.text }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(question.text) }}
                 />
               )}
 
