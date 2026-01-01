@@ -440,6 +440,7 @@ export function useTeacherStudents(classId?: string) {
         .select('*')
         .eq('role', 'student')
         .in('class_id', classIds)
+        .order('group_number', { ascending: true, nullsFirst: false })
         .order('full_name');
 
       if (classId) {
@@ -455,10 +456,28 @@ export function useTeacherStudents(classId?: string) {
         .select('id, name')
         .in('id', classIds);
 
+      // Fetch emails from edge function
+      const userIds = (students || []).map(s => s.user_id);
+      let emailsMap: Record<string, string> = {};
+      
+      if (userIds.length > 0) {
+        try {
+          const { data: emailData, error: emailError } = await supabase.functions.invoke('get-student-emails', {
+            body: { userIds },
+          });
+          
+          if (!emailError && emailData?.emails) {
+            emailsMap = emailData.emails;
+          }
+        } catch (e) {
+          console.error('Error fetching emails:', e);
+        }
+      }
+
       return (students || []).map((student) => ({
         user_id: student.user_id,
         full_name: student.full_name,
-        email: null, // Will be fetched separately via edge function if needed
+        email: emailsMap[student.user_id] || null,
         is_active: student.is_active,
         class_id: student.class_id,
         class_name: classes?.find((c) => c.id === student.class_id)?.name || null,

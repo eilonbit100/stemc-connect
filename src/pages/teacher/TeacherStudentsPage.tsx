@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, Users, School, GraduationCap } from 'lucide-react';
+import { ArrowRight, Users, School, GraduationCap, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -172,6 +172,7 @@ function StudentsTable({ classId, className }: { classId: string; className: str
           <TableRow>
             <TableHead className="text-right w-12">#</TableHead>
             <TableHead className="text-right">שם התלמיד</TableHead>
+            <TableHead className="text-right">אימייל</TableHead>
             <TableHead className="text-right">קבוצה</TableHead>
             <TableHead className="text-right">סטטוס</TableHead>
           </TableRow>
@@ -191,6 +192,16 @@ function StudentsTable({ classId, className }: { classId: string; className: str
                 </TableCell>
                 <TableCell className="font-medium">
                   {student.full_name || 'ללא שם'}
+                </TableCell>
+                <TableCell>
+                  {student.email ? (
+                    <div className="flex items-center gap-1 text-muted-foreground text-sm">
+                      <Mail className="h-3 w-3" />
+                      <span className="max-w-[200px] truncate">{student.email}</span>
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {student.group_number ? (
