@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { StudentRichTextEditor } from './StudentRichTextEditor';
 import { Input } from '@/components/ui/input';
 import { 
   Save, 
@@ -330,13 +330,11 @@ export function SubmissionForm({
               <CardContent className="space-y-4">
                 {/* Text Answer */}
                 <div>
-                  <Textarea
+                  <StudentRichTextEditor
+                    content={answers[question.id] || ''}
+                    onChange={(value) => handleTextChangeWithAutoSave(question.id, value)}
                     placeholder="כתוב את תשובתך כאן..."
-                    value={answers[question.id] || ''}
-                    onChange={(e) => handleTextChangeWithAutoSave(question.id, e.target.value)}
                     disabled={!canEdit}
-                    className="min-h-[120px] resize-y"
-                    dir="rtl"
                   />
                 </div>
 

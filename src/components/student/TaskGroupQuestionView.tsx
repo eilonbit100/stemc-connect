@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { StudentRichTextEditor } from './StudentRichTextEditor';
 import { Progress } from '@/components/ui/progress';
 import { 
   Upload, 
@@ -369,11 +369,10 @@ export function TaskGroupQuestionView({
                   {/* Answer Input */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium">התשובה שלך:</label>
-                    <Textarea
-                      value={answers[question.id] || ''}
-                      onChange={(e) => handleTextChange(question.id, e.target.value)}
+                    <StudentRichTextEditor
+                      content={answers[question.id] || ''}
+                      onChange={(value) => handleTextChange(question.id, value)}
                       placeholder="כתבו את התשובה שלכם כאן..."
-                      className="min-h-[120px] resize-y"
                       disabled={!isEditable}
                     />
                   </div>
