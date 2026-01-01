@@ -134,11 +134,78 @@ serve(async (req) => {
       });
     }
 
+    // If message was blocked, send notifications to teachers and admins
+    if (!isApproved) {
+      console.log('Message blocked, sending notifications...');
+      
+      // Get sender's name and profile info
+      const { data: senderProfile } = await serviceClient
+        .from('profiles')
+        .select('full_name, group_number')
+        .eq('user_id', user.id)
+        .single();
+      
+      const senderName = senderProfile?.full_name || 'תלמיד';
+      const groupNum = senderProfile?.group_number || group_number;
+      
+      // Get teachers of this class
+      const { data: teacherClasses } = await serviceClient
+        .from('teacher_classes')
+        .select('teacher_id')
+        .eq('class_id', class_id);
+      
+      const teacherIds = teacherClasses?.map(tc => tc.teacher_id) || [];
+      
+      // Get admins
+      const { data: admins } = await serviceClient
+        .from('profiles')
+        .select('user_id')
+        .eq('role', 'admin')
+        .eq('is_active', true);
+      
+      const adminIds = admins?.map(a => a.user_id) || [];
+      
+      // Create notifications for teachers and admins
+      const allRecipients = [...new Set([...teacherIds, ...adminIds])];
+      
+      if (allRecipients.length > 0) {
+        const notifications = allRecipients.map(userId => ({
+          user_id: userId,
+          type: 'blocked_message',
+          title: '⚠️ הודעה לא הולמת בצ\'אט קבוצתי',
+          message: `${senderName} (קבוצה ${groupNum}) ניסה לשלוח: "${message.substring(0, 100)}${message.length > 100 ? '...' : ''}" - סיבה: ${blockReason || 'תוכן לא הולם'}`,
+          related_id: insertedMessage.id,
+        }));
+        
+        const { error: notifyError } = await serviceClient
+          .from('notifications')
+          .insert(notifications);
+        
+        if (notifyError) {
+          console.error('Failed to send notifications:', notifyError);
+        } else {
+          console.log(`Sent ${notifications.length} notifications to teachers/admins`);
+        }
+      }
+    }
+
+    // Return different response for blocked messages
+    if (!isApproved) {
+      return new Response(JSON.stringify({
+        success: false,
+        approved: false,
+        message: null,
+        reason: 'ההודעה שלך נחסמה ונשלחה לטיפול המחנך. אנא שמור על שפה הולמת.',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     return new Response(JSON.stringify({
       success: true,
-      approved: isApproved,
-      message: isApproved ? insertedMessage : null,
-      reason: blockReason,
+      approved: true,
+      message: insertedMessage,
+      reason: null,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
