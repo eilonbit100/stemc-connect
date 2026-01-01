@@ -26,9 +26,11 @@ export interface ClassView {
 export interface StudentView {
   user_id: string;
   full_name: string | null;
+  email: string | null;
   is_active: boolean;
   class_id: string | null;
   class_name: string | null;
+  group_number: number | null;
   created_at: string;
 }
 
@@ -181,9 +183,11 @@ export function useStudentsByClass(classId?: string) {
       const students: StudentView[] = (data || []).map((student) => ({
         user_id: student.user_id,
         full_name: student.full_name,
+        email: null, // Admin view doesn't need email from auth
         is_active: student.is_active,
         class_id: student.class_id,
         class_name: classes?.find((c) => c.id === student.class_id)?.name || null,
+        group_number: student.group_number,
         created_at: student.created_at,
       }));
 
@@ -454,9 +458,11 @@ export function useTeacherStudents(classId?: string) {
       return (students || []).map((student) => ({
         user_id: student.user_id,
         full_name: student.full_name,
+        email: null, // Will be fetched separately via edge function if needed
         is_active: student.is_active,
         class_id: student.class_id,
         class_name: classes?.find((c) => c.id === student.class_id)?.name || null,
+        group_number: student.group_number,
         created_at: student.created_at,
       }));
     },

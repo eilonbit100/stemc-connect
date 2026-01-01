@@ -146,6 +146,25 @@ function StudentsTable({ classId, className }: { classId: string; className: str
     );
   }
 
+  // Group students by group_number for display
+  const groupedStudents = students.reduce((acc, student) => {
+    const groupKey = student.group_number || 0;
+    if (!acc[groupKey]) {
+      acc[groupKey] = [];
+    }
+    acc[groupKey].push(student);
+    return acc;
+  }, {} as Record<number, typeof students>);
+
+  // Sort groups: numbered groups first, then ungrouped (0)
+  const sortedGroupKeys = Object.keys(groupedStudents)
+    .map(Number)
+    .sort((a, b) => {
+      if (a === 0) return 1;
+      if (b === 0) return -1;
+      return a - b;
+    });
+
   return (
     <div className="rounded-xl border bg-card overflow-hidden">
       <Table>
@@ -158,30 +177,39 @@ function StudentsTable({ classId, className }: { classId: string; className: str
           </TableRow>
         </TableHeader>
         <TableBody>
-          {students.map((student, index) => (
-            <TableRow
-              key={student.user_id}
-              className={!student.is_active ? 'opacity-50' : ''}
-            >
-              <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-              <TableCell className="font-medium">
-                {student.full_name || 'ללא שם'}
-              </TableCell>
-              <TableCell>
-                <span className="text-muted-foreground">-</span>
-              </TableCell>
-              <TableCell>
-                <Badge variant={student.is_active ? 'default' : 'secondary'}>
-                  {student.is_active ? 'פעיל' : 'מושבת'}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Badge variant={student.is_active ? 'default' : 'secondary'}>
-                  {student.is_active ? 'פעיל' : 'מושבת'}
-                </Badge>
-              </TableCell>
-            </TableRow>
-          ))}
+          {sortedGroupKeys.map((groupNum) => {
+            const groupStudents = groupedStudents[groupNum];
+            return groupStudents.map((student, index) => (
+              <TableRow
+                key={student.user_id}
+                className={`${!student.is_active ? 'opacity-50' : ''} ${
+                  groupNum > 0 && index === 0 ? 'border-t-2 border-primary/20' : ''
+                }`}
+              >
+                <TableCell className="text-muted-foreground">
+                  {students.indexOf(student) + 1}
+                </TableCell>
+                <TableCell className="font-medium">
+                  {student.full_name || 'ללא שם'}
+                </TableCell>
+                <TableCell>
+                  {student.group_number ? (
+                    <Badge variant="outline" className="gap-1">
+                      <Users className="h-3 w-3" />
+                      {student.group_number}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={student.is_active ? 'default' : 'secondary'}>
+                    {student.is_active ? 'פעיל' : 'מושבת'}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ));
+          })}
         </TableBody>
       </Table>
     </div>
