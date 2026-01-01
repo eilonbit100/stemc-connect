@@ -7,6 +7,7 @@ import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
+import Gapcursor from '@tiptap/extension-gapcursor';
 import { Button } from '@/components/ui/button';
 import { 
   Popover,
@@ -30,6 +31,7 @@ import {
   Trash2,
   Rows,
   Columns,
+  ArrowDown,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -54,6 +56,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       TextAlign.configure({
         types: ['heading', 'paragraph'],
       }),
+      Gapcursor,
       Table.configure({
         resizable: true,
         handleWidth: 5,
@@ -90,9 +93,29 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
   }
 
   const insertTable = (rows: number, cols: number) => {
-    editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    editor
+      .chain()
+      .focus()
+      .insertTable({ rows, cols, withHeaderRow: true })
+      .command(({ tr, dispatch }) => {
+        if (dispatch) {
+          const { selection } = tr;
+          const tableEnd = selection.$to.after(1);
+          const paragraph = editor.schema.nodes.paragraph.create();
+          tr.insert(tableEnd, paragraph);
+        }
+        return true;
+      })
+      .run();
     setTablePopoverOpen(false);
     setHoveredCell({ rows: 0, cols: 0 });
+  };
+
+  const exitTable = () => {
+    const { state } = editor;
+    const { selection } = state;
+    const tablePos = selection.$from.after(1);
+    editor.chain().focus().insertContentAt(tablePos, { type: 'paragraph' }).setTextSelection(tablePos + 1).run();
   };
 
   const addRowAfter = () => {
@@ -451,6 +474,20 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           >
             <Trash2 className="h-3 w-3" />
             מחק טבלה
+          </Button>
+
+          <div className="w-px h-5 bg-border" />
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="h-7 text-xs gap-1"
+            onClick={exitTable}
+            title="צא מהטבלה"
+          >
+            <ArrowDown className="h-3 w-3" />
+            צא מהטבלה
           </Button>
         </div>
       )}
