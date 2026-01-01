@@ -231,7 +231,8 @@ export type Database = {
           id: string
           is_active: boolean
           order: number
-          task_id: string
+          task_group_id: string | null
+          task_id: string | null
           text: string
           title: string | null
           type: string
@@ -243,7 +244,8 @@ export type Database = {
           id?: string
           is_active?: boolean
           order?: number
-          task_id: string
+          task_group_id?: string | null
+          task_id?: string | null
           text: string
           title?: string | null
           type?: string
@@ -255,7 +257,8 @@ export type Database = {
           id?: string
           is_active?: boolean
           order?: number
-          task_id?: string
+          task_group_id?: string | null
+          task_id?: string | null
           text?: string
           title?: string | null
           type?: string
@@ -263,6 +266,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "questions_task_group_id_fkey"
+            columns: ["task_group_id"]
+            isOneToOne: false
+            referencedRelation: "task_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "questions_task_id_fkey"
             columns: ["task_id"]

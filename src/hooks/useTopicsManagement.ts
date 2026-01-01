@@ -372,7 +372,8 @@ export function useDeleteTask() {
 
 export interface Question {
   id: string;
-  task_id: string;
+  task_id: string | null;
+  task_group_id: string | null;
   order: number;
   is_active: boolean;
   text: string;
@@ -383,6 +384,29 @@ export interface Question {
   updated_at: string;
 }
 
+// Questions by task group (new flow - directly under task group)
+export function useQuestionsByTaskGroup(taskGroupId?: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['admin-questions-by-group', taskGroupId],
+    queryFn: async () => {
+      if (!taskGroupId) return [];
+      
+      const { data, error } = await supabase
+        .from('questions')
+        .select('*')
+        .eq('task_group_id', taskGroupId)
+        .order('order', { ascending: true });
+
+      if (error) throw error;
+      return data as Question[];
+    },
+    enabled: !!profile && !!taskGroupId && (profile.role === 'admin' || profile.role === 'teacher'),
+  });
+}
+
+// Legacy: Questions by task (kept for backward compatibility)
 export function useQuestions(taskId?: string) {
   const { profile } = useAuth();
 
@@ -409,13 +433,13 @@ export function useCreateQuestion() {
 
   return useMutation({
     mutationFn: async ({ 
-      task_id, 
+      task_group_id, 
       type, 
       title, 
       text, 
       video_url 
     }: { 
-      task_id: string; 
+      task_group_id: string; 
       type: 'question' | 'video';
       title?: string;
       text?: string;
@@ -424,7 +448,7 @@ export function useCreateQuestion() {
       const { data: existing } = await supabase
         .from('questions')
         .select('order')
-        .eq('task_id', task_id)
+        .eq('task_group_id', task_group_id)
         .order('order', { ascending: false })
         .limit(1);
 
@@ -433,7 +457,7 @@ export function useCreateQuestion() {
       const { data, error } = await supabase
         .from('questions')
         .insert({
-          task_id,
+          task_group_id,
           type,
           title: title || null,
           text: text || '',
@@ -448,7 +472,7 @@ export function useCreateQuestion() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions-by-group'] });
       toast.success('הפריט נוסף בהצלחה');
     },
     onError: (error) => {
@@ -493,6 +517,7 @@ export function useUpdateQuestion() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions-by-group'] });
       toast.success('הפריט עודכן בהצלחה');
     },
     onError: (error) => {
@@ -516,6 +541,7 @@ export function useDeleteQuestion() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions-by-group'] });
       toast.success('הפריט נמחק בהצלחה');
     },
     onError: (error) => {
@@ -558,6 +584,7 @@ export function useReorderQuestion() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions-by-group'] });
     },
     onError: (error) => {
       toast.error('שגיאה בשינוי הסדר');
