@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
 import { usePendingSubmissionsCount } from '@/hooks/useTeacherStats';
 import { useTeacherClasses } from '@/hooks/useAdminData';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
@@ -103,6 +104,7 @@ export default function TeacherDashboard() {
           </div>
           
           <div className="flex items-center gap-4">
+            <NotificationBell />
             <div className="flex items-center gap-2 text-sm">
               {getRoleBadge()}
               <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -47,6 +48,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
           </div>
           
           <div className="flex items-center gap-4">
+            <NotificationBell />
             <div className="flex flex-col items-end gap-0.5">
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-muted-foreground" />
