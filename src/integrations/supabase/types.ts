@@ -65,7 +65,8 @@ export type Database = {
           student_id: string
           student_note: string | null
           submitted_at: string | null
-          task_id: string
+          task_group_id: string | null
+          task_id: string | null
           updated_at: string
         }
         Insert: {
@@ -80,7 +81,8 @@ export type Database = {
           student_id: string
           student_note?: string | null
           submitted_at?: string | null
-          task_id: string
+          task_group_id?: string | null
+          task_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -95,7 +97,8 @@ export type Database = {
           student_id?: string
           student_note?: string | null
           submitted_at?: string | null
-          task_id?: string
+          task_group_id?: string | null
+          task_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -104,6 +107,13 @@ export type Database = {
             columns: ["question_id"]
             isOneToOne: false
             referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "answers_task_group_id_fkey"
+            columns: ["task_group_id"]
+            isOneToOne: false
+            referencedRelation: "task_groups"
             referencedColumns: ["id"]
           },
           {

@@ -8,7 +8,8 @@ export type AnswerStatus = 'draft' | 'submitted' | 'waiting_review' | 'returned'
 export interface Answer {
   id: string;
   student_id: string;
-  task_id: string;
+  task_id: string | null;
+  task_group_id: string | null;
   question_id: string;
   student_note: string | null;
   status: AnswerStatus;
@@ -77,6 +78,48 @@ export function useTaskAnswers(taskId: string | undefined) {
   });
 }
 
+// Get all answers for a task group
+export function useTaskGroupAnswers(taskGroupId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ['answers-by-task-group', taskGroupId, user?.id],
+    queryFn: async () => {
+      if (!taskGroupId || !user?.id) return [];
+
+      const { data: answers, error } = await supabase
+        .from('answers')
+        .select('*')
+        .eq('task_group_id', taskGroupId)
+        .eq('student_id', user.id);
+
+      if (error) throw error;
+
+      // Fetch files for each answer
+      if (answers && answers.length > 0) {
+        const answerIds = answers.map(a => a.id);
+        const { data: files, error: filesError } = await supabase
+          .from('answer_files')
+          .select('*')
+          .in('answer_id', answerIds);
+
+        if (filesError) throw filesError;
+
+        const answersWithFiles: AnswerWithFiles[] = answers.map(answer => ({
+          ...answer,
+          status: answer.status as AnswerStatus,
+          files: files?.filter(f => f.answer_id === answer.id) || [],
+        }));
+
+        return answersWithFiles;
+      }
+
+      return [] as AnswerWithFiles[];
+    },
+    enabled: !!taskGroupId && !!user?.id,
+  });
+}
+
 // Get a specific answer for a question
 export function useAnswer(questionId: string | undefined) {
   const { user } = useAuth();
@@ -124,15 +167,18 @@ export function useSaveAnswer() {
     mutationFn: async ({
       questionId,
       taskId,
+      taskGroupId,
       studentNote,
       submit = false,
     }: {
       questionId: string;
-      taskId: string;
+      taskId?: string;
+      taskGroupId?: string;
       studentNote: string;
       submit?: boolean;
     }) => {
       if (!user?.id) throw new Error('לא מחובר');
+      if (!taskId && !taskGroupId) throw new Error('חובה לספק task_id או task_group_id');
 
       // Check if answer exists
       const { data: existing } = await supabase
@@ -166,7 +212,8 @@ export function useSaveAnswer() {
           .from('answers')
           .insert({
             question_id: questionId,
-            task_id: taskId,
+            task_id: taskId || null,
+            task_group_id: taskGroupId || null,
             student_id: user.id,
             student_note: studentNote,
             status: newStatus,
@@ -181,7 +228,12 @@ export function useSaveAnswer() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['answer', variables.questionId] });
-      queryClient.invalidateQueries({ queryKey: ['answers', variables.taskId] });
+      if (variables.taskId) {
+        queryClient.invalidateQueries({ queryKey: ['answers', variables.taskId] });
+      }
+      if (variables.taskGroupId) {
+        queryClient.invalidateQueries({ queryKey: ['answers-by-task-group', variables.taskGroupId] });
+      }
       queryClient.invalidateQueries({ queryKey: ['task-status'] });
     },
   });
@@ -196,16 +248,19 @@ export function useUploadFile() {
     mutationFn: async ({
       answerId,
       taskId,
+      taskGroupId,
       file,
     }: {
       answerId: string;
-      taskId: string;
+      taskId?: string;
+      taskGroupId?: string;
       file: File;
     }) => {
       if (!user?.id) throw new Error('לא מחובר');
 
+      const folder = taskId || taskGroupId || 'general';
       const timestamp = Date.now();
-      const filePath = `${user.id}/${taskId}/${timestamp}_${file.name}`;
+      const filePath = `${user.id}/${folder}/${timestamp}_${file.name}`;
 
       // Upload to storage
       const { error: uploadError } = await supabase.storage
@@ -238,6 +293,7 @@ export function useUploadFile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['answer'] });
       queryClient.invalidateQueries({ queryKey: ['answers'] });
+      queryClient.invalidateQueries({ queryKey: ['answers-by-task-group'] });
     },
     onError: (error) => {
       toast.error('שגיאה בהעלאת הקובץ');
@@ -270,6 +326,7 @@ export function useDeleteFile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['answer'] });
       queryClient.invalidateQueries({ queryKey: ['answers'] });
+      queryClient.invalidateQueries({ queryKey: ['answers-by-task-group'] });
     },
   });
 }
