@@ -1,8 +1,10 @@
 import { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut, User, ArrowRight } from 'lucide-react';
+import { GraduationCap, LogOut, User, ArrowRight, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { useGroupMembers } from '@/hooks/useGroupMembers';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -14,6 +16,7 @@ interface StudentLayoutProps {
 export function StudentLayout({ children, title, showBackButton, backPath }: StudentLayoutProps) {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { data: groupMembers = [] } = useGroupMembers();
 
   const handleSignOut = async () => {
     await signOut();
@@ -44,9 +47,37 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
           </div>
           
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm">
-              <User className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">{profile?.full_name || 'תלמיד'}</span>
+            <div className="flex flex-col items-end gap-0.5">
+              <div className="flex items-center gap-2 text-sm">
+                <User className="h-4 w-4 text-muted-foreground" />
+                <span className="text-foreground font-medium">{profile?.full_name || 'תלמיד'}</span>
+              </div>
+              {profile?.group_number && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-help">
+                        <Users className="h-3 w-3" />
+                        <span>קבוצה {profile.group_number}</span>
+                        {groupMembers.length > 0 && (
+                          <span className="text-primary">({groupMembers.length + 1} חברים)</span>
+                        )}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" align="end" className="max-w-xs">
+                      <div className="text-sm">
+                        <p className="font-medium mb-1">חברי הקבוצה:</p>
+                        <ul className="space-y-0.5">
+                          <li className="text-primary">{profile.full_name} (את/ה)</li>
+                          {groupMembers.map((member) => (
+                            <li key={member.user_id}>{member.full_name || 'תלמיד'}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </div>
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="h-4 w-4" />
