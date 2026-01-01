@@ -12,6 +12,8 @@ interface Profile {
   role: UserRole;
   is_active: boolean;
   full_name: string | null;
+  class_id: string | null;
+  group_number: number | null;
 }
 
 interface AuthContextType {
