@@ -288,3 +288,80 @@ export function useTeacherClasses(teacherId?: string) {
     enabled: !!teacherId,
   });
 }
+
+export function useDeleteUser() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { data, error } = await supabase.functions.invoke('delete-user', {
+        body: { userId },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      return userId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
+      toast.success('המשתמש נמחק בהצלחה');
+    },
+    onError: (error: Error) => {
+      if (error.message.includes('Cannot delete your own')) {
+        toast.error('לא ניתן למחוק את החשבון שלך');
+      } else {
+        toast.error('שגיאה במחיקת המשתמש');
+      }
+      console.error('Delete user error:', error);
+    },
+  });
+}
+
+export function useDeleteClass() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (classId: string) => {
+      // First check if there are students in this class
+      const { data: students, error: studentsError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('class_id', classId)
+        .limit(1);
+
+      if (studentsError) throw studentsError;
+
+      if (students && students.length > 0) {
+        throw new Error('לא ניתן למחוק כיתה שיש בה תלמידים');
+      }
+
+      // Remove teacher assignments first
+      await supabase
+        .from('teacher_classes')
+        .delete()
+        .eq('class_id', classId);
+
+      // Delete the class
+      const { error } = await supabase
+        .from('classes')
+        .delete()
+        .eq('id', classId);
+
+      if (error) throw error;
+
+      return classId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['classes'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('הכיתה נמחקה בהצלחה');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'שגיאה במחיקת הכיתה');
+      console.error('Delete class error:', error);
+    },
+  });
+}

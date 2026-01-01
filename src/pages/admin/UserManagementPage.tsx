@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +55,8 @@ import {
   Eye,
   EyeOff,
   Copy,
-  AlertTriangle
+  AlertTriangle,
+  Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -121,7 +122,8 @@ function TeacherRow({
   profile, 
   onRoleChange, 
   onToggleActive,
-  onClassToggle 
+  onClassToggle,
+  onDeleteUser 
 }: { 
   teacher: any; 
   classes: any[];
@@ -129,6 +131,7 @@ function TeacherRow({
   onRoleChange: (userId: string, role: AppRole) => void;
   onToggleActive: (userId: string, isActive: boolean) => void;
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
+  onDeleteUser: (userId: string, userName: string) => void;
 }) {
   const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
   const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
@@ -234,6 +237,14 @@ function TeacherRow({
                 </>
               )}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onDeleteUser(teacher.user_id, teacher.full_name || 'ללא שם')}
+              disabled={teacher.user_id === profile?.user_id}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash2 className="h-4 w-4 ml-2" />
+              מחק משתמש
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
@@ -262,6 +273,21 @@ export default function UserManagementPage() {
   const toggleActive = useToggleUserActive();
   const assignTeacher = useAssignTeacherToClass();
   const updateGroup = useUpdateUserGroup();
+  const deleteUser = useDeleteUser();
+  const deleteClass = useDeleteClass();
+
+  // State for delete confirmation dialogs
+  const [deleteUserDialog, setDeleteUserDialog] = useState<{
+    open: boolean;
+    userId: string;
+    userName: string;
+  }>({ open: false, userId: '', userName: '' });
+
+  const [deleteClassDialog, setDeleteClassDialog] = useState<{
+    open: boolean;
+    classId: string;
+    className: string;
+  }>({ open: false, classId: '', className: '' });
 
   const handleSignOut = async () => {
     await signOut();
@@ -478,6 +504,7 @@ export default function UserManagementPage() {
                         onRoleChange={handleRoleChange}
                         onToggleActive={handleToggleActive}
                         onClassToggle={handleTeacherClassToggle}
+                        onDeleteUser={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
                       />
                     ))
                   )}
@@ -489,6 +516,21 @@ export default function UserManagementPage() {
           {/* Class Tabs - Now rendered first */}
           {classes?.map((cls) => (
             <TabsContent key={cls.id} value={cls.id} className="space-y-6">
+              <div className="flex justify-end mb-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive gap-2"
+                  onClick={() => setDeleteClassDialog({
+                    open: true,
+                    classId: cls.id,
+                    className: cls.name,
+                  })}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  מחק כיתה
+                </Button>
+              </div>
               <div className="border rounded-lg bg-card overflow-hidden">
               <Table>
                   <TableHeader>
@@ -583,6 +625,17 @@ export default function UserManagementPage() {
                                   <GraduationCap className="h-4 w-4 ml-2" />
                                   שנה כיתה
                                 </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => setDeleteUserDialog({
+                                    open: true,
+                                    userId: student.user_id,
+                                    userName: student.full_name || 'ללא שם',
+                                  })}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4 ml-2" />
+                                  מחק משתמש
+                                </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
@@ -624,6 +677,70 @@ export default function UserManagementPage() {
                 className="bg-orange-600 hover:bg-orange-700"
               >
                 אני מבין, שנה קבוצה
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete User Confirmation Dialog */}
+        <AlertDialog open={deleteUserDialog.open} onOpenChange={(open) => !open && setDeleteUserDialog({ ...deleteUserDialog, open: false })}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <Trash2 className="h-5 w-5 text-destructive" />
+                מחיקת משתמש
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-right space-y-2">
+                <p>
+                  האם אתה בטוח שברצונך למחוק את המשתמש <strong>{deleteUserDialog.userName}</strong>?
+                </p>
+                <p className="text-destructive font-medium">
+                  ⚠️ פעולה זו אינה ניתנת לביטול! כל הנתונים של המשתמש יימחקו לצמיתות.
+                </p>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row-reverse gap-2">
+              <AlertDialogCancel>ביטול</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={() => {
+                  deleteUser.mutate(deleteUserDialog.userId);
+                  setDeleteUserDialog({ open: false, userId: '', userName: '' });
+                }}
+                className="bg-destructive hover:bg-destructive/90"
+              >
+                מחק משתמש
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Class Confirmation Dialog */}
+        <AlertDialog open={deleteClassDialog.open} onOpenChange={(open) => !open && setDeleteClassDialog({ ...deleteClassDialog, open: false })}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <Trash2 className="h-5 w-5 text-destructive" />
+                מחיקת כיתה
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-right space-y-2">
+                <p>
+                  האם אתה בטוח שברצונך למחוק את הכיתה <strong>{deleteClassDialog.className}</strong>?
+                </p>
+                <p className="text-muted-foreground">
+                  שים לב: ניתן למחוק רק כיתות ללא תלמידים.
+                </p>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row-reverse gap-2">
+              <AlertDialogCancel>ביטול</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={() => {
+                  deleteClass.mutate(deleteClassDialog.classId);
+                  setDeleteClassDialog({ open: false, classId: '', className: '' });
+                }}
+                className="bg-destructive hover:bg-destructive/90"
+              >
+                מחק כיתה
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
