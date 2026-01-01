@@ -27,6 +27,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
@@ -42,7 +52,8 @@ import {
   BookOpen,
   Eye,
   EyeOff,
-  Copy
+  Copy,
+  AlertTriangle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -232,6 +243,15 @@ export default function UserManagementPage() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // State for group change confirmation
+  const [groupChangeDialog, setGroupChangeDialog] = useState<{
+    open: boolean;
+    userId: string;
+    studentName: string;
+    currentGroup: number | null;
+    newGroup: number | null;
+  }>({ open: false, userId: '', studentName: '', currentGroup: null, newGroup: null });
 
   const { data: users, isLoading } = useUsers();
   const { data: classes } = useClasses();
@@ -262,8 +282,35 @@ export default function UserManagementPage() {
     assignTeacher.mutate({ teacherId, classId, action });
   };
 
-  const handleGroupChange = (userId: string, groupNumber: number | null) => {
-    updateGroup.mutate({ userId, groupNumber });
+  // Show confirmation dialog before changing group
+  const handleGroupChangeRequest = (userId: string, studentName: string, currentGroup: number | null, newGroup: number | null) => {
+    // If removing from group (setting to null), just do it without confirmation
+    if (newGroup === null) {
+      updateGroup.mutate({ userId, groupNumber: null });
+      return;
+    }
+    
+    // If student already has a group, show confirmation
+    if (currentGroup !== null && currentGroup !== newGroup) {
+      setGroupChangeDialog({
+        open: true,
+        userId,
+        studentName: studentName || 'ללא שם',
+        currentGroup,
+        newGroup,
+      });
+    } else {
+      // First time assignment, no confirmation needed
+      updateGroup.mutate({ userId, groupNumber: newGroup });
+    }
+  };
+
+  const confirmGroupChange = () => {
+    updateGroup.mutate({ 
+      userId: groupChangeDialog.userId, 
+      groupNumber: groupChangeDialog.newGroup 
+    });
+    setGroupChangeDialog({ open: false, userId: '', studentName: '', currentGroup: null, newGroup: null });
   };
 
   // Filter students by class
@@ -476,22 +523,25 @@ export default function UserManagementPage() {
                             <PasswordCell password={student.initial_password} />
                           </TableCell>
                           <TableCell>
-                            <Select
-                              value={student.group_number?.toString() || 'none'}
-                              onValueChange={(val) => handleGroupChange(student.user_id, val === 'none' ? null : parseInt(val))}
-                            >
-                              <SelectTrigger className="w-24 h-8">
-                                <SelectValue placeholder="בחר" />
-                              </SelectTrigger>
-                              <SelectContent className="bg-card border shadow-lg z-50">
-                                <SelectItem value="none">ללא</SelectItem>
-                                <SelectItem value="1">קבוצה 1</SelectItem>
-                                <SelectItem value="2">קבוצה 2</SelectItem>
-                                <SelectItem value="3">קבוצה 3</SelectItem>
-                                <SelectItem value="4">קבוצה 4</SelectItem>
-                                <SelectItem value="5">קבוצה 5</SelectItem>
-                              </SelectContent>
-                            </Select>
+                            <Input
+                              type="number"
+                              min={100}
+                              max={999}
+                              placeholder="מס׳ קבוצה"
+                              value={student.group_number || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '') {
+                                  handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, null);
+                                } else {
+                                  const num = parseInt(val);
+                                  if (num >= 100 && num <= 999) {
+                                    handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, num);
+                                  }
+                                }
+                              }}
+                              className="w-24 h-8 text-center"
+                            />
                           </TableCell>
                           <TableCell>
                             <Badge variant={student.is_active ? 'default' : 'secondary'}>
@@ -540,6 +590,38 @@ export default function UserManagementPage() {
           ))}
 
         </Tabs>
+
+        {/* Group Change Confirmation Dialog */}
+        <AlertDialog open={groupChangeDialog.open} onOpenChange={(open) => !open && setGroupChangeDialog({ ...groupChangeDialog, open: false })}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-orange-500" />
+                שינוי קבוצה - פעולה קריטית
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-right space-y-2">
+                <p>
+                  אתה עומד לשנות את מספר הקבוצה של <strong>{groupChangeDialog.studentName}</strong>
+                </p>
+                <p>
+                  מקבוצה <strong>{groupChangeDialog.currentGroup}</strong> לקבוצה <strong>{groupChangeDialog.newGroup}</strong>
+                </p>
+                <p className="text-orange-600 dark:text-orange-400 font-medium mt-4">
+                  ⚠️ שים לב: כל חברי הקבוצה רואים את אותה התקדמות ותשובות. שינוי קבוצה יגרום לתלמיד לראות את התקדמות הקבוצה החדשה במקום הקודמת.
+                </p>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row-reverse gap-2">
+              <AlertDialogCancel>ביטול</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={confirmGroupChange}
+                className="bg-orange-600 hover:bg-orange-700"
+              >
+                אני מבין, שנה קבוצה
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
     </div>
   );
