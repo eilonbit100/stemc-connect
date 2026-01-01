@@ -1,0 +1,346 @@
+import { useState, useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { toast } from 'sonner';
+import { Upload, Loader2, FileSpreadsheet, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+
+interface StudentRow {
+  fullName: string;
+  email: string;
+  className: string;
+  status: 'pending' | 'success' | 'error';
+  error?: string;
+}
+
+// Generate a random password
+function generatePassword(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let password = '';
+  for (let i = 0; i < 8; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password + '!';
+}
+
+// Parse CSV content
+function parseCSV(content: string): { fullName: string; email: string; className: string }[] {
+  const lines = content.trim().split('\n');
+  const students: { fullName: string; email: string; className: string }[] = [];
+  
+  // Skip header if exists
+  const startIndex = lines[0]?.toLowerCase().includes('email') || 
+                     lines[0]?.toLowerCase().includes('אימייל') ||
+                     lines[0]?.toLowerCase().includes('שם') ? 1 : 0;
+  
+  for (let i = startIndex; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    // Split by comma or tab
+    const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+    
+    if (parts.length >= 3) {
+      students.push({
+        fullName: parts[0].trim().replace(/^["']|["']$/g, ''),
+        email: parts[1].trim().replace(/^["']|["']$/g, ''),
+        className: parts[2].trim().replace(/^["']|["']$/g, ''),
+      });
+    }
+  }
+  
+  return students;
+}
+
+interface ImportStudentsDialogProps {
+  existingClasses: { id: string; name: string }[];
+}
+
+export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [students, setStudents] = useState<StudentRow[]>([]);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      const parsed = parseCSV(content);
+      
+      if (parsed.length === 0) {
+        toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, אימייל, כיתה');
+        return;
+      }
+      
+      setStudents(parsed.map(s => ({ ...s, status: 'pending' as const })));
+    };
+    reader.readAsText(file);
+  };
+
+  const importStudents = async () => {
+    if (students.length === 0) return;
+
+    setIsImporting(true);
+    setImportProgress({ current: 0, total: students.length });
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast.error('לא מחובר');
+      setIsImporting(false);
+      return;
+    }
+
+    // Get existing classes map
+    const classMap = new Map(existingClasses.map(c => [c.name.toLowerCase(), c.id]));
+    
+    // Create missing classes first
+    const newClassNames = [...new Set(students.map(s => s.className))]
+      .filter(name => !classMap.has(name.toLowerCase()));
+    
+    for (const className of newClassNames) {
+      const { data, error } = await supabase
+        .from('classes')
+        .insert({ name: className })
+        .select()
+        .single();
+      
+      if (data) {
+        classMap.set(className.toLowerCase(), data.id);
+      } else if (error) {
+        console.error('Error creating class:', error);
+      }
+    }
+
+    // Import students one by one
+    const updatedStudents = [...students];
+    
+    for (let i = 0; i < students.length; i++) {
+      const student = students[i];
+      setImportProgress({ current: i + 1, total: students.length });
+
+      try {
+        const classId = classMap.get(student.className.toLowerCase());
+        const password = generatePassword();
+
+        const response = await supabase.functions.invoke('create-user', {
+          body: {
+            email: student.email,
+            password,
+            fullName: student.fullName,
+            role: 'student',
+            classId,
+          },
+        });
+
+        if (response.error || response.data?.error) {
+          updatedStudents[i] = {
+            ...student,
+            status: 'error',
+            error: response.data?.error || response.error?.message || 'שגיאה לא ידועה',
+          };
+        } else {
+          updatedStudents[i] = { ...student, status: 'success' };
+        }
+      } catch (error) {
+        updatedStudents[i] = {
+          ...student,
+          status: 'error',
+          error: error instanceof Error ? error.message : 'שגיאה לא ידועה',
+        };
+      }
+
+      setStudents([...updatedStudents]);
+    }
+
+    setIsImporting(false);
+    queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    queryClient.invalidateQueries({ queryKey: ['classes'] });
+
+    const successCount = updatedStudents.filter(s => s.status === 'success').length;
+    const errorCount = updatedStudents.filter(s => s.status === 'error').length;
+
+    if (errorCount === 0) {
+      toast.success(`${successCount} תלמידים יובאו בהצלחה!`);
+    } else {
+      toast.warning(`${successCount} תלמידים יובאו, ${errorCount} נכשלו`);
+    }
+  };
+
+  const resetDialog = () => {
+    setStudents([]);
+    setImportProgress({ current: 0, total: 0 });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen);
+      if (!isOpen) resetDialog();
+    }}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="gap-2">
+          <Upload className="h-4 w-4" />
+          ייבוא תלמידים
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh]" dir="rtl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5" />
+            ייבוא תלמידים מקובץ
+          </DialogTitle>
+          <DialogDescription>
+            העלה קובץ CSV עם שלוש עמודות: שם מלא, אימייל, כיתה. הסיסמה תיווצר אוטומטית.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {students.length === 0 ? (
+            <div className="space-y-4">
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <p className="font-medium mb-2">פורמט הקובץ:</p>
+                  <code className="text-sm bg-muted px-2 py-1 rounded block" dir="ltr">
+                    שם מלא,אימייל,כיתה<br/>
+                    ישראל ישראלי,israel@example.com,ח-1<br/>
+                    דני כהן,dani@example.com,ח-1
+                  </code>
+                  <p className="mt-2 text-sm">
+                    כיתות שלא קיימות ייווצרו אוטומטית. מספר קבוצה יש למלא ידנית אחרי הייבוא.
+                  </p>
+                </AlertDescription>
+              </Alert>
+
+              <div className="space-y-2">
+                <Label>בחר קובץ CSV</Label>
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv,.txt"
+                  onChange={handleFileUpload}
+                  className="cursor-pointer"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  {students.length} תלמידים נמצאו בקובץ
+                </span>
+                {isImporting && (
+                  <span className="text-sm text-primary">
+                    מייבא {importProgress.current}/{importProgress.total}...
+                  </span>
+                )}
+              </div>
+
+              <ScrollArea className="h-[300px] border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-right">שם מלא</TableHead>
+                      <TableHead className="text-right">אימייל</TableHead>
+                      <TableHead className="text-right">כיתה</TableHead>
+                      <TableHead className="text-right w-24">סטטוס</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {students.map((student, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{student.fullName}</TableCell>
+                        <TableCell dir="ltr" className="text-right">
+                          <code className="text-sm">{student.email}</code>
+                        </TableCell>
+                        <TableCell>{student.className}</TableCell>
+                        <TableCell>
+                          {student.status === 'pending' && (
+                            <Badge variant="outline">ממתין</Badge>
+                          )}
+                          {student.status === 'success' && (
+                            <Badge variant="default" className="bg-green-600">
+                              <CheckCircle2 className="h-3 w-3 ml-1" />
+                              נוצר
+                            </Badge>
+                          )}
+                          {student.status === 'error' && (
+                            <Badge variant="destructive" title={student.error}>
+                              <AlertCircle className="h-3 w-3 ml-1" />
+                              שגיאה
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              if (students.length > 0 && students.some(s => s.status === 'pending')) {
+                resetDialog();
+              } else {
+                setOpen(false);
+              }
+            }}
+          >
+            {students.length > 0 && students.some(s => s.status === 'pending') ? 'נקה' : 'סגור'}
+          </Button>
+          {students.length > 0 && students.some(s => s.status === 'pending') && (
+            <Button
+              onClick={importStudents}
+              disabled={isImporting}
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                  מייבא...
+                </>
+              ) : (
+                `ייבא ${students.length} תלמידים`
+              )}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

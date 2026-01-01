@@ -40,6 +40,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
+import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
+import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { 
   GraduationCap, 
   LogOut, 
@@ -414,7 +416,11 @@ export default function UserManagementPage() {
               className="pr-10"
             />
           </div>
-          <CreateUserDialog classes={classes || []} />
+          <div className="flex gap-2">
+            <ImportStudentsDialog existingClasses={classes || []} />
+            <ExportStudentsDialog classes={classes || []} />
+            <CreateUserDialog classes={classes || []} />
+          </div>
         </div>
 
         <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6">
