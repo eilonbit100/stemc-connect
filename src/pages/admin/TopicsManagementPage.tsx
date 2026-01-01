@@ -779,11 +779,11 @@ export default function TopicsManagementPage() {
 
         {/* Create Question Dialog */}
         <Dialog open={createQuestionOpen} onOpenChange={setCreateQuestionOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
               <DialogTitle>הוספת משימה חדשה</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-4 py-4 overflow-y-auto flex-1">
               <div className="space-y-3">
                 <label className="text-sm font-medium">סוג המשימה</label>
                 <RadioGroup value={formQuestionType} onValueChange={(val) => setFormQuestionType(val as 'question' | 'video')} className="flex gap-4">
@@ -837,7 +837,7 @@ export default function TopicsManagementPage() {
                 </div>
               )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-shrink-0">
               <Button variant="outline" onClick={() => setCreateQuestionOpen(false)}>ביטול</Button>
               <Button 
                 onClick={handleCreateQuestion} 
@@ -856,11 +856,11 @@ export default function TopicsManagementPage() {
 
         {/* Edit Question Dialog */}
         <Dialog open={editQuestionOpen} onOpenChange={setEditQuestionOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
               <DialogTitle>עריכת משימה</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-4 py-4 overflow-y-auto flex-1">
               <div className="space-y-3">
                 <label className="text-sm font-medium">סוג המשימה</label>
                 <RadioGroup value={formQuestionType} onValueChange={(val) => setFormQuestionType(val as 'question' | 'video')} className="flex gap-4">
@@ -922,7 +922,7 @@ export default function TopicsManagementPage() {
                 <span className="text-sm">פריט פעיל</span>
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-shrink-0">
               <Button variant="outline" onClick={() => setEditQuestionOpen(false)}>ביטול</Button>
               <Button onClick={handleEditQuestion} disabled={updateQuestion.isPending}>
                 {updateQuestion.isPending ? 'שומר...' : 'שמור'}
