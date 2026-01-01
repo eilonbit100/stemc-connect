@@ -152,6 +152,47 @@ export type Database = {
         }
         Relationships: []
       }
+      group_chat_messages: {
+        Row: {
+          block_reason: string | null
+          class_id: string
+          created_at: string
+          group_number: number
+          id: string
+          is_blocked: boolean
+          message: string
+          sender_id: string
+        }
+        Insert: {
+          block_reason?: string | null
+          class_id: string
+          created_at?: string
+          group_number: number
+          id?: string
+          is_blocked?: boolean
+          message: string
+          sender_id: string
+        }
+        Update: {
+          block_reason?: string | null
+          class_id?: string
+          created_at?: string
+          group_number?: number
+          id?: string
+          is_blocked?: boolean
+          message?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_chat_messages_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitation_codes: {
         Row: {
           code: string
