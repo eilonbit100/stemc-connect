@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { 
   Upload, 
   Loader2, 
@@ -16,7 +17,6 @@ import {
   Clock,
   RotateCcw,
   Play,
-  Lock,
   AlertCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -96,26 +96,6 @@ export function TaskGroupQuestionView({
     return existingAnswers.find(a => a.question_id === questionId);
   };
 
-  // Check if a question is unlocked (all previous questions are submitted)
-  const isQuestionUnlocked = (questionIndex: number): boolean => {
-    // First question is always unlocked
-    if (questionIndex === 0) return true;
-
-    // Check all previous questions (only non-video questions need to be submitted)
-    for (let i = 0; i < questionIndex; i++) {
-      const prevQuestion = questions[i];
-      // Videos don't require submission, skip them
-      if (prevQuestion.type === 'video') continue;
-      
-      const prevAnswer = getExistingAnswer(prevQuestion.id);
-      // If previous question has no answer or is just a draft, this question is locked
-      if (!prevAnswer || prevAnswer.status === 'draft') {
-        return false;
-      }
-    }
-    return true;
-  };
-
   // Count question number (excluding videos)
   const getQuestionNumber = (questionIndex: number): number => {
     let count = 0;
@@ -126,6 +106,16 @@ export function TaskGroupQuestionView({
     }
     return count;
   };
+
+  // Calculate progress
+  const questionItems = questions.filter(q => q.type !== 'video');
+  const totalQuestions = questionItems.length;
+  const submittedStatuses = ['submitted', 'waiting_review', 'approved'];
+  const submittedCount = questionItems.filter(q => {
+    const answer = getExistingAnswer(q.id);
+    return answer && submittedStatuses.includes(answer.status);
+  }).length;
+  const progressPercentage = totalQuestions > 0 ? Math.round((submittedCount / totalQuestions) * 100) : 0;
 
   const handleTextChange = (questionId: string, value: string) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));
@@ -245,6 +235,27 @@ export function TaskGroupQuestionView({
 
   return (
     <div className="space-y-6">
+      {/* Progress Bar */}
+      {totalQuestions > 0 && (
+        <Card className="bg-card/50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">התקדמות</span>
+              <span className="text-sm text-muted-foreground">
+                {submittedCount}/{totalQuestions} משימות הושלמו
+              </span>
+            </div>
+            <Progress value={progressPercentage} className="h-2" />
+            {progressPercentage === 100 && (
+              <div className="flex items-center gap-2 mt-2 text-green-600 dark:text-green-400">
+                <CheckCircle2 className="h-4 w-4" />
+                <span className="text-sm font-medium">הקטגוריה הושלמה! הקטגוריה הבאה נפתחה.</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Instructions */}
       <Card className="bg-primary/5 border-primary/20">
         <CardContent className="p-4">
@@ -255,8 +266,9 @@ export function TaskGroupQuestionView({
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>צפו בסרטונים וקראו את המשימות בעיון</li>
                 <li>ענו על כל משימה בשדה הטקסט המתאים</li>
-                <li>יש לשלוח כל משימה כדי לפתוח את הבאה</li>
                 <li>ניתן להעלות קבצים נוספים (תמונות, מסמכים)</li>
+                <li>לחצו "שלח" כדי להגיש כל תשובה</li>
+                <li>לאחר השלמת כל המשימות, הקטגוריה הבאה תיפתח</li>
               </ul>
             </div>
           </div>
@@ -271,13 +283,12 @@ export function TaskGroupQuestionView({
         const isEditable = canEdit(question.id);
         const isVideo = question.type === 'video';
         const youtubeId = isVideo && question.video_url ? extractYouTubeId(question.video_url) : null;
-        const isUnlocked = isQuestionUnlocked(index);
         const questionNumber = isVideo ? null : getQuestionNumber(index);
 
         return (
           <Card 
             key={question.id} 
-            className={`animate-slide-up transition-opacity ${!isUnlocked ? 'opacity-60' : ''}`}
+            className="animate-slide-up"
             style={{ animationDelay: `${index * 0.1}s` }}
           >
             <CardHeader className="pb-3">
@@ -286,10 +297,6 @@ export function TaskGroupQuestionView({
                   {isVideo ? (
                     <div className="h-10 w-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
                       <Play className="h-5 w-5 text-red-600 dark:text-red-400" />
-                    </div>
-                  ) : !isUnlocked ? (
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                      <Lock className="h-5 w-5 text-muted-foreground" />
                     </div>
                   ) : (
                     <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -302,9 +309,6 @@ export function TaskGroupQuestionView({
                     </CardTitle>
                     {isVideo && (
                       <p className="text-sm text-muted-foreground">צפו בסרטון</p>
-                    )}
-                    {!isUnlocked && !isVideo && (
-                      <p className="text-sm text-muted-foreground">יש להשלים את המשימות הקודמות תחילה</p>
                     )}
                   </div>
                 </div>
@@ -338,18 +342,8 @@ export function TaskGroupQuestionView({
                 />
               )}
 
-              {/* Locked Message for non-video questions */}
-              {!isVideo && !isUnlocked && (
-                <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
-                  <Lock className="h-5 w-5 text-muted-foreground" />
-                  <p className="text-muted-foreground">
-                    משימה זו נעולה. יש לשלוח את המשימות הקודמות כדי לפתוח אותה.
-                  </p>
-                </div>
-              )}
-
-              {/* Only show answer section for non-video questions that are unlocked */}
-              {!isVideo && isUnlocked && (
+              {/* Only show answer section for non-video questions */}
+              {!isVideo && (
                 <>
                   {/* Feedback from teacher */}
                   {existingAnswer?.feedback && (

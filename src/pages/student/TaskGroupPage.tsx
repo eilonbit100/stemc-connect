@@ -5,10 +5,13 @@ import { TaskItem } from '@/components/student/TaskItem';
 import { TaskGroupQuestionView } from '@/components/student/TaskGroupQuestionView';
 import { useTopic } from '@/hooks/useTopics';
 import { useTaskGroup } from '@/hooks/useTaskGroups';
-import { useTasks } from '@/hooks/useTasks';
+import { useTasks, useTaskGroupsProgress } from '@/hooks/useTasks';
 import { useQuestionsByTaskGroup } from '@/hooks/useQuestions';
 import { useTaskGroupAnswers } from '@/hooks/useAnswers';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Lock } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 export default function TaskGroupPage() {
   const { topicId, groupId } = useParams<{ topicId: string; groupId: string }>();
@@ -18,6 +21,10 @@ export default function TaskGroupPage() {
   const { data: tasks, isLoading: tasksLoading } = useTasks(groupId);
   const { data: directQuestions, isLoading: questionsLoading } = useQuestionsByTaskGroup(groupId);
   const { data: existingAnswers, isLoading: answersLoading } = useTaskGroupAnswers(groupId);
+  const { data: unlockedGroups, isLoading: progressLoading } = useTaskGroupsProgress(topicId);
+
+  // Check if this group is unlocked
+  const isUnlocked = unlockedGroups?.get(groupId!) ?? true;
 
   // Redirect if topic is not enabled or not found
   useEffect(() => {
@@ -29,7 +36,7 @@ export default function TaskGroupPage() {
     }
   }, [topic, topicLoading, navigate]);
 
-  const isLoading = topicLoading || groupLoading || tasksLoading || questionsLoading || answersLoading;
+  const isLoading = topicLoading || groupLoading || tasksLoading || questionsLoading || answersLoading || progressLoading;
 
   // Check if we have direct questions attached to task_group
   const hasDirectQuestions = directQuestions && directQuestions.length > 0;
@@ -51,6 +58,32 @@ export default function TaskGroupPage() {
 
   if (!topic || !taskGroup) {
     return null;
+  }
+
+  // Show locked message if group is not unlocked
+  if (!isUnlocked) {
+    return (
+      <StudentLayout 
+        title={`${taskGroup.icon || '📋'} ${taskGroup.name}`}
+        showBackButton 
+        backPath={`/student/topic/${topicId}`}
+      >
+        <Card className="mt-8">
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <Lock className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">קטגוריה נעולה</h2>
+            <p className="text-muted-foreground mb-6 max-w-md">
+              כדי לפתוח קטגוריה זו, יש להשלים קודם את כל המשימות בקטגוריות הקודמות.
+            </p>
+            <Button onClick={() => navigate(`/student/topic/${topicId}`)}>
+              חזרה לרשימת הקטגוריות
+            </Button>
+          </CardContent>
+        </Card>
+      </StudentLayout>
+    );
   }
 
   return (
