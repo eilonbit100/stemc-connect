@@ -401,27 +401,25 @@ export default function TopicsManagementPage() {
             {topics?.map((topic) => (
               <div
                 key={topic.id}
-                className={`
-                  relative rounded-2xl border bg-card p-6 
-                  transition-all duration-300 hover:shadow-lg cursor-pointer
-                  ${!topic.is_enabled ? 'opacity-60' : ''}
-                `}
+                className="relative rounded-2xl border bg-card p-6 transition-all duration-300 hover:shadow-lg cursor-pointer"
                 onClick={() => openTopic(topic)}
               >
-                <div className="absolute top-4 left-4 flex items-center gap-2">
-                  <Badge variant={topic.is_enabled ? 'default' : 'secondary'}>
-                    {topic.is_enabled ? 'פעיל' : 'מושבת'}
-                  </Badge>
-                </div>
+                <div className={`${!topic.is_enabled ? 'opacity-60' : ''}`}>
+                  <div className="absolute top-4 left-4 flex items-center gap-2">
+                    <Badge variant={topic.is_enabled ? 'default' : 'secondary'}>
+                      {topic.is_enabled ? 'פעיל' : 'מושבת'}
+                    </Badge>
+                  </div>
 
-                <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center text-3xl mb-4">
-                  {topic.icon}
-                </div>
+                  <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center text-3xl mb-4">
+                    {topic.icon}
+                  </div>
 
-                <h3 className="text-xl font-bold mb-2">{topic.name}</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  לחץ לצפייה בנושאי STEM
-                </p>
+                  <h3 className="text-xl font-bold mb-2">{topic.name}</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    לחץ לצפייה בנושאי STEM
+                  </p>
+                </div>
 
                 <div className="flex items-center justify-between pt-4 border-t" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 flex-row-reverse">
