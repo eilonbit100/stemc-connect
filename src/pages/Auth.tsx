@@ -260,7 +260,7 @@ export default function Auth() {
                 <Input
                   id="username"
                   type="text"
-                  placeholder="לדוגמה: eilon.barak"
+                  placeholder="שם משתמש"
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value.toLowerCase());
