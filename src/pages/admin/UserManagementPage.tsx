@@ -438,8 +438,8 @@ export default function UserManagementPage() {
           </div>
         </div>
 
-        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6">
-          <TabsList className="flex-wrap h-auto gap-1 w-fit">
+        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6 flex flex-col items-start">
+          <TabsList className="flex-wrap h-auto gap-1">
             {classes?.map((cls) => (
               <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
                 <GraduationCap className="h-4 w-4" />
