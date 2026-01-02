@@ -431,7 +431,7 @@ export default function UserManagementPage() {
               className="pr-10"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-row-reverse gap-2">
             <ImportStudentsDialog existingClasses={classes || []} />
             <ExportStudentsDialog classes={classes || []} />
             <CreateUserDialog classes={classes || []} />
