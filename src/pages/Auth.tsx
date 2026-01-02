@@ -27,13 +27,13 @@ const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationC
     label: 'מורה',
     icon: Users,
     description: 'ניהול כיתות והגשות',
-    color: 'bg-green-500/10 text-green-600 border-green-200',
+    color: 'bg-blue-500/10 text-blue-600 border-blue-200',
   },
   admin: {
     label: 'מנהל',
     icon: Shield,
     description: 'ניהול מלא של המערכת',
-    color: 'bg-purple-500/10 text-purple-600 border-purple-200',
+    color: 'bg-blue-500/10 text-blue-600 border-blue-200',
   },
 };
 
