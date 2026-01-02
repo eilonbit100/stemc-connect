@@ -13,25 +13,33 @@ const classDefinitions = [
 ]
 
 const demoTeachers = [
-  { full_name: 'דר. רחל מזרחי', email: 'teacher1@demo.school' },
-  { full_name: 'מר אלון בן-דוד', email: 'teacher2@demo.school' },
-  { full_name: 'גב. שרה גולדשטיין', email: 'teacher3@demo.school' },
+  { full_name: 'דר. רחל מזרחי', email: 'teacher.z1@demo.school', class_index: 0 },
+  { full_name: 'מר אלון בן-דוד', email: 'teacher.z2@demo.school', class_index: 1 },
+  { full_name: 'גב. שרה גולדשטיין', email: 'teacher.h1@demo.school', class_index: 2 },
+  { full_name: 'מר דוד כהן', email: 'teacher.h2@demo.school', class_index: 3 },
 ]
 
 const demoStudents = [
-  // ז1 students
+  // ז1 students - group 1
   { full_name: 'יוסי כהן', class_index: 0, group: 1 },
   { full_name: 'מיכל לוי', class_index: 0, group: 1 },
-  { full_name: 'דני אברהם', class_index: 0, group: 2 },
-  { full_name: 'רונית שמעון', class_index: 0, group: 2 },
-  // ז2 students
+  { full_name: 'דני אברהם', class_index: 0, group: 1 },
+  { full_name: 'רונית שמעון', class_index: 0, group: 1 },
+  // ז2 students - group 1
   { full_name: 'אבי גולן', class_index: 1, group: 1 },
   { full_name: 'שירה דוד', class_index: 1, group: 1 },
-  { full_name: 'נועה משה', class_index: 1, group: 2 },
-  { full_name: 'עומר יצחק', class_index: 1, group: 2 },
-  // ח1 students
+  { full_name: 'נועה משה', class_index: 1, group: 1 },
+  { full_name: 'עומר יצחק', class_index: 1, group: 1 },
+  // ח1 students - group 1
   { full_name: 'איתי יעקב', class_index: 2, group: 1 },
   { full_name: 'מאיה רחל', class_index: 2, group: 1 },
+  { full_name: 'תומר גבריאל', class_index: 2, group: 1 },
+  { full_name: 'הילה שושן', class_index: 2, group: 1 },
+  // ח2 students - group 1
+  { full_name: 'אור בן-עמי', class_index: 3, group: 1 },
+  { full_name: 'ליאור פרץ', class_index: 3, group: 1 },
+  { full_name: 'עדי מלכה', class_index: 3, group: 1 },
+  { full_name: 'רועי סבג', class_index: 3, group: 1 },
 ]
 
 function generateEmail(name: string, index: number): string {
@@ -159,13 +167,12 @@ Deno.serve(async (req) => {
             console.error(`Error updating role:`, roleError)
           }
 
-          // Assign to all classes
-          for (const classDef of classDefinitions) {
-            await supabaseAdmin.from('teacher_classes').upsert({
-              teacher_id: authData.user.id,
-              class_id: classDef.id,
-            }, { onConflict: 'teacher_id,class_id', ignoreDuplicates: true })
-          }
+          // Assign teacher to their specific class only
+          const classId = classDefinitions[teacher.class_index].id
+          await supabaseAdmin.from('teacher_classes').upsert({
+            teacher_id: authData.user.id,
+            class_id: classId,
+          }, { onConflict: 'teacher_id,class_id', ignoreDuplicates: true })
 
           console.log(`Successfully created teacher: ${teacher.email}`)
           results.push({ 
