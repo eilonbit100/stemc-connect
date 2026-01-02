@@ -75,9 +75,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Check if username already exists
+    // Check if username already exists in user_credentials table
     const { data: existingUser, error: existingError } = await adminClient
-      .from('profiles')
+      .from('user_credentials')
       .select('id')
       .eq('username', username)
       .maybeSingle();
@@ -136,11 +136,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update profile with role, class, group, username, and initial_password
-    const updateData: Record<string, unknown> = {
-      username,
-      initial_password: password,
-    };
+    // Update profile with role, class, and group (credentials are stored separately)
+    const updateData: Record<string, unknown> = {};
     if (role && role !== 'student') {
       updateData.role = role;
     }
@@ -151,13 +148,28 @@ Deno.serve(async (req) => {
       updateData.group_number = groupNumber;
     }
 
-    const { error: profileError } = await adminClient
-      .from('profiles')
-      .update(updateData)
-      .eq('user_id', newUser.user.id);
+    if (Object.keys(updateData).length > 0) {
+      const { error: profileError } = await adminClient
+        .from('profiles')
+        .update(updateData)
+        .eq('user_id', newUser.user.id);
 
-    if (profileError) {
-      console.error('Update profile error:', profileError);
+      if (profileError) {
+        console.error('Update profile error:', profileError);
+      }
+    }
+
+    // Store credentials in separate admin-only table
+    const { error: credsError } = await adminClient
+      .from('user_credentials')
+      .insert({
+        user_id: newUser.user.id,
+        username,
+        initial_password: password,
+      });
+
+    if (credsError) {
+      console.error('Insert credentials error:', credsError);
     }
 
     // Update user_roles if not student

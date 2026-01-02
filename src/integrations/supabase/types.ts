@@ -269,12 +269,10 @@ export type Database = {
           full_name: string | null
           group_number: number | null
           id: string
-          initial_password: string | null
           is_active: boolean
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
           user_id: string
-          username: string | null
         }
         Insert: {
           class_id?: string | null
@@ -282,12 +280,10 @@ export type Database = {
           full_name?: string | null
           group_number?: number | null
           id?: string
-          initial_password?: string | null
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id: string
-          username?: string | null
         }
         Update: {
           class_id?: string | null
@@ -295,12 +291,10 @@ export type Database = {
           full_name?: string | null
           group_number?: number | null
           id?: string
-          initial_password?: string | null
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id?: string
-          username?: string | null
         }
         Relationships: [
           {
@@ -539,6 +533,30 @@ export type Database = {
           name?: string
           order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      user_credentials: {
+        Row: {
+          created_at: string | null
+          id: string
+          initial_password: string | null
+          user_id: string
+          username: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          initial_password?: string | null
+          user_id: string
+          username: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          initial_password?: string | null
+          user_id?: string
+          username?: string
         }
         Relationships: []
       }
