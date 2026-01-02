@@ -425,13 +425,13 @@ export function TaskGroupQuestionView({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="pointer-events-none"
+                          className="pointer-events-none flex-row-reverse gap-2"
                           disabled={uploadFile.isPending}
                         >
                           {uploadFile.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                            <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
-                            <Upload className="h-4 w-4 ml-2" />
+                            <Upload className="h-4 w-4" />
                           )}
                           העלאת קובץ
                         </Button>
@@ -443,11 +443,12 @@ export function TaskGroupQuestionView({
                         size="sm"
                         onClick={() => handleSaveDraft(question.id)}
                         disabled={saveAnswer.isPending || !hasChanges[question.id]}
+                        className="flex-row-reverse gap-2"
                       >
                         {saveAnswer.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Save className="h-4 w-4 ml-2" />
+                          <Save className="h-4 w-4" />
                         )}
                         שמור טיוטה
                       </Button>
