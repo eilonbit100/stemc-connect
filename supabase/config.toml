@@ -32,6 +32,3 @@ verify_jwt = true
 
 [functions.update-user-email]
 verify_jwt = true
-
-[functions.migrate-admin-email]
-verify_jwt = false
