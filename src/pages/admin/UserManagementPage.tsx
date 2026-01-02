@@ -379,7 +379,7 @@ export default function UserManagementPage() {
         </div>
       </header>
 
-      <main className="container px-4 py-8">
+      <main className="container px-4 py-8" dir="rtl">
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
           <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
