@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -515,65 +516,81 @@ export default function TopicsManagementPage() {
         {/* Questions/Content List */}
         {viewMode === 'questions' && (
           <div className="space-y-3">
-            {questions?.map((question, index) => (
-              <div
-                key={question.id}
-                className={`flex items-center gap-4 rounded-xl border bg-card p-4 transition-all duration-200 ${!question.is_active ? 'opacity-50' : ''}`}
-              >
-                <span className="text-lg font-bold text-muted-foreground w-8">{index + 1}.</span>
-                <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
-                  {question.type === 'video' ? (
-                    <Video className="h-6 w-6 text-primary" />
-                  ) : (
-                    <HelpCircle className="h-6 w-6 text-primary" />
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
-                      {question.type === 'video' ? 'סרטון' : 'משימה'}
-                    </Badge>
-                    {!question.is_active && (
-                      <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
+            <AnimatePresence mode="popLayout">
+              {questions?.map((question, index) => (
+                <motion.div
+                  key={question.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{
+                    layout: { type: "spring", stiffness: 350, damping: 30 },
+                    opacity: { duration: 0.2 },
+                    scale: { duration: 0.2 }
+                  }}
+                  className={`flex items-center gap-4 rounded-xl border bg-card p-4 ${!question.is_active ? 'opacity-50' : ''}`}
+                >
+                  <motion.span 
+                    layout="position"
+                    className="text-lg font-bold text-muted-foreground w-8"
+                  >
+                    {index + 1}.
+                  </motion.span>
+                  <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
+                    {question.type === 'video' ? (
+                      <Video className="h-6 w-6 text-primary" />
+                    ) : (
+                      <HelpCircle className="h-6 w-6 text-primary" />
                     )}
                   </div>
-                  <h3 className="text-base font-medium truncate mt-1">
-                    {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
-                  </h3>
-                </div>
 
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleMoveQuestion(question, 'up')}
-                    disabled={index === 0 || reorderQuestion.isPending}
-                  >
-                    <ChevronUp className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleMoveQuestion(question, 'down')}
-                    disabled={index === (questions?.length ?? 0) - 1 || reorderQuestion.isPending}
-                  >
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEditQuestionDialog(question)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => { setEditingQuestion(question); setDeleteQuestionOpen(true); }}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
+                        {question.type === 'video' ? 'סרטון' : 'משימה'}
+                      </Badge>
+                      {!question.is_active && (
+                        <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
+                      )}
+                    </div>
+                    <h3 className="text-base font-medium truncate mt-1">
+                      {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleMoveQuestion(question, 'up')}
+                      disabled={index === 0 || reorderQuestion.isPending}
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleMoveQuestion(question, 'down')}
+                      disabled={index === (questions?.length ?? 0) - 1 || reorderQuestion.isPending}
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => openEditQuestionDialog(question)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setEditingQuestion(question); setDeleteQuestionOpen(true); }}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
 
             {(!questions || questions.length === 0) && (
               <div className="text-center py-12">
