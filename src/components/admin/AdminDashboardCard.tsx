@@ -21,7 +21,7 @@ export function AdminDashboardCard({
   const content = (
     <div
       className={`
-        relative overflow-hidden rounded-2xl p-8
+        relative overflow-hidden rounded-2xl p-8 h-full
         bg-card border border-border
         transition-all duration-300
         ${disabled 
