@@ -23,33 +23,33 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
-    // Create client with user's token to verify identity
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } }
-    });
+    // Create admin client for all operations
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { data: { user: requestingUser }, error: userError } = await userClient.auth.getUser();
+    // Extract JWT token and decode to get user ID
+    const token = authHeader.replace('Bearer ', '');
     
-    if (userError || !requestingUser) {
-      console.error('Failed to get requesting user:', userError);
+    // Decode JWT payload (base64) to get user ID
+    const payloadBase64 = token.split('.')[1];
+    const payload = JSON.parse(atob(payloadBase64));
+    const requestingUserId = payload.sub;
+
+    if (!requestingUserId) {
+      console.error('Could not extract user ID from token');
       return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
+        JSON.stringify({ error: 'Invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('Requesting user:', requestingUser.id);
+    console.log('Requesting user:', requestingUserId);
 
-    // Create admin client for privileged operations
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
-
-    // Check if requesting user is admin
+    // Check if requesting user is admin using admin client
     const { data: roleData, error: roleError } = await adminClient
       .from('user_roles')
       .select('role')
-      .eq('user_id', requestingUser.id)
+      .eq('user_id', requestingUserId)
       .single();
 
     if (roleError) {
