@@ -457,11 +457,12 @@ export function TaskGroupQuestionView({
                         size="sm"
                         onClick={() => handleSubmit(question.id)}
                         disabled={saveAnswer.isPending}
+                        className="flex-row-reverse gap-2"
                       >
                         {saveAnswer.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Send className="h-4 w-4 ml-2" />
+                          <Send className="h-4 w-4" />
                         )}
                         שלח
                       </Button>
