@@ -269,10 +269,12 @@ export type Database = {
           full_name: string | null
           group_number: number | null
           id: string
+          initial_password: string | null
           is_active: boolean
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
           user_id: string
+          username: string | null
         }
         Insert: {
           class_id?: string | null
@@ -280,10 +282,12 @@ export type Database = {
           full_name?: string | null
           group_number?: number | null
           id?: string
+          initial_password?: string | null
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id: string
+          username?: string | null
         }
         Update: {
           class_id?: string | null
@@ -291,10 +295,12 @@ export type Database = {
           full_name?: string | null
           group_number?: number | null
           id?: string
+          initial_password?: string | null
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id?: string
+          username?: string | null
         }
         Relationships: [
           {

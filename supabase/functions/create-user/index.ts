@@ -56,12 +56,35 @@ Deno.serve(async (req) => {
     }
 
     // Parse request body
-    const { email, password, fullName, role, classId, groupNumber } = await req.json();
+    const { username, password, fullName, role, classId, groupNumber } = await req.json();
 
     // Validate input
-    if (!email || !password || !fullName) {
+    if (!username || !password || !fullName) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: email, password, fullName' }),
+        JSON.stringify({ error: 'Missing required fields: username, password, fullName' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate username format (lowercase letters, numbers, dots only)
+    const usernameRegex = /^[a-z0-9.]+$/;
+    if (!usernameRegex.test(username)) {
+      return new Response(
+        JSON.stringify({ error: 'Username must contain only lowercase letters, numbers, and dots' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if username already exists
+    const { data: existingUser, error: existingError } = await adminClient
+      .from('profiles')
+      .select('id')
+      .eq('username', username)
+      .maybeSingle();
+
+    if (existingUser) {
+      return new Response(
+        JSON.stringify({ error: 'שם המשתמש כבר קיים במערכת' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -81,16 +104,25 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Generate internal email from username
+    const internalEmail = `${username}@school.local`;
+
     // Create the user using admin API
     const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
-      email,
+      email: internalEmail,
       password,
       email_confirm: true,
-      user_metadata: { full_name: fullName }
+      user_metadata: { full_name: fullName, username }
     });
 
     if (createError) {
       console.error('Create user error:', createError);
+      if (createError.message.includes('already been registered')) {
+        return new Response(
+          JSON.stringify({ error: 'שם המשתמש כבר קיים במערכת' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       return new Response(
         JSON.stringify({ error: createError.message }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -104,8 +136,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update profile with role, class, and group
-    const updateData: Record<string, unknown> = {};
+    // Update profile with role, class, group, username, and initial_password
+    const updateData: Record<string, unknown> = {
+      username,
+      initial_password: password,
+    };
     if (role && role !== 'student') {
       updateData.role = role;
     }
@@ -144,12 +179,14 @@ Deno.serve(async (req) => {
         .insert({ teacher_id: newUser.user.id, class_id: classId });
     }
 
+    console.log(`User created successfully: ${username} (${newUser.user.id})`);
+
     return new Response(
       JSON.stringify({ 
         success: true, 
         user: { 
           id: newUser.user.id, 
-          email: newUser.user.email 
+          username: username 
         } 
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

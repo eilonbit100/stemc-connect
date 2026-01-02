@@ -42,17 +42,18 @@ function generatePassword(): string {
 
 export function CreateUserDialog({ classes }: CreateUserDialogProps) {
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<AppRole>('student');
   const [classId, setClassId] = useState<string>('');
   const [groupNumber, setGroupNumber] = useState<string>('');
+  const [usernameError, setUsernameError] = useState('');
 
   const queryClient = useQueryClient();
 
   const createUserMutation = useMutation({
     mutationFn: async (userData: {
-      email: string;
+      username: string;
       password: string;
       fullName: string;
       role: AppRole;
@@ -84,8 +85,8 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
     },
     onError: (error: Error) => {
       console.error('Create user error:', error);
-      if (error.message.includes('already registered') || error.message.includes('already been registered')) {
-        toast.error('כתובת האימייל כבר רשומה במערכת');
+      if (error.message.includes('already') || error.message.includes('כבר קיים')) {
+        toast.error('שם המשתמש כבר קיים במערכת');
       } else {
         toast.error(error.message || 'שגיאה ביצירת המשתמש');
       }
@@ -93,18 +94,45 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
   });
 
   const resetForm = () => {
-    setEmail('');
+    setUsername('');
     setFullName('');
     setRole('student');
     setClassId('');
     setGroupNumber('');
+    setUsernameError('');
+  };
+
+  const validateUsername = (value: string) => {
+    const usernameRegex = /^[a-z0-9.]+$/;
+    if (!value) {
+      setUsernameError('שם משתמש הוא שדה חובה');
+      return false;
+    }
+    if (!usernameRegex.test(value)) {
+      setUsernameError('שם משתמש יכול להכיל רק אותיות אנגליות קטנות, מספרים ונקודות');
+      return false;
+    }
+    setUsernameError('');
+    return true;
+  };
+
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toLowerCase();
+    setUsername(value);
+    if (value) {
+      validateUsername(value);
+    } else {
+      setUsernameError('');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!email || !fullName) {
-      toast.error('נא למלא את כל השדות הנדרשים');
+    if (!validateUsername(username) || !fullName) {
+      if (!fullName) {
+        toast.error('נא למלא את כל השדות הנדרשים');
+      }
       return;
     }
 
@@ -112,7 +140,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
     const password = generatePassword();
 
     createUserMutation.mutate({
-      email,
+      username,
       password,
       fullName,
       role,
@@ -142,7 +170,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="fullName">שם מלא *</Label>
+            <Label htmlFor="fullName">שם מלא (בעברית) *</Label>
             <Input
               id="fullName"
               value={fullName}
@@ -153,16 +181,21 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">אימייל *</Label>
+            <Label htmlFor="username">שם משתמש (באנגלית) *</Label>
             <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="user@example.com"
+              id="username"
+              value={username}
+              onChange={handleUsernameChange}
+              placeholder="israel.israeli"
               dir="ltr"
               required
             />
+            {usernameError && (
+              <p className="text-sm text-destructive">{usernameError}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              לדוגמה: eilon.barak - אותיות קטנות באנגלית, מספרים ונקודות בלבד
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -201,21 +234,22 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
           {role === 'student' && (
             <div className="space-y-2">
               <Label htmlFor="groupNumber">מספר קבוצה</Label>
-              <Select value={groupNumber} onValueChange={setGroupNumber}>
-                <SelectTrigger>
-                  <SelectValue placeholder="בחר קבוצה (לא חובה)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">ללא קבוצה</SelectItem>
-                  <SelectItem value="1">קבוצה 1</SelectItem>
-                  <SelectItem value="2">קבוצה 2</SelectItem>
-                  <SelectItem value="3">קבוצה 3</SelectItem>
-                  <SelectItem value="4">קבוצה 4</SelectItem>
-                  <SelectItem value="5">קבוצה 5</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input
+                id="groupNumber"
+                type="number"
+                min={100}
+                max={999}
+                value={groupNumber}
+                onChange={(e) => setGroupNumber(e.target.value)}
+                placeholder="לדוגמה: 101"
+                className="w-full"
+              />
             </div>
           )}
+
+          <div className="p-3 bg-muted rounded-lg text-sm text-muted-foreground">
+            💡 הסיסמה תיווצר אוטומטית ותוצג בטבלת המשתמשים
+          </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button

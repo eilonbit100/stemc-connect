@@ -111,6 +111,7 @@ Deno.serve(async (req) => {
         id: profile.id,
         user_id: profile.user_id,
         full_name: profile.full_name,
+        username: profile.username,
         email: authUser?.email || null,
         role: profile.role,
         class_id: profile.class_id,

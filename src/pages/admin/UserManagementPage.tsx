@@ -55,8 +55,8 @@ import {
   BookOpen,
   AlertTriangle,
   Trash2,
-  Mail,
-  Loader2
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -75,51 +75,32 @@ const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = 
   student: 'outline',
 };
 
-// Password reset button component
-function PasswordResetButton({ email }: { email: string | null }) {
-  const [isSending, setIsSending] = useState(false);
+// Password display component
+function PasswordDisplay({ password }: { password: string | null }) {
+  const [showPassword, setShowPassword] = useState(false);
 
-  const handleSendReset = async () => {
-    if (!email) {
-      toast.error('אין כתובת אימייל למשתמש זה');
-      return;
-    }
-    
-    setIsSending(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      
-      if (error) throw error;
-      toast.success('קישור איפוס סיסמה נשלח לאימייל');
-    } catch (error) {
-      console.error('Password reset error:', error);
-      toast.error('שגיאה בשליחת קישור איפוס');
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  if (!email) {
+  if (!password) {
     return <span className="text-muted-foreground">-</span>;
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={handleSendReset}
-      disabled={isSending}
-      className="gap-1"
-    >
-      {isSending ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
-      ) : (
-        <Mail className="h-3 w-3" />
-      )}
-      שלח איפוס
-    </Button>
+    <div className="flex items-center gap-2">
+      <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
+        {showPassword ? password : '••••••••'}
+      </code>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-6 w-6"
+        onClick={() => setShowPassword(!showPassword)}
+      >
+        {showPassword ? (
+          <EyeOff className="h-3 w-3" />
+        ) : (
+          <Eye className="h-3 w-3" />
+        )}
+      </Button>
+    </div>
   );
 }
 
@@ -151,11 +132,11 @@ function TeacherRow({
       </TableCell>
       <TableCell className="text-muted-foreground">
         <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
-          {teacher.email || '-'}
+          {teacher.username || '-'}
         </code>
       </TableCell>
       <TableCell>
-        <PasswordResetButton email={teacher.email} />
+        <PasswordDisplay password={teacher.initial_password} />
       </TableCell>
       <TableCell>
         <Select
@@ -481,7 +462,7 @@ export default function UserManagementPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-right">שם</TableHead>
-                    <TableHead className="text-right">אימייל</TableHead>
+                    <TableHead className="text-right">שם משתמש</TableHead>
                     <TableHead className="text-right">סיסמה</TableHead>
                     <TableHead className="text-right">תפקיד</TableHead>
                     <TableHead className="text-right">כיתות מוקצות</TableHead>
@@ -544,7 +525,7 @@ export default function UserManagementPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-right">שם</TableHead>
-                      <TableHead className="text-right">אימייל</TableHead>
+                      <TableHead className="text-right">שם משתמש</TableHead>
                       <TableHead className="text-right">סיסמה</TableHead>
                       <TableHead className="text-right">קבוצה</TableHead>
                       <TableHead className="text-right">סטטוס</TableHead>
@@ -572,11 +553,11 @@ export default function UserManagementPage() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
-                              {student.email || '-'}
+                              {student.username || '-'}
                             </code>
                           </TableCell>
                           <TableCell>
-                            <PasswordResetButton email={student.email} />
+                            <PasswordDisplay password={student.initial_password} />
                           </TableCell>
                           <TableCell>
                             <Input

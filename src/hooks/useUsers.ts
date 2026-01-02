@@ -11,6 +11,7 @@ export interface UserView {
   id: string;
   user_id: string;
   full_name: string | null;
+  username: string | null;
   email?: string;
   role: AppRole;
   class_id: string | null;

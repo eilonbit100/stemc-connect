@@ -6,15 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock, User, ArrowLeft, GraduationCap, Users, Shield } from 'lucide-react';
+import { Loader2, Lock, User, GraduationCap, Users, Shield } from 'lucide-react';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 
-const emailSchema = z.string().email('כתובת אימייל לא תקינה');
+const usernameSchema = z.string().min(1, 'שם משתמש הוא שדה חובה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
 
-type AuthMode = 'login' | 'forgot-password';
 type UserType = 'student' | 'teacher' | 'admin';
 
 const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationCap; description: string; color: string }> = {
@@ -40,15 +39,13 @@ const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationC
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { user, profile, signIn, signUp, resetPassword, loading: authLoading } = useAuth();
+  const { user, profile, signIn, loading: authLoading } = useAuth();
   
-  const [mode, setMode] = useState<AuthMode>('login');
   const [selectedUserType, setSelectedUserType] = useState<UserType>('student');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const [preparingAccount, setPreparingAccount] = useState(false);
   const [noAdminExists, setNoAdminExists] = useState(false);
 
@@ -85,23 +82,21 @@ export default function Auth() {
   }, [user, profile, authLoading, navigate]);
 
   const validateForm = () => {
-    const newErrors: { email?: string; password?: string } = {};
+    const newErrors: { username?: string; password?: string } = {};
     
     try {
-      emailSchema.parse(email);
+      usernameSchema.parse(username);
     } catch (e) {
       if (e instanceof z.ZodError) {
-        newErrors.email = e.errors[0].message;
+        newErrors.username = e.errors[0].message;
       }
     }
 
-    if (mode !== 'forgot-password') {
-      try {
-        passwordSchema.parse(password);
-      } catch (e) {
-        if (e instanceof z.ZodError) {
-          newErrors.password = e.errors[0].message;
-        }
+    try {
+      passwordSchema.parse(password);
+    } catch (e) {
+      if (e instanceof z.ZodError) {
+        newErrors.password = e.errors[0].message;
       }
     }
 
@@ -117,42 +112,21 @@ export default function Auth() {
     setLoading(true);
 
     try {
-      if (mode === 'login') {
-        const { error } = await signIn(email, password, selectedUserType);
-        if (error) {
-          if (error.message.includes('Invalid login credentials')) {
-            toast.error('פרטי התחברות שגויים');
-          } else {
-            toast.error(error.message);
-          }
+      // Convert username to internal email format
+      const internalEmail = `${username.toLowerCase()}@school.local`;
+      
+      const { error } = await signIn(internalEmail, password, selectedUserType);
+      if (error) {
+        if (error.message.includes('Invalid login credentials')) {
+          toast.error('שם משתמש או סיסמה שגויים');
         } else {
-          toast.success('התחברת בהצלחה!');
-        }
-      } else if (mode === 'forgot-password') {
-        const { error } = await resetPassword(email);
-        if (error) {
           toast.error(error.message);
-        } else {
-          toast.success('נשלח לך מייל לאיפוס סיסמה');
-          setMode('login');
         }
+      } else {
+        toast.success('התחברת בהצלחה!');
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const getTitle = () => {
-    switch (mode) {
-      case 'login': return 'התחברות';
-      case 'forgot-password': return 'שכחתי סיסמה';
-    }
-  };
-
-  const getDescription = () => {
-    switch (mode) {
-      case 'login': return 'הכנס את פרטי ההתחברות שלך';
-      case 'forgot-password': return 'הכנס את כתובת האימייל שלך לאיפוס סיסמה';
     }
   };
 
@@ -243,89 +217,85 @@ export default function Auth() {
       {/* Auth Card */}
       <Card className="w-full max-w-md shadow-elegant animate-slide-up" style={{ animationDelay: '0.1s' }}>
         <CardHeader className="text-center pb-4">
-          <CardTitle className="text-xl font-bold">{getTitle()}</CardTitle>
-          <CardDescription>{getDescription()}</CardDescription>
+          <CardTitle className="text-xl font-bold">התחברות</CardTitle>
+          <CardDescription>הכנס את שם המשתמש והסיסמה שלך</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Role selector inside card - only for login */}
-            {mode === 'login' && (
-              <div className="space-y-2">
-                <Label>סוג משתמש</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
-                    const config = userTypeConfig[type];
-                    const Icon = config.icon;
-                    const isSelected = selectedUserType === type;
-                    
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setSelectedUserType(type)}
-                        className={cn(
-                          'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border transition-all text-xs',
-                          isSelected
-                            ? `${config.color} border-current`
-                            : 'bg-muted/50 border-transparent hover:bg-muted'
-                        )}
-                      >
-                        <Icon className={cn('h-3.5 w-3.5', isSelected ? '' : 'text-muted-foreground')} />
-                        <span className={cn('font-medium', isSelected ? '' : 'text-muted-foreground')}>
-                          {config.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Role selector */}
+            <div className="space-y-2">
+              <Label>סוג משתמש</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(Object.keys(userTypeConfig) as UserType[]).map((type) => {
+                  const config = userTypeConfig[type];
+                  const Icon = config.icon;
+                  const isSelected = selectedUserType === type;
+                  
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setSelectedUserType(type)}
+                      className={cn(
+                        'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border transition-all text-xs',
+                        isSelected
+                          ? `${config.color} border-current`
+                          : 'bg-muted/50 border-transparent hover:bg-muted'
+                      )}
+                    >
+                      <Icon className={cn('h-3.5 w-3.5', isSelected ? '' : 'text-muted-foreground')} />
+                      <span className={cn('font-medium', isSelected ? '' : 'text-muted-foreground')}>
+                        {config.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">אימייל</Label>
+              <Label htmlFor="username">שם משתמש</Label>
               <div className="relative">
-                <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <User className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="הכנס כתובת אימייל"
-                  value={email}
+                  id="username"
+                  type="text"
+                  placeholder="לדוגמה: eilon.barak"
+                  value={username}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    setErrors({ ...errors, email: undefined });
+                    setUsername(e.target.value.toLowerCase());
+                    setErrors({ ...errors, username: undefined });
                   }}
                   className="pr-10"
                   dir="ltr"
                 />
               </div>
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
+              {errors.username && (
+                <p className="text-sm text-destructive">{errors.username}</p>
               )}
             </div>
 
-            {mode !== 'forgot-password' && (
-              <div className="space-y-2">
-                <Label htmlFor="password">סיסמה</Label>
-                <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="הכנס סיסמה"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setErrors({ ...errors, password: undefined });
-                    }}
-                    className="pr-10"
-                    dir="ltr"
-                  />
-                </div>
-                {errors.password && (
-                  <p className="text-sm text-destructive">{errors.password}</p>
-                )}
+            <div className="space-y-2">
+              <Label htmlFor="password">סיסמה</Label>
+              <div className="relative">
+                <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="הכנס סיסמה"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setErrors({ ...errors, password: undefined });
+                  }}
+                  className="pr-10"
+                  dir="ltr"
+                />
               </div>
-            )}
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+            </div>
 
             <Button
               type="submit"
@@ -337,35 +307,18 @@ export default function Auth() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  מעבד...
+                  מתחבר...
                 </>
               ) : (
-                getTitle()
+                'התחברות'
               )}
             </Button>
           </form>
 
           <div className="mt-4 text-center">
-            {mode === 'login' && (
-              <button
-                type="button"
-                onClick={() => setMode('forgot-password')}
-                className="text-sm text-primary hover:underline"
-              >
-                שכחתי סיסמה
-              </button>
-            )}
-
-            {mode === 'forgot-password' && (
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className="flex items-center justify-center gap-2 w-full text-sm text-primary hover:underline"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                חזרה להתחברות
-              </button>
-            )}
+            <p className="text-sm text-muted-foreground">
+              שכחת את הסיסמה? פנה למנהל המערכת
+            </p>
           </div>
         </CardContent>
       </Card>
