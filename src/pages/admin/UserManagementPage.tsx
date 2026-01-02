@@ -421,7 +421,7 @@ export default function UserManagementPage() {
         </div>
 
         {/* Search and Add User */}
-        <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between">
+        <div className="mb-6 flex flex-col sm:flex-row-reverse gap-4 justify-between">
           <div className="relative max-w-md flex-1">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
