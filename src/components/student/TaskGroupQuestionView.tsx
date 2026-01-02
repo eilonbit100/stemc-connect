@@ -235,7 +235,7 @@ export function TaskGroupQuestionView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-4xl mx-auto">
       {/* Progress Bar */}
       {totalQuestions > 0 && (
         <Card className="bg-card/50">
@@ -338,7 +338,7 @@ export function TaskGroupQuestionView({
               {/* Question Text - Always show for context */}
               {question.text && (
                 <div 
-                  className="prose prose-sm dark:prose-invert max-w-none"
+                  className="prose prose-sm dark:prose-invert max-w-prose"
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(question.text) }}
                 />
               )}
