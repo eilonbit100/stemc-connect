@@ -42,7 +42,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
       // Get students from selected class
       const { data: students, error: studentsError } = await supabase
         .from('profiles')
-        .select('*')
+        .select('user_id, full_name, group_number')
         .eq('class_id', selectedClassId)
         .eq('role', 'student')
         .order('group_number', { ascending: true, nullsFirst: false })
@@ -56,15 +56,32 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
         return;
       }
 
-      // Build CSV content with username and initial_password
+      // Get credentials for these students (admin-only table)
+      const studentUserIds = students.map(s => s.user_id);
+      const { data: credentials, error: credsError } = await supabase
+        .from('user_credentials')
+        .select('user_id, username, initial_password')
+        .in('user_id', studentUserIds);
+
+      if (credsError) {
+        console.error('Error fetching credentials:', credsError);
+        toast.error('שגיאה בטעינת נתוני ההתחברות');
+        setIsExporting(false);
+        return;
+      }
+
+      // Build CSV content with username and initial_password from credentials
       const className = classes.find(c => c.id === selectedClassId)?.name || 'כיתה';
       const headers = ['שם מלא', 'שם משתמש', 'סיסמה', 'קבוצה'];
-      const rows = students.map(student => [
-        student.full_name || 'ללא שם',
-        student.username || '-',
-        student.initial_password || '-',
-        student.group_number?.toString() || '-',
-      ]);
+      const rows = students.map(student => {
+        const creds = credentials?.find(c => c.user_id === student.user_id);
+        return [
+          student.full_name || 'ללא שם',
+          creds?.username || '-',
+          creds?.initial_password || '-',
+          student.group_number?.toString() || '-',
+        ];
+      });
 
       const csvContent = [
         headers.join(','),

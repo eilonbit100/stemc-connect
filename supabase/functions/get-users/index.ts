@@ -100,24 +100,30 @@ Deno.serve(async (req) => {
       .from('classes')
       .select('id, name');
 
+    // Get all credentials (admin-only table)
+    const { data: credentials } = await adminClient
+      .from('user_credentials')
+      .select('user_id, username, initial_password');
+
     console.log(`Found ${authUsersData?.users?.length || 0} auth users and ${profiles?.length || 0} profiles`);
 
-    // Merge data - match profiles with auth users
+    // Merge data - match profiles with auth users and credentials
     const users = (profiles || []).map(profile => {
       const authUser = authUsersData?.users?.find(u => u.id === profile.user_id);
       const userClass = classes?.find(c => c.id === profile.class_id);
+      const userCreds = credentials?.find(c => c.user_id === profile.user_id);
 
       return {
         id: profile.id,
         user_id: profile.user_id,
         full_name: profile.full_name,
-        username: profile.username,
+        username: userCreds?.username || null,
         email: authUser?.email || null,
         role: profile.role,
         class_id: profile.class_id,
         class_name: userClass?.name || null,
         group_number: profile.group_number,
-        initial_password: profile.initial_password,
+        initial_password: userCreds?.initial_password || null,
         is_active: profile.is_active,
         created_at: profile.created_at,
       };
