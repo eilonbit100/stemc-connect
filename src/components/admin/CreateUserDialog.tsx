@@ -251,7 +251,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
             💡 הסיסמה תיווצר אוטומטית ותוצג בטבלת המשתמשים
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
