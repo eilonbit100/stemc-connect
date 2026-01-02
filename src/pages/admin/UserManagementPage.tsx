@@ -7,114 +7,61 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { 
-  GraduationCap, 
-  LogOut, 
-  ArrowRight, 
-  Search, 
-  MoreHorizontal,
-  UserCheck,
-  UserX,
-  Users,
-  BookOpen,
-  AlertTriangle,
-  Trash2,
-  Eye,
-  EyeOff
-} from 'lucide-react';
+import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
-
 type AppRole = Database['public']['Enums']['app_role'];
-
 const roleLabels: Record<AppRole, string> = {
   admin: 'מנהל',
   teacher: 'מורה',
-  student: 'תלמיד',
+  student: 'תלמיד'
 };
-
 const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = {
   admin: 'default',
   teacher: 'secondary',
-  student: 'outline',
+  student: 'outline'
 };
 
 // Password display component
-function PasswordDisplay({ password }: { password: string | null }) {
+function PasswordDisplay({
+  password
+}: {
+  password: string | null;
+}) {
   const [showPassword, setShowPassword] = useState(false);
-
   if (!password) {
     return <span className="text-muted-foreground">-</span>;
   }
-
-  return (
-    <div className="flex items-center gap-2">
+  return <div className="flex items-center gap-2">
       <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
         {showPassword ? password : '••••••••'}
       </code>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6"
-        onClick={() => setShowPassword(!showPassword)}
-      >
-        {showPassword ? (
-          <EyeOff className="h-3 w-3" />
-        ) : (
-          <Eye className="h-3 w-3" />
-        )}
+      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowPassword(!showPassword)}>
+        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
       </Button>
-    </div>
-  );
+    </div>;
 }
 
 // Teacher row component with class assignments
-function TeacherRow({ 
-  teacher, 
-  classes, 
-  profile, 
-  onRoleChange, 
+function TeacherRow({
+  teacher,
+  classes,
+  profile,
+  onRoleChange,
   onToggleActive,
   onClassToggle,
-  onDeleteUser 
-}: { 
-  teacher: any; 
+  onDeleteUser
+}: {
+  teacher: any;
   classes: any[];
   profile: any;
   onRoleChange: (userId: string, role: AppRole) => void;
@@ -122,11 +69,11 @@ function TeacherRow({
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
   onDeleteUser: (userId: string, userName: string) => void;
 }) {
-  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
+  const {
+    data: teacherClassIds
+  } = useTeacherClasses(teacher.user_id);
   const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
-
-  return (
-    <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
+  return <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
       <TableCell className="font-medium">
         {teacher.full_name || 'ללא שם'}
       </TableCell>
@@ -139,11 +86,7 @@ function TeacherRow({
         <PasswordDisplay password={teacher.initial_password} />
       </TableCell>
       <TableCell>
-        <Select
-          value={teacher.role}
-          onValueChange={(val) => onRoleChange(teacher.user_id, val as AppRole)}
-          disabled={teacher.user_id === profile?.user_id}
-        >
+        <Select value={teacher.role} onValueChange={val => onRoleChange(teacher.user_id, val as AppRole)} disabled={teacher.user_id === profile?.user_id}>
           <SelectTrigger className="w-28 h-8">
             <Badge variant={roleBadgeVariants[teacher.role]}>
               {roleLabels[teacher.role]}
@@ -160,40 +103,25 @@ function TeacherRow({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="h-8 gap-2 min-w-[120px] justify-between">
               <span className="truncate">
-                {assignedClasses.length === 0 
-                  ? 'בחר כיתות' 
-                  : assignedClasses.length === 1
-                    ? assignedClasses[0].name
-                    : `${assignedClasses.length} כיתות`}
+                {assignedClasses.length === 0 ? 'בחר כיתות' : assignedClasses.length === 1 ? assignedClasses[0].name : `${assignedClasses.length} כיתות`}
               </span>
               <MoreHorizontal className="h-4 w-4 shrink-0" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 bg-card border shadow-lg z-50">
-            {classes?.map((cls) => {
-              const isAssigned = teacherClassIds?.includes(cls.id);
-              return (
-                <DropdownMenuItem
-                  key={cls.id}
-                  className="flex items-center gap-2 cursor-pointer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onClassToggle(teacher.user_id, cls.id, isAssigned ? 'remove' : 'add');
-                  }}
-                >
-                  <Checkbox 
-                    checked={isAssigned}
-                    className="pointer-events-none"
-                  />
+            {classes?.map(cls => {
+            const isAssigned = teacherClassIds?.includes(cls.id);
+            return <DropdownMenuItem key={cls.id} className="flex items-center gap-2 cursor-pointer" onClick={e => {
+              e.preventDefault();
+              onClassToggle(teacher.user_id, cls.id, isAssigned ? 'remove' : 'add');
+            }}>
+                  <Checkbox checked={isAssigned} className="pointer-events-none" />
                   <span>{cls.name}</span>
-                </DropdownMenuItem>
-              );
-            })}
-            {(!classes || classes.length === 0) && (
-              <DropdownMenuItem disabled>
+                </DropdownMenuItem>;
+          })}
+            {(!classes || classes.length === 0) && <DropdownMenuItem disabled>
                 אין כיתות במערכת
-              </DropdownMenuItem>
-            )}
+              </DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
@@ -210,42 +138,32 @@ function TeacherRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
-            <DropdownMenuItem
-              onClick={() => onToggleActive(teacher.user_id, teacher.is_active)}
-              disabled={teacher.user_id === profile?.user_id}
-            >
-              {teacher.is_active ? (
-                <>
+            <DropdownMenuItem onClick={() => onToggleActive(teacher.user_id, teacher.is_active)} disabled={teacher.user_id === profile?.user_id}>
+              {teacher.is_active ? <>
                   <UserX className="h-4 w-4 ml-2" />
                   השבת משתמש
-                </>
-              ) : (
-                <>
+                </> : <>
                   <UserCheck className="h-4 w-4 ml-2" />
                   הפעל משתמש
-                </>
-              )}
+                </>}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onDeleteUser(teacher.user_id, teacher.full_name || 'ללא שם')}
-              disabled={teacher.user_id === profile?.user_id}
-              className="text-destructive focus:text-destructive"
-            >
+            <DropdownMenuItem onClick={() => onDeleteUser(teacher.user_id, teacher.full_name || 'ללא שם')} disabled={teacher.user_id === profile?.user_id} className="text-destructive focus:text-destructive">
               <Trash2 className="h-4 w-4 ml-2" />
               מחק משתמש
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
-    </TableRow>
-  );
+    </TableRow>;
 }
-
 export default function UserManagementPage() {
-  const { profile, signOut } = useAuth();
+  const {
+    profile,
+    signOut
+  } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // State for group change confirmation
   const [groupChangeDialog, setGroupChangeDialog] = useState<{
     open: boolean;
@@ -253,10 +171,20 @@ export default function UserManagementPage() {
     studentName: string;
     currentGroup: number | null;
     newGroup: number | null;
-  }>({ open: false, userId: '', studentName: '', currentGroup: null, newGroup: null });
-
-  const { data: users, isLoading } = useUsers();
-  const { data: classes } = useClasses();
+  }>({
+    open: false,
+    userId: '',
+    studentName: '',
+    currentGroup: null,
+    newGroup: null
+  });
+  const {
+    data: users,
+    isLoading
+  } = useUsers();
+  const {
+    data: classes
+  } = useClasses();
   const updateRole = useUpdateUserRole();
   const updateClass = useUpdateUserClass();
   const toggleActive = useToggleUserActive();
@@ -270,43 +198,63 @@ export default function UserManagementPage() {
     open: boolean;
     userId: string;
     userName: string;
-  }>({ open: false, userId: '', userName: '' });
-
+  }>({
+    open: false,
+    userId: '',
+    userName: ''
+  });
   const [deleteClassDialog, setDeleteClassDialog] = useState<{
     open: boolean;
     classId: string;
     className: string;
-  }>({ open: false, classId: '', className: '' });
-
+  }>({
+    open: false,
+    classId: '',
+    className: ''
+  });
   const handleSignOut = async () => {
     await signOut();
-    navigate('/auth', { replace: true });
+    navigate('/auth', {
+      replace: true
+    });
   };
-
   const handleRoleChange = (userId: string, newRole: AppRole) => {
-    updateRole.mutate({ userId, newRole });
+    updateRole.mutate({
+      userId,
+      newRole
+    });
   };
-
   const handleClassChange = (userId: string, classId: string) => {
-    updateClass.mutate({ userId, classId: classId === 'none' ? null : classId });
+    updateClass.mutate({
+      userId,
+      classId: classId === 'none' ? null : classId
+    });
   };
-
   const handleToggleActive = (userId: string, currentActive: boolean) => {
-    toggleActive.mutate({ userId, isActive: !currentActive });
+    toggleActive.mutate({
+      userId,
+      isActive: !currentActive
+    });
   };
-
   const handleTeacherClassToggle = (teacherId: string, classId: string, action: 'add' | 'remove') => {
-    assignTeacher.mutate({ teacherId, classId, action });
+    assignTeacher.mutate({
+      teacherId,
+      classId,
+      action
+    });
   };
 
   // Show confirmation dialog before changing group
   const handleGroupChangeRequest = (userId: string, studentName: string, currentGroup: number | null, newGroup: number | null) => {
     // If removing from group (setting to null), just do it without confirmation
     if (newGroup === null) {
-      updateGroup.mutate({ userId, groupNumber: null });
+      updateGroup.mutate({
+        userId,
+        groupNumber: null
+      });
       return;
     }
-    
+
     // If student already has a group, show confirmation
     if (currentGroup !== null && currentGroup !== newGroup) {
       setGroupChangeDialog({
@@ -314,50 +262,47 @@ export default function UserManagementPage() {
         userId,
         studentName: studentName || 'ללא שם',
         currentGroup,
-        newGroup,
+        newGroup
       });
     } else {
       // First time assignment, no confirmation needed
-      updateGroup.mutate({ userId, groupNumber: newGroup });
+      updateGroup.mutate({
+        userId,
+        groupNumber: newGroup
+      });
     }
   };
-
   const confirmGroupChange = () => {
-    updateGroup.mutate({ 
-      userId: groupChangeDialog.userId, 
-      groupNumber: groupChangeDialog.newGroup 
+    updateGroup.mutate({
+      userId: groupChangeDialog.userId,
+      groupNumber: groupChangeDialog.newGroup
     });
-    setGroupChangeDialog({ open: false, userId: '', studentName: '', currentGroup: null, newGroup: null });
+    setGroupChangeDialog({
+      open: false,
+      userId: '',
+      studentName: '',
+      currentGroup: null,
+      newGroup: null
+    });
   };
 
   // Filter students by class
   const getStudentsByClass = (classId: string) => {
-    return users?.filter(u => u.role === 'student' && u.class_id === classId && 
-      (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
+    return users?.filter(u => u.role === 'student' && u.class_id === classId && (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
   };
 
   // Get teachers/admins
-  const teachersAndAdmins = users?.filter(u => 
-    (u.role === 'teacher' || u.role === 'admin') &&
-    (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const teachersAndAdmins = users?.filter(u => (u.role === 'teacher' || u.role === 'admin') && (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
 
   // Stats
   const totalStudents = users?.filter(u => u.role === 'student').length || 0;
   const totalTeachers = users?.filter(u => u.role === 'teacher').length || 0;
   const totalAdmins = users?.filter(u => u.role === 'admin').length || 0;
-
-  return (
-    <div className="min-h-screen bg-background" dir="rtl">
+  return <div className="min-h-screen bg-background" dir="rtl">
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/dashboard')}
-              className="shrink-0"
-            >
+            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0">
               <ArrowRight className="h-5 w-5" />
             </Button>
             <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
@@ -424,12 +369,7 @@ export default function UserManagementPage() {
         <div className="mb-6 flex flex-col sm:flex-row-reverse gap-4 justify-between">
           <div className="relative max-w-md flex-1">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="חיפוש לפי שם..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pr-10"
-            />
+            <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10" />
           </div>
           <div className="flex flex-row-reverse gap-2">
             <ImportStudentsDialog existingClasses={classes || []} />
@@ -438,17 +378,15 @@ export default function UserManagementPage() {
           </div>
         </div>
 
-        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6 flex flex-col items-start">
+        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6 items-end justify-start flex flex-col">
           <TabsList className="flex-wrap h-auto gap-1">
-            {classes?.map((cls) => (
-              <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
+            {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
                 <GraduationCap className="h-4 w-4" />
                 {cls.name}
                 <Badge variant="secondary" className="mr-1 text-xs">
                   {getStudentsByClass(cls.id)?.length || 0}
                 </Badge>
-              </TabsTrigger>
-            ))}
+              </TabsTrigger>)}
             <TabsTrigger value="teachers" className="gap-2">
               <Users className="h-4 w-4" />
               מורים ומנהלים
@@ -471,51 +409,32 @@ export default function UserManagementPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading ? (
-                    <TableRow>
+                  {isLoading ? <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         טוען...
                       </TableCell>
-                    </TableRow>
-                  ) : teachersAndAdmins?.length === 0 ? (
-                    <TableRow>
+                    </TableRow> : teachersAndAdmins?.length === 0 ? <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         לא נמצאו מורים או מנהלים
                       </TableCell>
-                    </TableRow>
-                  ) : (
-                    teachersAndAdmins?.map((teacher) => (
-                      <TeacherRow
-                        key={teacher.id}
-                        teacher={teacher}
-                        classes={classes || []}
-                        profile={profile}
-                        onRoleChange={handleRoleChange}
-                        onToggleActive={handleToggleActive}
-                        onClassToggle={handleTeacherClassToggle}
-                        onDeleteUser={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
-                      />
-                    ))
-                  )}
+                    </TableRow> : teachersAndAdmins?.map(teacher => <TeacherRow key={teacher.id} teacher={teacher} classes={classes || []} profile={profile} onRoleChange={handleRoleChange} onToggleActive={handleToggleActive} onClassToggle={handleTeacherClassToggle} onDeleteUser={(userId, userName) => setDeleteUserDialog({
+                  open: true,
+                  userId,
+                  userName
+                })} />)}
                 </TableBody>
               </Table>
             </div>
           </TabsContent>
 
           {/* Class Tabs - Now rendered first */}
-          {classes?.map((cls) => (
-            <TabsContent key={cls.id} value={cls.id} className="space-y-6">
+          {classes?.map(cls => <TabsContent key={cls.id} value={cls.id} className="space-y-6">
               <div className="flex justify-end mb-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive hover:text-destructive gap-2"
-                  onClick={() => setDeleteClassDialog({
-                    open: true,
-                    classId: cls.id,
-                    className: cls.name,
-                  })}
-                >
+                <Button variant="outline" size="sm" className="text-destructive hover:text-destructive gap-2" onClick={() => setDeleteClassDialog({
+              open: true,
+              classId: cls.id,
+              className: cls.name
+            })}>
                   <Trash2 className="h-4 w-4" />
                   מחק כיתה
                 </Button>
@@ -533,21 +452,15 @@ export default function UserManagementPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {isLoading ? (
-                      <TableRow>
+                    {isLoading ? <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           טוען...
                         </TableCell>
-                      </TableRow>
-                    ) : getStudentsByClass(cls.id)?.length === 0 ? (
-                      <TableRow>
+                      </TableRow> : getStudentsByClass(cls.id)?.length === 0 ? <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           אין תלמידים בכיתה זו
                         </TableCell>
-                      </TableRow>
-                    ) : (
-                      getStudentsByClass(cls.id)?.map((student) => (
-                        <TableRow key={student.id} className={!student.is_active ? 'opacity-50' : ''}>
+                      </TableRow> : getStudentsByClass(cls.id)?.map(student => <TableRow key={student.id} className={!student.is_active ? 'opacity-50' : ''}>
                           <TableCell className="font-medium">
                             {student.full_name || 'ללא שם'}
                           </TableCell>
@@ -560,25 +473,17 @@ export default function UserManagementPage() {
                             <PasswordDisplay password={student.initial_password} />
                           </TableCell>
                           <TableCell>
-                            <Input
-                              type="number"
-                              min={100}
-                              max={999}
-                              placeholder="מס׳ קבוצה"
-                              value={student.group_number || ''}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === '') {
-                                  handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, null);
-                                } else {
-                                  const num = parseInt(val);
-                                  if (num >= 100 && num <= 999) {
-                                    handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, num);
-                                  }
-                                }
-                              }}
-                              className="w-24 h-8 text-center"
-                            />
+                            <Input type="number" min={100} max={999} placeholder="מס׳ קבוצה" value={student.group_number || ''} onChange={e => {
+                      const val = e.target.value;
+                      if (val === '') {
+                        handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, null);
+                      } else {
+                        const num = parseInt(val);
+                        if (num >= 100 && num <= 999) {
+                          handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, num);
+                        }
+                      }
+                    }} className="w-24 h-8 text-center" />
                           </TableCell>
                           <TableCell>
                             <Badge variant={student.is_active ? 'default' : 'secondary'}>
@@ -593,54 +498,45 @@ export default function UserManagementPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() => handleToggleActive(student.user_id, student.is_active)}
-                                >
-                                  {student.is_active ? (
-                                    <>
+                                <DropdownMenuItem onClick={() => handleToggleActive(student.user_id, student.is_active)}>
+                                  {student.is_active ? <>
                                       <UserX className="h-4 w-4 ml-2" />
                                       השבת משתמש
-                                    </>
-                                  ) : (
-                                    <>
+                                    </> : <>
                                       <UserCheck className="h-4 w-4 ml-2" />
                                       הפעל משתמש
-                                    </>
-                                  )}
+                                    </>}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => {
-                                  // Open class change dialog or use select
-                                }}>
+                          // Open class change dialog or use select
+                        }}>
                                   <GraduationCap className="h-4 w-4 ml-2" />
                                   שנה כיתה
                                 </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => setDeleteUserDialog({
-                                    open: true,
-                                    userId: student.user_id,
-                                    userName: student.full_name || 'ללא שם',
-                                  })}
-                                  className="text-destructive focus:text-destructive"
-                                >
+                                <DropdownMenuItem onClick={() => setDeleteUserDialog({
+                          open: true,
+                          userId: student.user_id,
+                          userName: student.full_name || 'ללא שם'
+                        })} className="text-destructive focus:text-destructive">
                                   <Trash2 className="h-4 w-4 ml-2" />
                                   מחק משתמש
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
-                        </TableRow>
-                      ))
-                    )}
+                        </TableRow>)}
                   </TableBody>
                 </Table>
               </div>
-            </TabsContent>
-          ))}
+            </TabsContent>)}
 
         </Tabs>
 
         {/* Group Change Confirmation Dialog */}
-        <AlertDialog open={groupChangeDialog.open} onOpenChange={(open) => !open && setGroupChangeDialog({ ...groupChangeDialog, open: false })}>
+        <AlertDialog open={groupChangeDialog.open} onOpenChange={open => !open && setGroupChangeDialog({
+        ...groupChangeDialog,
+        open: false
+      })}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
@@ -661,10 +557,7 @@ export default function UserManagementPage() {
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-row-reverse gap-2">
               <AlertDialogCancel>ביטול</AlertDialogCancel>
-              <AlertDialogAction 
-                onClick={confirmGroupChange}
-                className="bg-destructive hover:bg-destructive/90"
-              >
+              <AlertDialogAction onClick={confirmGroupChange} className="bg-destructive hover:bg-destructive/90">
                 אני מבין, שנה קבוצה
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -672,7 +565,10 @@ export default function UserManagementPage() {
         </AlertDialog>
 
         {/* Delete User Confirmation Dialog */}
-        <AlertDialog open={deleteUserDialog.open} onOpenChange={(open) => !open && setDeleteUserDialog({ ...deleteUserDialog, open: false })}>
+        <AlertDialog open={deleteUserDialog.open} onOpenChange={open => !open && setDeleteUserDialog({
+        ...deleteUserDialog,
+        open: false
+      })}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
@@ -690,13 +586,14 @@ export default function UserManagementPage() {
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-row-reverse gap-2">
               <AlertDialogCancel>ביטול</AlertDialogCancel>
-              <AlertDialogAction 
-                onClick={() => {
-                  deleteUser.mutate(deleteUserDialog.userId);
-                  setDeleteUserDialog({ open: false, userId: '', userName: '' });
-                }}
-                className="bg-destructive hover:bg-destructive/90"
-              >
+              <AlertDialogAction onClick={() => {
+              deleteUser.mutate(deleteUserDialog.userId);
+              setDeleteUserDialog({
+                open: false,
+                userId: '',
+                userName: ''
+              });
+            }} className="bg-destructive hover:bg-destructive/90">
                 מחק משתמש
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -704,7 +601,10 @@ export default function UserManagementPage() {
         </AlertDialog>
 
         {/* Delete Class Confirmation Dialog */}
-        <AlertDialog open={deleteClassDialog.open} onOpenChange={(open) => !open && setDeleteClassDialog({ ...deleteClassDialog, open: false })}>
+        <AlertDialog open={deleteClassDialog.open} onOpenChange={open => !open && setDeleteClassDialog({
+        ...deleteClassDialog,
+        open: false
+      })}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
@@ -722,19 +622,19 @@ export default function UserManagementPage() {
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-row-reverse gap-2">
               <AlertDialogCancel>ביטול</AlertDialogCancel>
-              <AlertDialogAction 
-                onClick={() => {
-                  deleteClass.mutate(deleteClassDialog.classId);
-                  setDeleteClassDialog({ open: false, classId: '', className: '' });
-                }}
-                className="bg-destructive hover:bg-destructive/90"
-              >
+              <AlertDialogAction onClick={() => {
+              deleteClass.mutate(deleteClassDialog.classId);
+              setDeleteClassDialog({
+                open: false,
+                classId: '',
+                className: ''
+              });
+            }} className="bg-destructive hover:bg-destructive/90">
                 מחק כיתה
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </main>
-    </div>
-  );
+    </div>;
 }
