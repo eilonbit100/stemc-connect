@@ -29,8 +29,9 @@ import { Badge } from '@/components/ui/badge';
 
 interface StudentRow {
   fullName: string;
-  email: string;
+  username: string;
   className: string;
+  groupNumber?: string;
   status: 'pending' | 'success' | 'error';
   error?: string;
 }
@@ -46,13 +47,13 @@ function generatePassword(): string {
 }
 
 // Parse CSV content
-function parseCSV(content: string): { fullName: string; email: string; className: string }[] {
+function parseCSV(content: string): { fullName: string; username: string; className: string; groupNumber?: string }[] {
   const lines = content.trim().split('\n');
-  const students: { fullName: string; email: string; className: string }[] = [];
+  const students: { fullName: string; username: string; className: string; groupNumber?: string }[] = [];
   
   // Skip header if exists
-  const startIndex = lines[0]?.toLowerCase().includes('email') || 
-                     lines[0]?.toLowerCase().includes('אימייל') ||
+  const startIndex = lines[0]?.toLowerCase().includes('username') || 
+                     lines[0]?.toLowerCase().includes('שם משתמש') ||
                      lines[0]?.toLowerCase().includes('שם') ? 1 : 0;
   
   for (let i = startIndex; i < lines.length; i++) {
@@ -65,8 +66,9 @@ function parseCSV(content: string): { fullName: string; email: string; className
     if (parts.length >= 3) {
       students.push({
         fullName: parts[0].trim().replace(/^["']|["']$/g, ''),
-        email: parts[1].trim().replace(/^["']|["']$/g, ''),
+        username: parts[1].trim().replace(/^["']|["']$/g, '').toLowerCase(),
         className: parts[2].trim().replace(/^["']|["']$/g, ''),
+        groupNumber: parts[3]?.trim().replace(/^["']|["']$/g, '') || undefined,
       });
     }
   }
@@ -96,7 +98,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
       const parsed = parseCSV(content);
       
       if (parsed.length === 0) {
-        toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, אימייל, כיתה');
+        toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
         return;
       }
       
@@ -152,11 +154,12 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
 
         const response = await supabase.functions.invoke('create-user', {
           body: {
-            email: student.email,
+            username: student.username,
             password,
             fullName: student.fullName,
             role: 'student',
             classId,
+            groupNumber: student.groupNumber ? parseInt(student.groupNumber) : undefined,
           },
         });
 
@@ -220,7 +223,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
             ייבוא תלמידים מקובץ
           </DialogTitle>
           <DialogDescription>
-            העלה קובץ CSV עם שלוש עמודות: שם מלא, אימייל, כיתה. הסיסמה תיווצר אוטומטית.
+            העלה קובץ CSV עם ארבע עמודות: שם מלא, שם משתמש, כיתה, קבוצה. הסיסמה תיווצר אוטומטית.
           </DialogDescription>
         </DialogHeader>
 
@@ -232,12 +235,12 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
                 <AlertDescription>
                   <p className="font-medium mb-2">פורמט הקובץ:</p>
                   <code className="text-sm bg-muted px-2 py-1 rounded block" dir="ltr">
-                    שם מלא,אימייל,כיתה<br/>
-                    ישראל ישראלי,israel@example.com,ח-1<br/>
-                    דני כהן,dani@example.com,ח-1
+                    שם מלא,שם משתמש,כיתה,קבוצה<br/>
+                    ישראל ישראלי,israel.israeli,ח-1,101<br/>
+                    דני כהן,dani.cohen,ח-1,102
                   </code>
                   <p className="mt-2 text-sm">
-                    כיתות שלא קיימות ייווצרו אוטומטית. מספר קבוצה יש למלא ידנית אחרי הייבוא.
+                    כיתות שלא קיימות ייווצרו אוטומטית. שם המשתמש חייב להכיל אותיות אנגליות קטנות, מספרים ונקודות בלבד.
                   </p>
                 </AlertDescription>
               </Alert>
@@ -271,8 +274,9 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-right">שם מלא</TableHead>
-                      <TableHead className="text-right">אימייל</TableHead>
+                      <TableHead className="text-right">שם משתמש</TableHead>
                       <TableHead className="text-right">כיתה</TableHead>
+                      <TableHead className="text-right">קבוצה</TableHead>
                       <TableHead className="text-right w-24">סטטוס</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -281,9 +285,10 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
                       <TableRow key={index}>
                         <TableCell>{student.fullName}</TableCell>
                         <TableCell dir="ltr" className="text-right">
-                          <code className="text-sm">{student.email}</code>
+                          <code className="text-sm">{student.username}</code>
                         </TableCell>
                         <TableCell>{student.className}</TableCell>
+                        <TableCell>{student.groupNumber || '-'}</TableCell>
                         <TableCell>
                           {student.status === 'pending' && (
                             <Badge variant="outline">ממתין</Badge>

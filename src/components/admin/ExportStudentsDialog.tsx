@@ -56,28 +56,13 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
         return;
       }
 
-      // Get emails from edge function
-      const userIds = students.map(s => s.user_id);
-      let emailsMap: Record<string, string> = {};
-
-      try {
-        const { data: emailData, error: emailError } = await supabase.functions.invoke('get-student-emails', {
-          body: { userIds },
-        });
-        
-        if (!emailError && emailData?.emails) {
-          emailsMap = emailData.emails;
-        }
-      } catch (e) {
-        console.error('Error fetching emails:', e);
-      }
-
-      // Build CSV content
+      // Build CSV content with username and initial_password
       const className = classes.find(c => c.id === selectedClassId)?.name || 'כיתה';
-      const headers = ['שם מלא', 'אימייל', 'קבוצה'];
+      const headers = ['שם מלא', 'שם משתמש', 'סיסמה', 'קבוצה'];
       const rows = students.map(student => [
         student.full_name || 'ללא שם',
-        emailsMap[student.user_id] || '-',
+        student.username || '-',
+        student.initial_password || '-',
         student.group_number?.toString() || '-',
       ]);
 
@@ -125,7 +110,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
             ייצוא תלמידי כיתה
           </DialogTitle>
           <DialogDescription>
-            בחר כיתה לייצוא קובץ CSV עם שם מלא, אימייל, סיסמה ומספר קבוצה.
+            בחר כיתה לייצוא קובץ CSV עם שם מלא, שם משתמש, סיסמה ומספר קבוצה.
           </DialogDescription>
         </DialogHeader>
 
@@ -147,7 +132,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
           </div>
 
           <p className="text-sm text-muted-foreground">
-            הקובץ יכלול: שם מלא, אימייל ומספר קבוצה.
+            הקובץ יכלול: שם מלא, שם משתמש, סיסמה ומספר קבוצה.
           </p>
         </div>
 
