@@ -81,22 +81,22 @@ export default function TeacherReportsPage() {
             icon={FileText} 
             label="סה״כ הגשות" 
             value={totalSubmissions}
-            iconColor="text-primary"
-            bgColor="bg-primary/10"
+            iconColor="text-blue-600"
+            bgColor="bg-blue-500/10"
           />
           <StatCard 
             icon={Clock} 
             label="ממתינות לבדיקה" 
             value={pendingSubmissions}
-            iconColor="text-yellow-600"
-            bgColor="bg-yellow-500/10"
+            iconColor="text-blue-600"
+            bgColor="bg-blue-500/10"
           />
           <StatCard 
             icon={CheckCircle} 
             label="הגשות שאושרו" 
             value={approvedSubmissions}
-            iconColor="text-green-600"
-            bgColor="bg-green-500/10"
+            iconColor="text-blue-600"
+            bgColor="bg-blue-500/10"
           />
           <StatCard 
             icon={TrendingUp} 
