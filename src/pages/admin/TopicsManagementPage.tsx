@@ -20,12 +20,28 @@ import {
   Trash2,
   BookOpen,
   ChevronLeft,
-  ChevronUp,
-  ChevronDown,
   Atom,
   Video,
   HelpCircle,
 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { SortableQuestionItem } from '@/components/admin/SortableQuestionItem';
 import { useNavigate } from 'react-router-dom';
 import { 
   useTopics, 
@@ -105,6 +121,17 @@ export default function TopicsManagementPage() {
   const [editQuestionOpen, setEditQuestionOpen] = useState(false);
   const [deleteQuestionOpen, setDeleteQuestionOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+
+  // Drag state
+  const [activeId, setActiveId] = useState<string | null>(null);
+  
+  // DnD sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Form states
   const [formName, setFormName] = useState('');
@@ -231,23 +258,33 @@ export default function TopicsManagementPage() {
     setEditingQuestion(null);
   };
 
-  const handleMoveQuestion = async (question: Question, direction: 'up' | 'down') => {
-    if (!questions) return;
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveId(null);
     
-    const currentIndex = questions.findIndex(q => q.id === question.id);
-    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (!over || active.id === over.id || !questions) return;
     
-    if (targetIndex < 0 || targetIndex >= questions.length) return;
+    const oldIndex = questions.findIndex(q => q.id === active.id);
+    const newIndex = questions.findIndex(q => q.id === over.id);
     
-    const targetQuestion = questions[targetIndex];
+    if (oldIndex === -1 || newIndex === -1) return;
+    
+    const movedQuestion = questions[oldIndex];
+    const targetQuestion = questions[newIndex];
     
     await reorderQuestion.mutateAsync({
-      id: question.id,
+      id: movedQuestion.id,
       newOrder: targetQuestion.order,
       swapWithId: targetQuestion.id,
-      swapWithOrder: question.order,
+      swapWithOrder: movedQuestion.order,
     });
   };
+
+  const activeQuestion = activeId ? questions?.find(q => q.id === activeId) : null;
 
   const resetForm = () => {
     setFormName('');
@@ -514,79 +551,60 @@ export default function TopicsManagementPage() {
 
         {/* Questions/Content List */}
         {viewMode === 'questions' && (
-          <div className="space-y-3">
-            {questions?.map((question, index) => (
-              <div
-                key={question.id}
-                className={`flex items-center gap-4 rounded-xl border bg-card p-4 transition-all duration-200 ${!question.is_active ? 'opacity-50' : ''}`}
-              >
-                <span className="text-lg font-bold text-muted-foreground w-8">{index + 1}.</span>
-                <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
-                  {question.type === 'video' ? (
-                    <Video className="h-6 w-6 text-primary" />
-                  ) : (
-                    <HelpCircle className="h-6 w-6 text-primary" />
-                  )}
-                </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={questions?.map(q => q.id) || []}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-3">
+                {questions?.map((question, index) => (
+                  <SortableQuestionItem
+                    key={question.id}
+                    question={question}
+                    index={index}
+                    onEdit={openEditQuestionDialog}
+                    onDelete={(q) => { setEditingQuestion(q); setDeleteQuestionOpen(true); }}
+                  />
+                ))}
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
-                      {question.type === 'video' ? 'סרטון' : 'משימה'}
-                    </Badge>
-                    {!question.is_active && (
-                      <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
+                {(!questions || questions.length === 0) && (
+                  <div className="text-center py-12">
+                    <HelpCircle className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">אין תכנים</h3>
+                    <p className="text-muted-foreground mb-4">הוסף משימות או סרטונים לנושא זה</p>
+                    <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }}>
+                      <Plus className="h-4 w-4 ml-2" />
+                      הוסף משימה ראשונה
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </SortableContext>
+            
+            <DragOverlay>
+              {activeQuestion ? (
+                <div className="flex items-center gap-4 rounded-xl border bg-card p-4 shadow-xl ring-2 ring-primary opacity-95">
+                  <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
+                    {activeQuestion.type === 'video' ? (
+                      <Video className="h-6 w-6 text-primary" />
+                    ) : (
+                      <HelpCircle className="h-6 w-6 text-primary" />
                     )}
                   </div>
-                  <h3 className="text-base font-medium truncate mt-1">
-                    {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
-                  </h3>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-medium truncate">
+                      {activeQuestion.title || (activeQuestion.type === 'video' ? 'סרטון YouTube' : activeQuestion.text?.substring(0, 50))}
+                    </h3>
+                  </div>
                 </div>
-
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleMoveQuestion(question, 'up')}
-                    disabled={index === 0 || reorderQuestion.isPending}
-                  >
-                    <ChevronUp className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleMoveQuestion(question, 'down')}
-                    disabled={index === (questions?.length ?? 0) - 1 || reorderQuestion.isPending}
-                  >
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEditQuestionDialog(question)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => { setEditingQuestion(question); setDeleteQuestionOpen(true); }}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            {(!questions || questions.length === 0) && (
-              <div className="text-center py-12">
-                <HelpCircle className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold">אין תכנים</h3>
-                <p className="text-muted-foreground mb-4">הוסף משימות או סרטונים לנושא זה</p>
-                <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }}>
-                  <Plus className="h-4 w-4 ml-2" />
-                  הוסף משימה ראשונה
-                </Button>
-              </div>
-            )}
-          </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
         )}
 
         {/* Create Topic Dialog */}
