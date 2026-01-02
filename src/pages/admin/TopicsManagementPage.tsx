@@ -423,7 +423,9 @@ export default function TopicsManagementPage() {
 
                 <div className="flex items-center justify-between pt-4 border-t" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 flex-row-reverse">
-                  <span className="text-sm text-muted-foreground">פעיל</span>
+                  <span className="text-sm text-muted-foreground">
+                    {topic.is_enabled ? 'פעיל' : 'לא פעיל'}
+                  </span>
                   <Switch
                     checked={topic.is_enabled}
                     onCheckedChange={() => handleToggleTopic(topic)}
