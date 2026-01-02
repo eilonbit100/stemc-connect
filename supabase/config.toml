@@ -4,28 +4,28 @@ project_id = "dnbfhcpuhnphjvjhvwkl"
 verify_jwt = false
 
 [functions.create-user]
-verify_jwt = false
+verify_jwt = true
 
 [functions.create-demo-data]
 verify_jwt = false
 
 [functions.get-users]
-verify_jwt = false
+verify_jwt = true
 
 [functions.sync-demo-users]
 verify_jwt = false
 
 [functions.ensure-profile]
-verify_jwt = false
+verify_jwt = true
 
 [functions.bootstrap-admin]
 verify_jwt = false
 
 [functions.get-student-emails]
-verify_jwt = false
+verify_jwt = true
 
 [functions.delete-user]
-verify_jwt = false
+verify_jwt = true
 
 [functions.moderate-chat]
 verify_jwt = true
