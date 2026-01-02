@@ -1,11 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, X, Loader2 } from 'lucide-react';
+import { Send, MessageCircle, X, Loader2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useGroupChat, ChatMessage } from '@/hooks/useGroupChat';
+import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface GroupChatProps {
   isOpen: boolean;
@@ -42,8 +49,9 @@ function ChatMessageItem({ message, isOwn }: { message: ChatMessage; isOwn: bool
 }
 
 export function GroupChat({ isOpen, onClose }: GroupChatProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { messages, isLoading, isSending, sendMessage, isEnabled } = useGroupChat();
+  const { data: groupMembers = [] } = useGroupMembers();
   const [inputValue, setInputValue] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -90,11 +98,66 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       <div className="flex items-center justify-between p-4 border-b bg-primary/5">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">צ'אט קבוצתי</h3>
+          <div>
+            <h3 className="font-semibold">צ'אט קבוצתי</h3>
+            {profile?.group_number && (
+              <span className="text-xs text-muted-foreground">קבוצה {profile.group_number}</span>
+            )}
+          </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Group Members */}
+          <div className="flex items-center -space-x-2 rtl:space-x-reverse">
+            {groupMembers.slice(0, 3).map((member) => (
+              <Tooltip key={member.user_id}>
+                <TooltipTrigger asChild>
+                  <Avatar className="h-7 w-7 border-2 border-background cursor-pointer">
+                    <AvatarFallback className="text-xs bg-secondary text-secondary-foreground">
+                      {member.full_name?.charAt(0) || '?'}
+                    </AvatarFallback>
+                  </Avatar>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{member.full_name}</p>
+                </TooltipContent>
+              </Tooltip>
+            ))}
+            {groupMembers.length > 3 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Avatar className="h-7 w-7 border-2 border-background cursor-pointer">
+                    <AvatarFallback className="text-xs bg-muted text-muted-foreground">
+                      +{groupMembers.length - 3}
+                    </AvatarFallback>
+                  </Avatar>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <div className="space-y-1">
+                    {groupMembers.slice(3).map((member) => (
+                      <p key={member.user_id}>{member.full_name}</p>
+                    ))}
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {/* Current user */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Avatar className="h-7 w-7 border-2 border-primary cursor-pointer">
+                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+                    {profile?.full_name?.charAt(0) || 'א'}
+                  </AvatarFallback>
+                </Avatar>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{profile?.full_name} (את/ה)</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Messages */}
