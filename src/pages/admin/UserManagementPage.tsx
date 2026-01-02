@@ -396,7 +396,7 @@ export default function UserManagementPage() {
           {/* Teachers Tab */}
           <TabsContent value="teachers" className="space-y-6">
             <div className="border rounded-lg bg-card overflow-hidden">
-              <Table>
+              <Table dir="rtl">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-right">שם</TableHead>
@@ -440,7 +440,7 @@ export default function UserManagementPage() {
                 </Button>
               </div>
               <div className="border rounded-lg bg-card overflow-hidden">
-              <Table>
+              <Table dir="rtl">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-right">שם</TableHead>
