@@ -7,6 +7,7 @@ import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
 import { usePendingSubmissionsCount } from '@/hooks/useTeacherStats';
 import { useTeacherClasses } from '@/hooks/useAdminData';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
@@ -88,7 +89,8 @@ export default function TeacherDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative">
+      <FloatingIconsBackground />
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">

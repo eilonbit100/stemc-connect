@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LogOut, Users, FileText, BarChart3, BookOpen } from 'lucide-react';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
+import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 
 export default function AdminDashboard() {
   const { profile, signOut } = useAuth();
@@ -49,7 +50,8 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative">
+      <FloatingIconsBackground />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border">
         <div className="container mx-auto px-4 py-4">
