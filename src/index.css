@@ -154,6 +154,10 @@
     background: var(--gradient-card);
   }
 
+  .bg-student-dark {
+    background-color: hsl(220 14% 82%);
+  }
+
   .shadow-elegant {
     box-shadow: var(--shadow-md);
   }
