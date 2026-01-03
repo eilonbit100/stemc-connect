@@ -61,7 +61,7 @@ export default function AdminDashboard() {
                 <span className="text-white font-bold text-lg">S</span>
               </div>
               <div>
-                <h1 className="text-xl font-bold text-foreground">StemC</h1>
+                <h1 className="text-xl font-rubik font-bold text-foreground">StemC</h1>
                 <p className="text-sm text-muted-foreground">פאנל ניהול</p>
               </div>
             </div>
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-foreground mb-2">שלום, {profile?.full_name || 'מנהל'}</h2>
+          <h2 className="text-2xl font-rubik font-bold text-foreground mb-2">שלום, {profile?.full_name || 'מנהל'}</h2>
           <p className="text-muted-foreground">בחר באחת האפשרויות להמשך</p>
         </div>
 

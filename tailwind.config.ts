@@ -13,12 +13,16 @@ export default {
   		}
   	},
   	extend: {
-  		fontFamily: {
-  			heebo: [
-  				'Heebo',
-  				'sans-serif'
-  			],
-  			sans: [
+		fontFamily: {
+			rubik: [
+				'Rubik',
+				'sans-serif'
+			],
+			heebo: [
+				'Heebo',
+				'sans-serif'
+			],
+			sans: [
   				'ui-sans-serif',
   				'system-ui',
   				'sans-serif',

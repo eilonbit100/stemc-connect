@@ -212,7 +212,7 @@ export default function Auth() {
           <GraduationCap className="w-8 h-8 text-primary-foreground" />
         </div>
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gradient">StemC</h1>
+          <h1 className="text-2xl font-rubik font-bold text-gradient">StemC</h1>
           <p className="text-muted-foreground text-sm">בית ספר קיסריה</p>
         </div>
       </div>
@@ -220,7 +220,7 @@ export default function Auth() {
       {/* Auth Card */}
       <Card className="w-full max-w-md shadow-elegant animate-slide-up relative z-10" style={{ animationDelay: '0.1s' }}>
         <CardHeader className="text-center pb-4">
-          <CardTitle className="text-xl font-bold">התחברות</CardTitle>
+          <CardTitle className="text-xl font-rubik font-bold">התחברות</CardTitle>
           <CardDescription>הכנס את שם המשתמש והסיסמה שלך</CardDescription>
         </CardHeader>
         <CardContent>

@@ -98,7 +98,7 @@ export default function TeacherDashboard() {
               <GraduationCap className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-gradient">StemC</h1>
+              <h1 className="text-lg font-rubik font-bold text-gradient">StemC</h1>
               <p className="text-xs text-muted-foreground">
                 {isAdmin ? 'פאנל ניהול' : 'בית ספר קיסריה'}
               </p>
@@ -127,7 +127,7 @@ export default function TeacherDashboard() {
       <main className="container px-4 py-8">
         <div className="space-y-8">
           <div className="animate-fade-in">
-            <h2 className="text-2xl font-bold">שלום, {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}</h2>
+            <h2 className="text-2xl font-rubik font-bold">שלום, {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}</h2>
             <p className="text-muted-foreground">בחר באחת האפשרויות להמשך</p>
           </div>
 
