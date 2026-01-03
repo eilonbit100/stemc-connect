@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Lock, User, GraduationCap, Users, Shield } from 'lucide-react';
+import { Loader2, Lock, User, GraduationCap, Users, Shield, Atom, FlaskConical, Dna, Microscope, Lightbulb, Binary, Cpu, Puzzle } from 'lucide-react';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,6 +36,19 @@ const userTypeConfig: Record<UserType, { label: string; icon: typeof GraduationC
     color: 'bg-blue-500/10 text-blue-600 border-blue-200',
   },
 };
+
+const floatingIcons = [
+  { Icon: Atom, size: 32, x: '8%', y: '15%', delay: 0 },
+  { Icon: FlaskConical, size: 40, x: '85%', y: '12%', delay: 1.2 },
+  { Icon: Dna, size: 36, x: '12%', y: '65%', delay: 2.4 },
+  { Icon: Microscope, size: 34, x: '88%', y: '55%', delay: 0.6 },
+  { Icon: Lightbulb, size: 38, x: '45%', y: '8%', delay: 1.8 },
+  { Icon: Binary, size: 28, x: '78%', y: '78%', delay: 3 },
+  { Icon: Cpu, size: 36, x: '18%', y: '82%', delay: 3.6 },
+  { Icon: Puzzle, size: 30, x: '92%', y: '35%', delay: 0.9 },
+  { Icon: Atom, size: 24, x: '5%', y: '40%', delay: 2.1 },
+  { Icon: FlaskConical, size: 26, x: '70%', y: '88%', delay: 4.2 },
+];
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -202,9 +215,26 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen gradient-hero flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen gradient-hero flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      {/* Floating Science Icons Background */}
+      <div className="absolute inset-0 pointer-events-none">
+        {floatingIcons.map((item, index) => (
+          <item.Icon
+            key={index}
+            className="absolute text-primary/20 animate-float"
+            style={{
+              left: item.x,
+              top: item.y,
+              width: item.size,
+              height: item.size,
+              animationDelay: `${item.delay}s`,
+            }}
+          />
+        ))}
+      </div>
+
       {/* Logo and Title */}
-      <div className="flex flex-col items-center gap-4 mb-6 animate-fade-in">
+      <div className="flex flex-col items-center gap-4 mb-6 animate-fade-in relative z-10">
         <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center shadow-elegant">
           <GraduationCap className="w-8 h-8 text-primary-foreground" />
         </div>
@@ -215,7 +245,7 @@ export default function Auth() {
       </div>
 
       {/* Auth Card */}
-      <Card className="w-full max-w-md shadow-elegant animate-slide-up" style={{ animationDelay: '0.1s' }}>
+      <Card className="w-full max-w-md shadow-elegant animate-slide-up relative z-10" style={{ animationDelay: '0.1s' }}>
         <CardHeader className="text-center pb-4">
           <CardTitle className="text-xl font-bold">התחברות</CardTitle>
           <CardDescription>הכנס את שם המשתמש והסיסמה שלך</CardDescription>
@@ -324,7 +354,7 @@ export default function Auth() {
       </Card>
 
       {/* Footer */}
-      <p className="text-sm text-muted-foreground mt-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+      <p className="text-sm text-muted-foreground mt-6 animate-fade-in relative z-10" style={{ animationDelay: '0.2s' }}>
         © 2024 StemC - בית ספר קיסריה
       </p>
     </div>
