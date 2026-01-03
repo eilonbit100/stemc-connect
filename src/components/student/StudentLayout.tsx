@@ -43,7 +43,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
               <GraduationCap className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-gradient">StemC</h1>
+              <h1 className="text-lg font-rubik font-bold text-gradient">StemC</h1>
               <p className="text-xs text-muted-foreground">בית ספר קיסריה</p>
             </div>
           </div>
@@ -101,7 +101,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
               </Button>
             )}
             {title && (
-              <h2 className="text-xl font-bold text-foreground">{title}</h2>
+              <h2 className="text-xl font-rubik font-bold text-foreground">{title}</h2>
             )}
           </div>
         </div>
