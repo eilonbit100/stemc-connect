@@ -270,13 +270,84 @@
   background-color: hsl(var(--muted) / 0.3);
 }
 
-/* UserWay Widget positioning - left side above chat button */
-#userwayAccessibilityIcon,
-div.userway,
-.userway_p5,
-.userway_p6,
-.userway_buttons_wrapper {
-  right: auto !important;
-  left: 20px !important;
-  bottom: 100px !important;
+/* ============================================
+   Accessibility Styles
+   ============================================ */
+
+/* Font Size - Large */
+html.a11y-font-large {
+  font-size: 112.5%; /* 18px base */
+}
+
+html.a11y-font-large body {
+  line-height: 1.7;
+}
+
+/* Font Size - Extra Large */
+html.a11y-font-xlarge {
+  font-size: 125%; /* 20px base */
+}
+
+html.a11y-font-xlarge body {
+  line-height: 1.8;
+}
+
+/* High Contrast Mode */
+html.a11y-high-contrast {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 5%;
+  --card-foreground: 0 0% 100%;
+  --popover: 0 0% 5%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 60 100% 50%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 80%;
+  --accent: 0 0% 20%;
+  --accent-foreground: 0 0% 100%;
+  --border: 0 0% 40%;
+  --input: 0 0% 40%;
+}
+
+html.a11y-high-contrast img {
+  filter: contrast(1.2);
+}
+
+/* Highlight Links */
+html.a11y-highlight-links a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px !important;
+}
+
+html.a11y-highlight-links a:focus {
+  outline: 3px solid hsl(var(--primary)) !important;
+  outline-offset: 2px !important;
+}
+
+/* Dyslexia Mode - Uses more readable font */
+html.a11y-dyslexia {
+  font-family: "Heebo", "Arial", sans-serif !important;
+  letter-spacing: 0.05em;
+  word-spacing: 0.1em;
+}
+
+html.a11y-dyslexia * {
+  font-family: inherit !important;
+}
+
+html.a11y-dyslexia body {
+  line-height: 1.8;
+}
+
+/* Pause Animations */
+html.a11y-pause-animations *,
+html.a11y-pause-animations *::before,
+html.a11y-pause-animations *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
 }
