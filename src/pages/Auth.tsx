@@ -6,39 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Lock, User, GraduationCap, Users, Shield } from 'lucide-react';
+import { Loader2, Lock, User, GraduationCap } from 'lucide-react';
 import { z } from 'zod';
-import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
+
 const usernameSchema = z.string().min(1, 'שם משתמש הוא שדה חובה');
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
-type UserType = 'student' | 'teacher' | 'admin';
-const userTypeConfig: Record<UserType, {
-  label: string;
-  icon: typeof GraduationCap;
-  description: string;
-  color: string;
-}> = {
-  student: {
-    label: 'תלמיד',
-    icon: GraduationCap,
-    description: 'כניסה לפעילויות ומשימות',
-    color: 'bg-blue-500/10 text-blue-600 border-blue-200'
-  },
-  teacher: {
-    label: 'מורה',
-    icon: Users,
-    description: 'ניהול כיתות והגשות',
-    color: 'bg-blue-500/10 text-blue-600 border-blue-200'
-  },
-  admin: {
-    label: 'מנהל',
-    icon: Shield,
-    description: 'ניהול מלא של המערכת',
-    color: 'bg-blue-500/10 text-blue-600 border-blue-200'
-  }
-};
+
 export default function Auth() {
   const navigate = useNavigate();
   const {
@@ -47,7 +22,6 @@ export default function Auth() {
     signIn,
     loading: authLoading
   } = useAuth();
-  const [selectedUserType, setSelectedUserType] = useState<UserType>('student');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -118,7 +92,7 @@ export default function Auth() {
       const internalEmail = `${username.toLowerCase()}@school.local`;
       const {
         error
-      } = await signIn(internalEmail, password, selectedUserType);
+      } = await signIn(internalEmail, password);
       if (error) {
         if (error.message.includes('Invalid login credentials')) {
           toast.error('שם משתמש או סיסמה שגויים');
@@ -212,24 +186,6 @@ export default function Auth() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Role selector */}
-            <div className="space-y-2">
-              <Label>סוג משתמש</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {(Object.keys(userTypeConfig) as UserType[]).map(type => {
-                const config = userTypeConfig[type];
-                const Icon = config.icon;
-                const isSelected = selectedUserType === type;
-                return <button key={type} type="button" onClick={() => setSelectedUserType(type)} className={cn('flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border transition-all text-xs', isSelected ? `${config.color} border-current` : 'bg-muted/50 border-transparent hover:bg-muted')}>
-                      <Icon className={cn('h-3.5 w-3.5', isSelected ? '' : 'text-muted-foreground')} />
-                      <span className={cn('font-medium', isSelected ? '' : 'text-muted-foreground')}>
-                        {config.label}
-                      </span>
-                    </button>;
-              })}
-              </div>
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="username">שם משתמש</Label>
               <div className="relative">
