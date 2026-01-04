@@ -48,6 +48,25 @@ export function getFileExtension(fileName: string): string {
   return fileName.slice(idx).toLowerCase();
 }
 
+/**
+ * Supabase Storage object keys can fail with non-URL-safe characters (e.g. spaces, Hebrew, etc.).
+ * We keep the original file name for display, but store a safe key for the storage path.
+ */
+export function toSafeStorageFileName(fileName: string): string {
+  const ext = getFileExtension(fileName);
+  const base = ext ? fileName.slice(0, -ext.length) : fileName;
+
+  const normalized = base.normalize('NFKD');
+  const safeBase = normalized
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+
+  const finalBase = safeBase.length > 0 ? safeBase : 'file';
+  return `${finalBase}${ext}`;
+}
+
 export function isSubmissionFileAllowed(file: File): boolean {
   const ext = getFileExtension(file.name);
   const hasAllowedMime = !!file.type && SUBMISSION_ALLOWED_MIME_TYPES.includes(file.type as any);

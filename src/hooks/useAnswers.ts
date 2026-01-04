@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { inferSubmissionContentType } from '@/lib/submissionFiles';
+import { inferSubmissionContentType, toSafeStorageFileName } from '@/lib/submissionFiles';
 import { useAuth } from './useAuth';
 
 export type AnswerStatus = 'draft' | 'submitted' | 'waiting_review' | 'returned' | 'approved';
@@ -279,7 +279,8 @@ export function useUploadFile() {
 
       const folder = taskId || taskGroupId || 'general';
       const timestamp = Date.now();
-      const filePath = `${user.id}/${folder}/${timestamp}_${file.name}`;
+      const safeName = toSafeStorageFileName(file.name);
+      const filePath = `${user.id}/${folder}/${timestamp}_${safeName}`;
 
       const contentType = inferSubmissionContentType(file);
 
