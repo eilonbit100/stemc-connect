@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
+import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
@@ -427,10 +428,11 @@ export default function UserManagementPage() {
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10" />
           </div>
-          <div className="flex flex-row-reverse gap-2">
+          <div className="flex flex-row-reverse gap-2 flex-wrap">
             <ImportStudentsDialog existingClasses={classes || []} />
             <ExportStudentsDialog classes={classes || []} />
             <CreateUserDialog classes={classes || []} />
+            <CreateClassDialog />
           </div>
         </div>
 
