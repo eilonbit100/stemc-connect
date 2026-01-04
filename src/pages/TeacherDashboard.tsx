@@ -1,6 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
+import { LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
@@ -128,9 +128,7 @@ export default function TeacherDashboard() {
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5 text-primary-foreground" />
-            </div>
+            <span className="text-3xl">🎓</span>
             <div>
               <h1 className="text-lg font-rubik font-bold text-gradient">StemC</h1>
               <p className="text-xs text-muted-foreground">
