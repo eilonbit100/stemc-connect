@@ -6,7 +6,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
-import UserWayWidget from "./components/UserWayWidget";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import TeacherDashboard from "./pages/TeacherDashboard";
@@ -32,7 +31,6 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner position="top-center" dir="rtl" />
-      <UserWayWidget />
       <BrowserRouter>
         <AuthProvider>
           <Routes>
