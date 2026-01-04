@@ -37,7 +37,7 @@ export interface SubmissionView {
 export interface SubmissionFilters {
   classId?: string;
   studentId?: string;
-  status?: AnswerStatus | 'all';
+  status?: AnswerStatus | 'all' | 'pending';
   topicId?: string;
   taskId?: string;
 }
@@ -55,7 +55,9 @@ export function useTeacherSubmissions(filters: SubmissionFilters = {}) {
         .neq('status', 'draft')
         .order('submitted_at', { ascending: false, nullsFirst: false });
 
-      if (filters.status && filters.status !== 'all') {
+      if (filters.status === 'pending') {
+        query = query.in('status', ['submitted', 'waiting_review']);
+      } else if (filters.status && filters.status !== 'all') {
         query = query.eq('status', filters.status);
       }
 
