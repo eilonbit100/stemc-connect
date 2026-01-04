@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { SUBMISSION_ACCEPT, isSubmissionFileAllowed } from '@/lib/submissionFiles';
 import type { Question } from '@/hooks/useQuestions';
 import { 
   useSaveAnswer, 
@@ -190,22 +191,20 @@ export function SubmissionForm({
     }
   };
 
-  const ALLOWED_TYPES = [
-    'image/jpeg', 'image/png', 'image/heic', 'image/webp',
-    'video/mp4', 'video/quicktime',
-    'application/pdf', 
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  ];
-
-  const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.heic', '.webp', '.mp4', '.mov', '.pdf', '.docx'];
+  const getUploadErrorMessage = (error: unknown) => {
+    if (error instanceof Error) return error.message;
+    if (typeof error === 'object' && error && 'message' in error && typeof (error as any).message === 'string') {
+      return (error as any).message;
+    }
+    return 'שגיאה בהעלאת קובץ';
+  };
 
   const handleFileUpload = async (questionId: string, files: FileList | null) => {
     if (!files || files.length === 0) return;
 
     // Validate file types
     for (const file of Array.from(files)) {
-      const extension = '.' + file.name.split('.').pop()?.toLowerCase();
-      if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTENSIONS.includes(extension)) {
+      if (!isSubmissionFileAllowed(file)) {
         toast.error(`סוג הקובץ ${file.name} אינו נתמך. ניתן להעלות: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)`);
         return;
       }
@@ -231,9 +230,10 @@ export function SubmissionForm({
         }
         toast.success('הקבצים הועלו בהצלחה');
       } catch (error) {
-        toast.error('שגיאה בהעלאת הקבצים');
+        toast.error(getUploadErrorMessage(error));
       }
     } else {
+      let failed = 0;
       for (const file of Array.from(files)) {
         try {
           await uploadFile.mutateAsync({
@@ -242,10 +242,11 @@ export function SubmissionForm({
             file,
           });
         } catch (error) {
-          toast.error(`שגיאה בהעלאת ${file.name}`);
+          failed += 1;
+          toast.error(`${file.name}: ${getUploadErrorMessage(error)}`);
         }
       }
-      toast.success('הקבצים הועלו בהצלחה');
+      if (failed === 0) toast.success('הקבצים הועלו בהצלחה');
     }
   };
 
@@ -411,7 +412,7 @@ export function SubmissionForm({
                     <input
                       type="file"
                       multiple
-                      accept=".jpg,.jpeg,.png,.heic,.webp,.mp4,.mov,.pdf,.docx,image/jpeg,image/png,image/heic,image/webp,video/mp4,video/quicktime,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      accept={SUBMISSION_ACCEPT}
                       className="hidden"
                       ref={(el) => { fileInputRefs.current[question.id] = el; }}
                       onChange={(e) => handleFileUpload(question.id, e.target.files)}

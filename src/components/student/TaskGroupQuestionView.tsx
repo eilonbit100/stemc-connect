@@ -21,6 +21,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { SUBMISSION_ACCEPT, isSubmissionFileAllowed } from '@/lib/submissionFiles';
 import { 
   useSaveAnswer, 
   useUploadFile, 
@@ -176,9 +177,16 @@ export function TaskGroupQuestionView({
     const file = event.target.files?.[0];
     if (!file) return;
 
+    if (!isSubmissionFileAllowed(file)) {
+      toast.error('סוג הקובץ אינו נתמך. ניתן להעלות: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)');
+      event.target.value = '';
+      return;
+    }
+
     // Check file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
       toast.error('גודל הקובץ המקסימלי הוא 10MB');
+      event.target.value = '';
       return;
     }
 
@@ -200,6 +208,7 @@ export function TaskGroupQuestionView({
         };
       } catch (error) {
         toast.error('שגיאה ביצירת התשובה');
+        event.target.value = '';
         return;
       }
     }
@@ -212,7 +221,8 @@ export function TaskGroupQuestionView({
       });
       toast.success('הקובץ הועלה בהצלחה');
     } catch (error) {
-      toast.error('שגיאה בהעלאת הקובץ');
+      const message = error instanceof Error ? error.message : 'שגיאה בהעלאת הקובץ';
+      toast.error(message);
     }
 
     // Reset input
@@ -417,6 +427,7 @@ export function TaskGroupQuestionView({
                       <label className="cursor-pointer">
                         <input
                           type="file"
+                          accept={SUBMISSION_ACCEPT}
                           className="hidden"
                           onChange={(e) => handleFileUpload(question.id, e)}
                           disabled={uploadFile.isPending}

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { inferSubmissionContentType } from '@/lib/submissionFiles';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export type AnswerStatus = 'draft' | 'submitted' | 'waiting_review' | 'returned' | 'approved';
 
@@ -262,17 +262,14 @@ export function useUploadFile() {
       const timestamp = Date.now();
       const filePath = `${user.id}/${folder}/${timestamp}_${file.name}`;
 
+      const contentType = inferSubmissionContentType(file);
+
       // Upload to storage
       const { error: uploadError } = await supabase.storage
         .from('submissions')
-        .upload(filePath, file);
+        .upload(filePath, file, contentType ? { contentType } : undefined);
 
-      if (uploadError) throw uploadError;
-
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('submissions')
-        .getPublicUrl(filePath);
+      if (uploadError) throw new Error(uploadError.message);
 
       // Save file record
       const { data, error } = await supabase
@@ -281,13 +278,13 @@ export function useUploadFile() {
           answer_id: answerId,
           file_url: filePath,
           file_name: file.name,
-          file_type: file.type,
+          file_type: contentType || file.type || null,
           file_size: file.size,
         })
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) throw new Error(error.message);
       return data;
     },
     onSuccess: () => {
@@ -296,7 +293,6 @@ export function useUploadFile() {
       queryClient.invalidateQueries({ queryKey: ['answers-by-task-group'] });
     },
     onError: (error) => {
-      toast.error('שגיאה בהעלאת הקובץ');
       console.error('Upload error:', error);
     },
   });
