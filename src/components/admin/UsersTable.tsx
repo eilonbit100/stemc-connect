@@ -8,6 +8,7 @@ import { Edit, Trash2, Eye, EyeOff } from 'lucide-react';
 interface User {
   user_id: string;
   full_name: string | null;
+  username?: string | null;
   email?: string;
   is_active: boolean;
   group_number?: number | null;
@@ -69,7 +70,7 @@ export function UsersTable({
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="text-right font-semibold">שם מלא</TableHead>
-            <TableHead className="text-right font-semibold">אימייל</TableHead>
+            <TableHead className="text-right font-semibold">שם משתמש</TableHead>
             {showGroupNumber && (
               <TableHead className="text-right font-semibold">קבוצה</TableHead>
             )}
@@ -87,7 +88,9 @@ export function UsersTable({
                 {user.full_name || 'ללא שם'}
               </TableCell>
               <TableCell className="text-muted-foreground">
-                {user.email || '-'}
+                <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
+                  {user.username || '-'}
+                </code>
               </TableCell>
               {showGroupNumber && (
                 <TableCell>
