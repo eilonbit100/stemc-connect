@@ -21,9 +21,11 @@ import TaskSubmissionPage from "./pages/student/TaskSubmissionPage";
 // Admin pages
 import UserManagementPage from "./pages/admin/UserManagementPage";
 import TopicsManagementPage from "./pages/admin/TopicsManagementPage";
+import DangerousMessagesPage from "./pages/admin/DangerousMessagesPage";
 import TeacherStudentsPage from "./pages/teacher/TeacherStudentsPage";
 import TeacherSubmissionsPage from "./pages/teacher/TeacherSubmissionsPage";
 import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
+import TeacherDangerousMessagesPage from "./pages/teacher/TeacherDangerousMessagesPage";
 
 const queryClient = new QueryClient();
 
@@ -127,7 +129,22 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            
+            <Route
+              path="/teacher/dangerous-messages"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherDangerousMessagesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/dangerous-messages"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <DangerousMessagesPage />
+                </ProtectedRoute>
+              }
+            />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

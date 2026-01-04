@@ -43,6 +43,33 @@ serve(async (req) => {
       });
     }
 
+    // Service client for database operations
+    const serviceClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    // Check if user is banned
+    const { data: banData } = await serviceClient
+      .from('chat_bans')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('class_id', class_id)
+      .eq('group_number', group_number)
+      .is('unbanned_at', null)
+      .limit(1);
+
+    if (banData && banData.length > 0) {
+      return new Response(JSON.stringify({
+        success: false,
+        approved: false,
+        banned: true,
+        reason: 'הגישה שלך לצ׳אט הוגבלה. פנה למחנך הכיתה.',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Call AI to check if message is appropriate
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -80,7 +107,6 @@ serve(async (req) => {
 
     if (!aiResponse.ok) {
       console.error('AI moderation failed:', await aiResponse.text());
-      // If AI fails, allow message but log warning
       console.warn('AI moderation unavailable, allowing message');
     }
 
@@ -93,7 +119,6 @@ serve(async (req) => {
       console.log('AI moderation response:', content);
 
       try {
-        // Extract JSON from response
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           const result = JSON.parse(jsonMatch[0]);
@@ -102,17 +127,11 @@ serve(async (req) => {
         }
       } catch (parseError) {
         console.error('Failed to parse AI response:', parseError);
-        // If parsing fails, allow message
         isApproved = true;
       }
     }
 
     // Insert message to database with blocked status
-    const serviceClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
     const { data: insertedMessage, error: insertError } = await serviceClient
       .from('group_chat_messages')
       .insert({
@@ -134,9 +153,53 @@ serve(async (req) => {
       });
     }
 
-    // If message was blocked, send notifications to teachers and admins
+    // If message was blocked, check for auto-ban and send notifications
     if (!isApproved) {
-      console.log('Message blocked, sending notifications...');
+      console.log('Message blocked, checking for auto-ban...');
+      
+      // Count blocked messages from this user in the last 24 hours
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: blockedMessages } = await serviceClient
+        .from('group_chat_messages')
+        .select('id')
+        .eq('sender_id', user.id)
+        .eq('class_id', class_id)
+        .eq('group_number', group_number)
+        .eq('is_blocked', true)
+        .gte('created_at', oneDayAgo);
+
+      const blockedCount = blockedMessages?.length || 0;
+      console.log(`User has ${blockedCount} blocked messages in last 24h`);
+
+      // Auto-ban after 3 blocked messages
+      let wasAutoBanned = false;
+      if (blockedCount >= 3) {
+        // Check if already banned
+        const { data: existingBan } = await serviceClient
+          .from('chat_bans')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('class_id', class_id)
+          .eq('group_number', group_number)
+          .is('unbanned_at', null)
+          .limit(1);
+
+        if (!existingBan || existingBan.length === 0) {
+          // Create auto-ban
+          await serviceClient
+            .from('chat_bans')
+            .insert({
+              user_id: user.id,
+              class_id,
+              group_number,
+              ban_reason: `חסימה אוטומטית לאחר ${blockedCount} הודעות לא הולמות`,
+              is_auto_ban: true,
+            });
+
+          console.log(`Auto-banned user ${user.id} after ${blockedCount} blocked messages`);
+          wasAutoBanned = true;
+        }
+      }
       
       // Get sender's name and profile info
       const { data: senderProfile } = await serviceClient
@@ -169,11 +232,19 @@ serve(async (req) => {
       const allRecipients = [...new Set([...teacherIds, ...adminIds])];
       
       if (allRecipients.length > 0) {
+        const notificationTitle = wasAutoBanned 
+          ? '⚠️ תלמיד נחסם אוטומטית בצ\'אט'
+          : '⚠️ הודעה לא הולמת בצ\'אט קבוצתי';
+        
+        const notificationMessage = wasAutoBanned
+          ? `${senderName} נחסם אוטומטית לאחר ${blockedCount} הודעות לא הולמות בקבוצה ${groupNum}`
+          : `${senderName} (קבוצה ${groupNum}) ניסה לשלוח: "${message.substring(0, 100)}${message.length > 100 ? '...' : ''}" - סיבה: ${blockReason || 'תוכן לא הולם'}`;
+        
         const notifications = allRecipients.map(userId => ({
           user_id: userId,
           type: 'blocked_message',
-          title: '⚠️ הודעה לא הולמת בצ\'אט קבוצתי',
-          message: `${senderName} (קבוצה ${groupNum}) ניסה לשלוח: "${message.substring(0, 100)}${message.length > 100 ? '...' : ''}" - סיבה: ${blockReason || 'תוכן לא הולם'}`,
+          title: notificationTitle,
+          message: notificationMessage,
           related_id: insertedMessage.id,
         }));
         
@@ -187,15 +258,16 @@ serve(async (req) => {
           console.log(`Sent ${notifications.length} notifications to teachers/admins`);
         }
       }
-    }
 
-    // Return different response for blocked messages
-    if (!isApproved) {
+      // Return response for blocked message
       return new Response(JSON.stringify({
         success: false,
         approved: false,
         message: null,
-        reason: 'ההודעה שלך נחסמה ונשלחה לטיפול המחנך. אנא שמור על שפה הולמת.',
+        reason: wasAutoBanned 
+          ? 'הגישה שלך לצ׳אט הוגבלה לאחר שליחת הודעות לא הולמות. פנה למחנך הכיתה.'
+          : 'ההודעה שלך נחסמה ונשלחה לטיפול המחנך. אנא שמור על שפה הולמת.',
+        banned: wasAutoBanned,
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

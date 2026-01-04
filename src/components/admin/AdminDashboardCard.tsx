@@ -1,5 +1,6 @@
 import { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 
 interface AdminDashboardCardProps {
   title: string;
@@ -8,6 +9,7 @@ interface AdminDashboardCardProps {
   to: string;
   disabled?: boolean;
   comingSoonText?: string;
+  badge?: number;
 }
 
 export function AdminDashboardCard({
@@ -17,6 +19,7 @@ export function AdminDashboardCard({
   to,
   disabled = false,
   comingSoonText = 'בקרוב',
+  badge,
 }: AdminDashboardCardProps) {
   const content = (
     <div
@@ -38,6 +41,13 @@ export function AdminDashboardCard({
         <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-muted text-muted-foreground text-sm font-medium">
           {comingSoonText}
         </div>
+      )}
+
+      {/* Notification badge */}
+      {badge !== undefined && badge > 0 && (
+        <Badge variant="destructive" className="absolute top-4 left-4">
+          {badge}
+        </Badge>
       )}
 
       {/* Icon */}
