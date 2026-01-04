@@ -53,15 +53,17 @@ export function useSelectableTaskGroups(topicId: string | undefined) {
     queryFn: async () => {
       if (!topicId) return [];
 
-      const { data, error } = await supabase
-        .from('task_groups')
-        .select('id, name, icon, order')
-        .eq('topic_id', topicId)
-        .gte('order', 2) // order >= 2 means not mandatory (avoiding conflict with .order())
-        .order('order', { ascending: true });
+       const { data, error } = await supabase
+         .from('task_groups')
+         .select('id, name, icon, order')
+         .eq('topic_id', topicId)
+         .order('order', { ascending: true });
 
-      if (error) throw error;
-      return data as TaskGroupForSelection[];
+       if (error) throw error;
+
+       // Filter client-side because the column name "order" conflicts with PostgREST's `order` query param
+       const selectable = (data ?? []).filter((g) => g.order > 1);
+       return selectable as TaskGroupForSelection[];
     },
     enabled: !!topicId,
   });
