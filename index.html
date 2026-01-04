@@ -23,5 +23,24 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- UserWay Accessibility Widget -->
+    <script>
+      (function(d){
+        var s = d.createElement("script");
+        s.setAttribute("data-account", "cA0OesGTMI");
+        s.setAttribute("src", "https://cdn.userway.org/widget.js");
+        (d.body || d.head).appendChild(s);
+      })(document);
+    </script>
+    <style>
+      /* Position UserWay button on left side, above chat button */
+      .uwy.userway_p5,
+      .uwy.userway_p6,
+      .userway_buttons_wrapper {
+        right: auto !important;
+        left: 20px !important;
+        bottom: 100px !important;
+      }
+    </style>
   </body>
 </html>
