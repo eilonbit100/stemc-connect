@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { GroupChatButton } from './GroupChatButton';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
+import { ThemePicker } from './ThemePicker';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -51,6 +52,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
           </div>
           
           <div className="flex items-center gap-4">
+            <ThemePicker />
             <NotificationBell />
             <div className="flex flex-col items-end gap-0.5">
               <div className="flex items-center gap-2 text-sm">
