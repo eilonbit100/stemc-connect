@@ -6,6 +6,14 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Fallback blocked words list for when AI moderation is unavailable
+const BLOCKED_WORDS = [
+  'כוס', 'זין', 'זונה', 'שרמוטה', 'מזדיין', 'חרא', 'תחתך', 'בן זונה', 'בת זונה',
+  'אמאשך', 'מניאק', 'דפוק', 'מפגר', 'אידיוט', 'טמבל', 'חמור', 'מטומטם',
+  'fuck', 'shit', 'bitch', 'ass', 'dick', 'pussy', 'whore', 'slut', 'bastard',
+  'idiot', 'stupid', 'retard', 'moron', 'dumb'
+];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -119,15 +127,27 @@ serve(async (req) => {
       }),
     });
 
-    if (!aiResponse.ok) {
-      console.error('AI moderation failed:', await aiResponse.text());
-      console.warn('AI moderation unavailable, allowing message');
-    }
-
     let isApproved = true;
     let blockReason = null;
 
-    if (aiResponse.ok) {
+    if (!aiResponse.ok) {
+      console.error('AI moderation failed:', await aiResponse.text());
+      console.warn('AI moderation unavailable, using fallback word filter');
+      
+      // Fallback: basic word filter when AI is unavailable
+      const lowerMessage = message.toLowerCase();
+      const foundBlockedWord = BLOCKED_WORDS.find(word => 
+        lowerMessage.includes(word.toLowerCase())
+      );
+      
+      if (foundBlockedWord) {
+        isApproved = false;
+        blockReason = 'ההודעה נחסמה עקב שפה לא הולמת';
+        console.log(`Message blocked by fallback filter: found "${foundBlockedWord}"`);
+      } else {
+        console.log('Message passed fallback filter');
+      }
+    } else {
       const aiData = await aiResponse.json();
       const content = aiData.choices?.[0]?.message?.content || '';
       console.log('AI moderation response:', content);
@@ -141,7 +161,16 @@ serve(async (req) => {
         }
       } catch (parseError) {
         console.error('Failed to parse AI response:', parseError);
-        isApproved = true;
+        // On parse error, also use fallback filter
+        const lowerMessage = message.toLowerCase();
+        const foundBlockedWord = BLOCKED_WORDS.find(word => 
+          lowerMessage.includes(word.toLowerCase())
+        );
+        
+        if (foundBlockedWord) {
+          isApproved = false;
+          blockReason = 'ההודעה נחסמה עקב שפה לא הולמת';
+        }
       }
     }
 

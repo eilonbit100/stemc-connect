@@ -22,26 +22,29 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Create admin client for all operations
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+    // Create user client with auth header for proper JWT validation
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } }
+    });
 
-    // Extract JWT token and decode to get user ID
-    const token = authHeader.replace('Bearer ', '');
+    // Properly validate JWT using Supabase auth
+    const { data: { user }, error: userError } = await userClient.auth.getUser();
     
-    // Decode JWT payload (base64) to get user ID
-    const payloadBase64 = token.split('.')[1];
-    const payload = JSON.parse(atob(payloadBase64));
-    const requestingUserId = payload.sub;
-
-    if (!requestingUserId) {
-      console.error('Could not extract user ID from token');
+    if (userError || !user) {
+      console.error('Auth validation failed:', userError?.message);
       return new Response(
-        JSON.stringify({ error: 'Invalid token' }),
+        JSON.stringify({ error: 'Invalid or expired token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    const requestingUserId = user.id;
+
+    // Create admin client for database operations
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     console.log('Requesting user:', requestingUserId);
 
