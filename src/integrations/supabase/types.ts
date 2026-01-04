@@ -527,6 +527,35 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_topic_permissions: {
+        Row: {
+          created_at: string
+          id: string
+          teacher_id: string
+          topic_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          teacher_id: string
+          topic_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          teacher_id?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_topic_permissions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           coming_soon_text: string | null
