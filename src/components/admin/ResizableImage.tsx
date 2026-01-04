@@ -1,80 +1,101 @@
 import { NodeViewWrapper, NodeViewProps } from '@tiptap/react';
-import { useState, useRef, useCallback } from 'react';
-import { Trash2, GripVertical, Maximize2 } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { GripVertical, Maximize2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function ResizableImage({ node, updateAttributes, deleteNode, selected, editor }: NodeViewProps) {
+function toNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const n = Number.parseFloat(String(value));
+  return Number.isFinite(n) ? n : null;
+}
+
+export function ResizableImage({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
   const [isResizing, setIsResizing] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const startPos = useRef({ x: 0, y: 0, width: 0, height: 0 });
 
-  const { src, alt, width, height, alignment = 'center' } = node.attrs;
+  const src = node.attrs.src as string;
+  const alt = (node.attrs.alt as string | null) ?? '';
+  const widthAttr = toNumber(node.attrs.width);
+  const heightAttr = toNumber(node.attrs.height);
+  const alignment = (node.attrs.alignment as 'left' | 'center' | 'right' | undefined) ?? 'center';
 
-  const handleMouseDown = useCallback((e: React.MouseEvent, corner: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsResizing(true);
-    
-    const img = imageRef.current;
-    if (!img) return;
+  const dragHandleClassName = useMemo(() => {
+    const base = 'absolute -right-9 top-1/2 -translate-y-1/2 transition-opacity z-10';
+    if (selected) return `${base} opacity-100`;
+    return `${base} opacity-0 group-hover:opacity-100`;
+  }, [selected]);
 
-    // Use the current width/height from attributes, or measure from the image
-    const currentWidth = width || img.naturalWidth || img.offsetWidth;
-    const currentHeight = height || img.naturalHeight || img.offsetHeight;
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent, corner: string) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsResizing(true);
 
-    startPos.current = {
-      x: e.clientX,
-      y: e.clientY,
-      width: currentWidth,
-      height: currentHeight,
-    };
+      const img = imageRef.current;
+      if (!img) return;
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const deltaX = moveEvent.clientX - startPos.current.x;
-      const deltaY = moveEvent.clientY - startPos.current.y;
-      
-      let newWidth = startPos.current.width;
-      let newHeight = startPos.current.height;
-      
-      // Calculate new size based on corner
-      if (corner.includes('e')) {
-        newWidth = Math.max(50, startPos.current.width + deltaX);
-      } else if (corner.includes('w')) {
-        newWidth = Math.max(50, startPos.current.width - deltaX);
-      }
-      
-      if (corner.includes('s')) {
-        newHeight = Math.max(50, startPos.current.height + deltaY);
-      } else if (corner.includes('n')) {
-        newHeight = Math.max(50, startPos.current.height - deltaY);
-      }
+      const rect = img.getBoundingClientRect();
 
-      // Maintain aspect ratio for corner resizing
-      if (corner.length === 2) {
-        const aspectRatio = startPos.current.width / startPos.current.height;
-        if (Math.abs(deltaX) > Math.abs(deltaY)) {
-          newHeight = newWidth / aspectRatio;
-        } else {
-          newWidth = newHeight * aspectRatio;
+      // IMPORTANT: take the CURRENT rendered size (or attrs) at mouse-down time
+      const currentWidth = widthAttr ?? rect.width;
+      const currentHeight = heightAttr ?? rect.height;
+
+      startPos.current = {
+        x: e.clientX,
+        y: e.clientY,
+        width: currentWidth,
+        height: currentHeight,
+      };
+
+      const handleMouseMove = (moveEvent: MouseEvent) => {
+        const deltaX = moveEvent.clientX - startPos.current.x;
+        const deltaY = moveEvent.clientY - startPos.current.y;
+
+        let newWidth = startPos.current.width;
+        let newHeight = startPos.current.height;
+
+        // Calculate new size based on corner
+        if (corner.includes('e')) {
+          newWidth = Math.max(50, startPos.current.width + deltaX);
+        } else if (corner.includes('w')) {
+          newWidth = Math.max(50, startPos.current.width - deltaX);
         }
-      }
 
-      updateAttributes({ 
-        width: Math.round(newWidth),
-        height: Math.round(newHeight),
-      });
-    };
+        if (corner.includes('s')) {
+          newHeight = Math.max(50, startPos.current.height + deltaY);
+        } else if (corner.includes('n')) {
+          newHeight = Math.max(50, startPos.current.height - deltaY);
+        }
 
-    const handleMouseUp = () => {
-      setIsResizing(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
+        // Maintain aspect ratio for corner resizing
+        if (corner.length === 2) {
+          const aspectRatio = startPos.current.width / startPos.current.height;
+          if (Math.abs(deltaX) > Math.abs(deltaY)) {
+            newHeight = newWidth / aspectRatio;
+          } else {
+            newWidth = newHeight * aspectRatio;
+          }
+        }
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  }, [updateAttributes]);
+        updateAttributes({
+          width: Math.round(newWidth),
+          height: Math.round(newHeight),
+        });
+      };
+
+      const handleMouseUp = () => {
+        setIsResizing(false);
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    },
+    [updateAttributes, widthAttr, heightAttr],
+  );
 
   const handleAlignmentChange = (newAlignment: 'left' | 'center' | 'right') => {
     updateAttributes({ alignment: newAlignment });
@@ -84,37 +105,28 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
     updateAttributes({ width: null, height: null });
   };
 
-  const getContainerStyle = (): React.CSSProperties => {
-    const baseStyle: React.CSSProperties = {
-      display: 'flex',
-      width: '100%',
-    };
-    
-    switch (alignment) {
-      case 'left':
-        return { ...baseStyle, justifyContent: 'flex-end' };
-      case 'right':
-        return { ...baseStyle, justifyContent: 'flex-start' };
-      default:
-        return { ...baseStyle, justifyContent: 'center' };
-    }
-  };
+  const containerStyle: React.CSSProperties = useMemo(() => {
+    const base: React.CSSProperties = { display: 'flex', width: '100%' };
+    if (alignment === 'left') return { ...base, justifyContent: 'flex-end' };
+    if (alignment === 'right') return { ...base, justifyContent: 'flex-start' };
+    return { ...base, justifyContent: 'center' };
+  }, [alignment]);
 
   return (
     <NodeViewWrapper className="relative my-4">
-      <div style={getContainerStyle()}>
-        <div 
-          ref={containerRef}
+      <div style={containerStyle}>
+        <div
           className={`relative inline-block group ${selected ? 'ring-2 ring-primary ring-offset-2 rounded-lg' : ''}`}
           style={{
-            width: width ? `${width}px` : 'auto',
+            width: widthAttr ? `${widthAttr}px` : 'auto',
             maxWidth: '100%',
           }}
         >
-          {/* Drag handle - always visible, positioned on the side */}
-          <div 
-            className="absolute -right-8 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+          {/* Drag handle (only for moving/reordering the image in the document) */}
+          <div
+            className={dragHandleClassName}
             data-drag-handle
+            contentEditable={false}
             style={{ cursor: 'grab' }}
           >
             <div className="bg-primary text-primary-foreground p-1.5 rounded-lg shadow-lg hover:bg-primary/90 cursor-grab active:cursor-grabbing">
@@ -125,21 +137,23 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
           <img
             ref={imageRef}
             src={src}
-            alt={alt || ''}
+            alt={alt}
             className="block rounded-lg select-none"
             style={{
-              width: width ? `${width}px` : 'auto',
-              height: height ? `${height}px` : 'auto',
+              width: widthAttr ? `${widthAttr}px` : 'auto',
+              height: heightAttr ? `${heightAttr}px` : 'auto',
               maxWidth: '100%',
             }}
             draggable={false}
           />
 
-          {/* Controls overlay - visible on hover or when selected */}
-          <div className={`absolute inset-0 rounded-lg transition-opacity pointer-events-none ${selected || isResizing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+          {/* Controls overlay */}
+          <div
+            className={`absolute inset-0 rounded-lg transition-opacity pointer-events-none ${selected || isResizing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+            contentEditable={false}
+          >
             {/* Top toolbar */}
             <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-background/95 backdrop-blur-sm rounded-lg shadow-lg p-1 border pointer-events-auto">
-              {/* Alignment buttons */}
               <Button
                 type="button"
                 variant={alignment === 'left' ? 'secondary' : 'ghost'}
@@ -149,7 +163,7 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
                 title="יישור לימין"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="12" height="16" rx="2"/>
+                  <rect x="3" y="4" width="12" height="16" rx="2" />
                 </svg>
               </Button>
               <Button
@@ -161,7 +175,7 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
                 title="יישור למרכז"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="6" y="4" width="12" height="16" rx="2"/>
+                  <rect x="6" y="4" width="12" height="16" rx="2" />
                 </svg>
               </Button>
               <Button
@@ -173,20 +187,13 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
                 title="יישור לשמאל"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="9" y="4" width="12" height="16" rx="2"/>
+                  <rect x="9" y="4" width="12" height="16" rx="2" />
                 </svg>
               </Button>
 
               <div className="w-px h-5 bg-border mx-1" />
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={resetSize}
-                title="אפס גודל"
-              >
+              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={resetSize} title="אפס גודל">
                 <Maximize2 className="h-4 w-4" />
               </Button>
 
@@ -240,19 +247,17 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
             />
           </div>
 
-          {/* Size indicator */}
-          {(isResizing || selected) && width && height && (
-            <div className="absolute bottom-2 right-2 bg-background/95 backdrop-blur-sm text-xs px-2 py-1 rounded shadow border">
-              {Math.round(width)} × {Math.round(height)}
+          {(isResizing || selected) && widthAttr && heightAttr && (
+            <div className="absolute bottom-2 right-2 bg-background/95 backdrop-blur-sm text-xs px-2 py-1 rounded shadow border" contentEditable={false}>
+              {Math.round(widthAttr)} × {Math.round(heightAttr)}
             </div>
           )}
         </div>
       </div>
-      
-      {/* Drag hint text */}
+
       {selected && (
-        <p className="text-xs text-muted-foreground text-center mt-2">
-          גרור את הידית בצד ימין כדי להזיז את התמונה
+        <p className="text-xs text-muted-foreground text-center mt-2" contentEditable={false}>
+          להזזה: גרור את הידית בצד ימין • לשינוי גודל: גרור את הפינות
         </p>
       )}
     </NodeViewWrapper>
