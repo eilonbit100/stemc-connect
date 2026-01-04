@@ -258,6 +258,25 @@ export function useUploadFile() {
     }) => {
       if (!user?.id) throw new Error('לא מחובר');
 
+      // Small delay to ensure RLS can see newly created answer
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Verify the answer exists and belongs to the user
+      const { data: answer, error: verifyError } = await supabase
+        .from('answers')
+        .select('id, student_id')
+        .eq('id', answerId)
+        .single();
+
+      if (verifyError || !answer) {
+        console.error('Answer verification failed:', verifyError);
+        throw new Error('התשובה לא נמצאה - נסה שוב');
+      }
+
+      if (answer.student_id !== user.id) {
+        throw new Error('אין הרשאה להעלות קבצים לתשובה זו');
+      }
+
       const folder = taskId || taskGroupId || 'general';
       const timestamp = Date.now();
       const filePath = `${user.id}/${folder}/${timestamp}_${file.name}`;
@@ -284,9 +303,17 @@ export function useUploadFile() {
         .select()
         .single();
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        // If RLS error, provide clear message
+        if (error.message.includes('row-level security')) {
+          throw new Error('שגיאה זמנית - נסה שוב בעוד רגע');
+        }
+        throw new Error(error.message);
+      }
       return data;
     },
+    retry: 2,
+    retryDelay: 500,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['answer'] });
       queryClient.invalidateQueries({ queryKey: ['answers'] });
