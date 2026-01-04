@@ -190,8 +190,26 @@ export function SubmissionForm({
     }
   };
 
+  const ALLOWED_TYPES = [
+    'image/jpeg', 'image/png', 'image/heic', 'image/webp',
+    'video/mp4', 'video/quicktime',
+    'application/pdf', 
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ];
+
+  const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.heic', '.webp', '.mp4', '.mov', '.pdf', '.docx'];
+
   const handleFileUpload = async (questionId: string, files: FileList | null) => {
     if (!files || files.length === 0) return;
+
+    // Validate file types
+    for (const file of Array.from(files)) {
+      const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+      if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTENSIONS.includes(extension)) {
+        toast.error(`סוג הקובץ ${file.name} אינו נתמך. ניתן להעלות: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)`);
+        return;
+      }
+    }
 
     const existingAnswer = existingAnswers.find(a => a.question_id === questionId);
     if (!existingAnswer) {
@@ -286,7 +304,7 @@ export function SubmissionForm({
                 <h3 className="font-medium text-foreground mb-1">הנחיות להגשה</h3>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li>• ענה על כל השאלות בצורה מפורטת</li>
-                  <li>• ניתן להעלות קבצים נלווים (תמונות, מסמכים, וידאו)</li>
+                  <li>• ניתן להעלות קבצים: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)</li>
                   <li>• התשובות נשמרות אוטומטית כטיוטה</li>
                   <li>• לחץ "שלח" כשסיימת להגיש את התשובה</li>
                 </ul>
@@ -393,6 +411,7 @@ export function SubmissionForm({
                     <input
                       type="file"
                       multiple
+                      accept=".jpg,.jpeg,.png,.heic,.webp,.mp4,.mov,.pdf,.docx,image/jpeg,image/png,image/heic,image/webp,video/mp4,video/quicktime,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       className="hidden"
                       ref={(el) => { fileInputRefs.current[question.id] = el; }}
                       onChange={(e) => handleFileUpload(question.id, e.target.files)}
