@@ -57,8 +57,8 @@ const statusConfig: Record<AnswerStatus, { label: string; className: string }> =
     className: 'bg-muted text-muted-foreground',
   },
   submitted: {
-    label: 'הוגש',
-    className: 'bg-primary/20 text-primary',
+    label: 'ממתין לבדיקה',
+    className: 'bg-yellow-500/20 text-yellow-600',
   },
   waiting_review: {
     label: 'ממתין לבדיקה',
@@ -197,10 +197,8 @@ export function SubmissionsTable() {
             <SelectValue placeholder="סטטוס" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="pending">לבדיקה</SelectItem>
+            <SelectItem value="pending">ממתין לבדיקה</SelectItem>
             <SelectItem value="all">כל הסטטוסים</SelectItem>
-            <SelectItem value="submitted">הוגש</SelectItem>
-            <SelectItem value="waiting_review">ממתין לבדיקה</SelectItem>
             <SelectItem value="returned">הוחזר לתיקון</SelectItem>
             <SelectItem value="approved">אושר</SelectItem>
           </SelectContent>
