@@ -45,11 +45,21 @@ export function AccessibilityFloatingButton() {
   }, [findUserWayElement, mounted]);
 
   const handlePress = () => {
-    console.log("[AccessibilityFloatingButton] pressed");
+    const hasUserWayScript = !!document.querySelector(
+      'script[src*="cdn.userway.org/widget.js"]'
+    );
+
+    const isInIframe = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
 
     toast.message("נגישות", {
       description: "מנסה לפתוח את תפריט הנגישות…",
-      duration: 1500,
+      duration: 1200,
     });
 
     const el = findUserWayElement();
@@ -59,10 +69,27 @@ export function AccessibilityFloatingButton() {
       return;
     }
 
+    if (!hasUserWayScript) {
+      toast.error("UserWay נחסם", {
+        description: "נראה שהסקריפט לא נטען (לעיתים בגלל חוסם פרסומות).",
+        duration: 6000,
+      });
+      return;
+    }
+
+    if (isInIframe) {
+      toast.error("UserWay לא נטען בתצוגת Preview", {
+        description:
+          "חלק מהווידג'טים לא נטענים בתוך iFrame. נסה לפתוח את האתר בחלון חדש/אחרי פרסום.",
+        duration: 7000,
+      });
+      return;
+    }
+
     toast.error("תפריט הנגישות לא נטען", {
       description:
-        "ייתכן שחוסם פרסומות/הגדרות אבטחה חוסמים את UserWay, או שה-Account ID לא תקין.",
-      duration: 6000,
+        "הסקריפט נטען אבל הכפתור לא נוצר—בדרך כלל זה אומר שה-Account ID לא תקין או לא מאושר לדומיין הזה.",
+      duration: 7000,
     });
   };
 
