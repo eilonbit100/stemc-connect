@@ -8,7 +8,7 @@ import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
 import Gapcursor from '@tiptap/extension-gapcursor';
-import Image from '@tiptap/extension-image';
+import { CustomImage } from './ImageExtension';
 import { Button } from '@/components/ui/button';
 import { 
   Popover,
@@ -76,20 +76,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       Placeholder.configure({
         placeholder,
       }),
-      Image.configure({
-        inline: false,
-        allowBase64: false,
-        HTMLAttributes: {
-          class: 'question-image',
-        },
-        resize: {
-          enabled: true,
-          directions: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-          minWidth: 50,
-          minHeight: 50,
-          alwaysPreserveAspectRatio: true,
-        },
-      }),
+      CustomImage,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -746,12 +733,9 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           height: auto;
           border-radius: 8px;
           margin: 1rem 0;
-          cursor: grab;
+          cursor: pointer;
           transition: all 0.2s ease;
           display: block;
-        }
-        .ProseMirror img.question-image:active {
-          cursor: grabbing;
         }
         .ProseMirror img.question-image:hover {
           box-shadow: 0 4px 12px hsl(var(--primary) / 0.2);
@@ -759,6 +743,20 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         .ProseMirror img.question-image.ProseMirror-selectednode {
           outline: 2px solid hsl(var(--primary));
           outline-offset: 2px;
+        }
+        /* Drag hint */
+        .ProseMirror img.question-image::after {
+          content: 'גרור לסידור מחדש';
+          position: absolute;
+          bottom: 8px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: hsl(var(--background) / 0.9);
+          padding: 4px 8px;
+          border-radius: 4px;
+          font-size: 12px;
+          opacity: 0;
+          transition: opacity 0.2s ease;
         }
       `}</style>
     </div>
