@@ -43,7 +43,6 @@ import {
   ChevronDown,
   ChevronUp,
   Users,
-  GraduationCap,
   School,
 } from 'lucide-react';
 
@@ -151,7 +150,7 @@ export function ClassesTab() {
                   <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <GraduationCap className="h-6 w-6 text-primary" />
+                        <span className="text-2xl">🎓</span>
                       </div>
                       <div>
                         <h3 className="font-bold text-lg">{cls.name}</h3>

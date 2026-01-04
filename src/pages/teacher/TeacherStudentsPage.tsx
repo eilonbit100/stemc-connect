@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, Users, School, GraduationCap, Mail } from 'lucide-react';
+import { ArrowRight, Users, School, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 export default function TeacherStudentsPage() {
@@ -84,7 +84,7 @@ export default function TeacherStudentsPage() {
         {singleClass ? <StudentsTable classId={classes[0].id} className={classes[0].name} /> : <Tabs defaultValue={classes[0].id} className="space-y-6">
             <TabsList className="flex flex-wrap h-auto gap-2 bg-muted/50 p-2">
               {classes.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2">
-                  <GraduationCap className="h-4 w-4" />
+                  <span className="text-sm">🎓</span>
                   {cls.name}
                   <Badge variant="secondary" className="mr-1">
                     {cls.students_count}

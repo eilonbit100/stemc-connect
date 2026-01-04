@@ -18,7 +18,7 @@ import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
+import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
 import { useTeacherTopicsWithPermissions, useToggleTeacherTopicPermission } from '@/hooks/useTeacherTopicPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -376,9 +376,7 @@ export default function UserManagementPage() {
             <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0">
               <ArrowRight className="h-5 w-5" />
             </Button>
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5 text-primary-foreground" />
-            </div>
+            <span className="text-3xl">🎓</span>
             <div>
               <h1 className="text-lg font-bold text-gradient">ניהול משתמשים</h1>
               <p className="text-xs text-muted-foreground">צפייה ועריכת משתמשים</p>
@@ -409,7 +407,7 @@ export default function UserManagementPage() {
           </div>
           <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
-              <GraduationCap className="h-5 w-5 text-blue-600" />
+              <span className="text-xl">🎓</span>
             </div>
             <div>
               <p className="text-2xl font-bold">{totalStudents}</p>
@@ -453,7 +451,7 @@ export default function UserManagementPage() {
         <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6 items-end justify-start flex flex-col">
           <TabsList className="flex-wrap h-auto gap-1">
             {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
-                <GraduationCap className="h-4 w-4" />
+                <span className="text-sm">🎓</span>
                 {cls.name}
                 <Badge variant="secondary" className="mr-1 text-xs">
                   {getStudentsByClass(cls.id)?.length || 0}
@@ -586,7 +584,7 @@ export default function UserManagementPage() {
                           studentName: student.full_name || 'ללא שם',
                           currentClassId: student.class_id
                         })}>
-                                  <GraduationCap className="h-4 w-4 ml-2" />
+                                  <span className="text-sm ml-2">🎓</span>
                                   שנה כיתה
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => setDeleteUserDialog({
