@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
@@ -268,6 +269,19 @@ export default function UserManagementPage() {
     open: false,
     classId: '',
     className: ''
+  });
+  
+  // State for class change dialog
+  const [classChangeDialog, setClassChangeDialog] = useState<{
+    open: boolean;
+    userId: string;
+    studentName: string;
+    currentClassId: string | null;
+  }>({
+    open: false,
+    userId: '',
+    studentName: '',
+    currentClassId: null
   });
   const handleSignOut = async () => {
     await signOut();
@@ -566,9 +580,12 @@ export default function UserManagementPage() {
                                       הפעל משתמש
                                     </>}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => {
-                          // Open class change dialog or use select
-                        }}>
+                                <DropdownMenuItem onClick={() => setClassChangeDialog({
+                          open: true,
+                          userId: student.user_id,
+                          studentName: student.full_name || 'ללא שם',
+                          currentClassId: student.class_id
+                        })}>
                                   <GraduationCap className="h-4 w-4 ml-2" />
                                   שנה כיתה
                                 </DropdownMenuItem>
@@ -694,6 +711,41 @@ export default function UserManagementPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Class Change Dialog */}
+        <Dialog open={classChangeDialog.open} onOpenChange={(open) => 
+          !open && setClassChangeDialog({ ...classChangeDialog, open: false })
+        }>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>שינוי כיתה</DialogTitle>
+              <DialogDescription>
+                בחר כיתה חדשה עבור {classChangeDialog.studentName}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <Select
+                value={classChangeDialog.currentClassId || 'none'}
+                onValueChange={(val) => {
+                  handleClassChange(classChangeDialog.userId, val);
+                  setClassChangeDialog({ ...classChangeDialog, open: false });
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="בחר כיתה" />
+                </SelectTrigger>
+                <SelectContent className="bg-card border shadow-lg z-50">
+                  <SelectItem value="none">ללא כיתה</SelectItem>
+                  {classes?.map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>;
 }
