@@ -22,16 +22,16 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Create user client with auth header for proper JWT validation
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } }
-    });
+    // Create admin client for all operations
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Properly validate JWT using Supabase auth
-    const { data: { user }, error: userError } = await userClient.auth.getUser();
+    // Extract JWT token
+    const token = authHeader.replace('Bearer ', '');
+    
+    // Properly validate JWT using admin client's getUser with token
+    const { data: { user }, error: userError } = await adminClient.auth.getUser(token);
     
     if (userError || !user) {
       console.error('Auth validation failed:', userError?.message);
@@ -42,9 +42,6 @@ Deno.serve(async (req) => {
     }
 
     const requestingUserId = user.id;
-
-    // Create admin client for database operations
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     console.log('Requesting user:', requestingUserId);
 
