@@ -269,3 +269,10 @@
 .prose table tr:nth-child(even) td {
   background-color: hsl(var(--muted) / 0.3);
 }
+
+/* UserWay Widget RTL positioning */
+.userway_p5,
+.userway_p6 {
+  left: auto !important;
+  right: 20px !important;
+}
