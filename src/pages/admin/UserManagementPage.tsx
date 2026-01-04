@@ -17,7 +17,7 @@ import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
-import { useTeacherPermissions, useUpdateTeacherPermission } from '@/hooks/useTeacherPermissions';
+import { useTeacherTopicsWithPermissions, useToggleTeacherTopicPermission } from '@/hooks/useTeacherTopicPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
 type AppRole = Database['public']['Enums']['app_role'];
@@ -70,15 +70,16 @@ function TeacherRow({
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
   onDeleteUser: (userId: string, userName: string) => void;
 }) {
-  const { data: permissions } = useTeacherPermissions();
-  const updatePermission = useUpdateTeacherPermission();
-  const teacherPermission = permissions?.find(p => p.teacher_id === teacher.user_id);
+  const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
+  const toggleTopicPermission = useToggleTeacherTopicPermission();
   
-  const handlePermissionToggle = (permissionType: 'can_manage_questions') => {
-    const currentValue = teacherPermission?.[permissionType] ?? false;
-    updatePermission.mutate({
+  const permittedTopics = topicsWithPermissions?.filter(t => t.hasPermission) || [];
+  
+  const handleTopicPermissionToggle = (topicId: string, hasPermission: boolean) => {
+    toggleTopicPermission.mutate({
       teacherId: teacher.user_id,
-      canManageQuestions: !currentValue,
+      topicId,
+      action: hasPermission ? 'remove' : 'add',
     });
   };
   
@@ -144,22 +145,35 @@ function TeacherRow({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-8 gap-2 min-w-[120px] justify-between">
                 <span className="truncate">
-                  {teacherPermission?.can_manage_questions ? 'ניהול שאלות' : 'ללא הרשאות'}
+                  {permittedTopics.length === 0 
+                    ? 'ללא הרשאות' 
+                    : permittedTopics.length === 1 
+                      ? permittedTopics[0].name 
+                      : `${permittedTopics.length} נושאים`}
                 </span>
                 <MoreHorizontal className="h-4 w-4 shrink-0" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 bg-card border shadow-lg z-50">
-              <DropdownMenuItem 
-                className="flex items-center gap-2 cursor-pointer" 
-                onClick={(e) => {
-                  e.preventDefault();
-                  handlePermissionToggle('can_manage_questions');
-                }}
-              >
-                <Checkbox checked={teacherPermission?.can_manage_questions ?? false} className="pointer-events-none" />
-                <span>ניהול שאלות</span>
-              </DropdownMenuItem>
+              {topicsWithPermissions?.map(topic => (
+                <DropdownMenuItem 
+                  key={topic.id}
+                  className="flex items-center gap-2 cursor-pointer" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleTopicPermissionToggle(topic.id, topic.hasPermission);
+                  }}
+                >
+                  <Checkbox checked={topic.hasPermission} className="pointer-events-none" />
+                  <span>{topic.icon}</span>
+                  <span>{topic.name}</span>
+                </DropdownMenuItem>
+              ))}
+              {(!topicsWithPermissions || topicsWithPermissions.length === 0) && (
+                <DropdownMenuItem disabled>
+                  אין נושאים במערכת
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
