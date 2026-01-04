@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = async (email: string, password: string, expectedRole?: string) => {
+  const signIn = async (email: string, password: string) => {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -121,25 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error };
       }
 
-      // Check if user is active and role matches
+      // Check if user is active
       if (data.user) {
         const profileData = await fetchProfile(data.user.id);
         if (profileData && !profileData.is_active) {
           await supabase.auth.signOut();
           return { error: new Error('החשבון שלך אינו פעיל. פנה למנהל המערכת.') };
-        }
-        
-        // Validate role if expectedRole is provided
-        if (expectedRole && profileData && profileData.role !== expectedRole) {
-          await supabase.auth.signOut();
-          const roleLabels: Record<string, string> = {
-            admin: 'מנהל',
-            teacher: 'מורה',
-            student: 'תלמיד'
-          };
-          return { 
-            error: new Error(`התפקיד שנבחר (${roleLabels[expectedRole] || expectedRole}) אינו תואם לחשבון שלך. התפקיד שלך: ${roleLabels[profileData.role] || profileData.role}`) 
-          };
         }
         
         // Update profile state immediately to trigger redirect
