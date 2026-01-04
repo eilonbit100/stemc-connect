@@ -74,7 +74,7 @@ const statusConfig: Record<AnswerStatus, { label: string; className: string }> =
 };
 
 export function SubmissionsTable() {
-  const [filters, setFilters] = useState<SubmissionFilters>({});
+  const [filters, setFilters] = useState<SubmissionFilters>({ status: 'pending' });
   const [selectedSubmission, setSelectedSubmission] = useState<SubmissionView | null>(null);
   const [gradeDialogOpen, setGradeDialogOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -122,7 +122,7 @@ export function SubmissionsTable() {
   };
 
   const clearFilters = () => {
-    setFilters({});
+    setFilters({ status: 'pending' });
   };
 
   const hasActiveFilters = Object.values(filters).some(v => v && v !== 'all');
@@ -189,13 +189,14 @@ export function SubmissionsTable() {
           value={filters.status || 'all'}
           onValueChange={(value) => setFilters(prev => ({ 
             ...prev, 
-            status: value === 'all' ? undefined : value as AnswerStatus,
+            status: value === 'all' ? undefined : value as AnswerStatus | 'pending',
           }))}
         >
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="סטטוס" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="pending">לבדיקה</SelectItem>
             <SelectItem value="all">כל הסטטוסים</SelectItem>
             <SelectItem value="submitted">הוגש</SelectItem>
             <SelectItem value="waiting_review">ממתין לבדיקה</SelectItem>
