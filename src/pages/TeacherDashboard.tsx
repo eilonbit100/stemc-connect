@@ -1,6 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3, CheckCircle } from 'lucide-react';
+import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
@@ -51,13 +51,6 @@ export default function TeacherDashboard() {
       disabled: false,
     },
     {
-      title: 'נבדקו',
-      description: 'צפייה ועריכת הגשות שאושרו',
-      icon: CheckCircle,
-      to: '/teacher/reviewed',
-      disabled: false,
-    },
-    {
       title: 'דוחות',
       description: 'סטטיסטיקות והתקדמות תלמידים.',
       icon: BarChart3,
@@ -84,13 +77,6 @@ export default function TeacherDashboard() {
         : 'צפייה ובדיקת הגשות של תלמידים',
       icon: FileText,
       to: '/teacher/submissions',
-      disabled: false,
-    },
-    {
-      title: 'נבדקו',
-      description: 'צפייה ועריכת הגשות שאושרו',
-      icon: CheckCircle,
-      to: '/teacher/reviewed',
       disabled: false,
     },
     {

@@ -226,42 +226,6 @@ export function useGradeSubmission() {
   });
 }
 
-export function useUpdateFeedback() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      answerId,
-      feedback,
-      grade,
-    }: {
-      answerId: string;
-      feedback?: string | null;
-      grade?: number | null;
-    }) => {
-      const { data, error } = await supabase
-        .from('answers')
-        .update({
-          feedback,
-          grade,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', answerId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teacher-submissions'] });
-    },
-    onError: (error) => {
-      console.error('Update feedback error:', error);
-    },
-  });
-}
-
 export function useClasses() {
   return useQuery({
     queryKey: ['classes'],

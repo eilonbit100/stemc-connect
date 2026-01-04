@@ -22,7 +22,6 @@ import UserManagementPage from "./pages/admin/UserManagementPage";
 import TopicsManagementPage from "./pages/admin/TopicsManagementPage";
 import TeacherStudentsPage from "./pages/teacher/TeacherStudentsPage";
 import TeacherSubmissionsPage from "./pages/teacher/TeacherSubmissionsPage";
-import TeacherReviewedPage from "./pages/teacher/TeacherReviewedPage";
 import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
 
 const queryClient = new QueryClient();
@@ -115,14 +114,6 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={['teacher', 'admin']}>
                   <TeacherSubmissionsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/teacher/reviewed"
-              element={
-                <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-                  <TeacherReviewedPage />
                 </ProtectedRoute>
               }
             />
