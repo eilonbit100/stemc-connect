@@ -139,32 +139,23 @@ export default {
   					transform: 'translateY(0)'
   				}
   			},
-			'scale-in': {
-				from: {
-					opacity: '0',
-					transform: 'scale(0.95)'
-				},
-				to: {
-					opacity: '1',
-					transform: 'scale(1)'
-				}
-			},
-			'gentle-swing': {
-				'0%, 100%': {
-					transform: 'rotate(-5deg)'
-				},
-				'50%': {
-					transform: 'rotate(5deg)'
-				}
-			}
+  			'scale-in': {
+  				from: {
+  					opacity: '0',
+  					transform: 'scale(0.95)'
+  				},
+  				to: {
+  					opacity: '1',
+  					transform: 'scale(1)'
+  				}
+  			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
-			'fade-in': 'fade-in 0.5s ease-out forwards',
-			'slide-up': 'slide-up 0.5s ease-out forwards',
-			'scale-in': 'scale-in 0.3s ease-out forwards',
-			'gentle-swing': 'gentle-swing 2s ease-in-out infinite'
+  			'fade-in': 'fade-in 0.5s ease-out forwards',
+  			'slide-up': 'slide-up 0.5s ease-out forwards',
+  			'scale-in': 'scale-in 0.3s ease-out forwards'
   		},
   		boxShadow: {
   			elegant: 'var(--shadow-md)',
