@@ -138,21 +138,21 @@ export function useSelectTaskGroups() {
         throw new Error('Must select exactly 2 task groups');
       }
 
-      // Insert both selections
-      const insertData = taskGroupIds.map(taskGroupId => ({
-        class_id: profile.class_id!,
-        group_number: profile.group_number!,
-        topic_id: topicId,
-        task_group_id: taskGroupId,
-        selected_by: user.id,
-        is_locked: true,
-      }));
+      // Insert selections one by one to properly work with RLS policy
+      for (const taskGroupId of taskGroupIds) {
+        const { error } = await supabase
+          .from('group_topic_selections')
+          .insert({
+            class_id: profile.class_id!,
+            group_number: profile.group_number!,
+            topic_id: topicId,
+            task_group_id: taskGroupId,
+            selected_by: user.id,
+            is_locked: true,
+          });
 
-      const { error } = await supabase
-        .from('group_topic_selections')
-        .insert(insertData);
-
-      if (error) throw error;
+        if (error) throw error;
+      }
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['group-topic-selections', variables.topicId] });
