@@ -8,7 +8,7 @@ import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
 import Gapcursor from '@tiptap/extension-gapcursor';
-import Image from '@tiptap/extension-image';
+import { CustomImage } from './ImageExtension';
 import { Button } from '@/components/ui/button';
 import { 
   Popover,
@@ -76,13 +76,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       Placeholder.configure({
         placeholder,
       }),
-      Image.configure({
-        inline: false,
-        allowBase64: false,
-        HTMLAttributes: {
-          class: 'question-image',
-        },
-      }),
+      CustomImage,
     ],
     content,
     onUpdate: ({ editor }) => {
