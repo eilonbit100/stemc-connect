@@ -7,6 +7,7 @@ import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { GroupChatButton } from './GroupChatButton';
+import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -34,9 +35,10 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
   };
 
   return (
-    <div className="min-h-screen bg-student-dark">
+    <div className="min-h-screen gradient-hero relative overflow-hidden">
+      <FloatingIconsBackground />
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+      <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 relative">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
@@ -108,7 +110,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
       )}
 
       {/* Main Content */}
-      <main className="container px-4 py-6">
+      <main className="container px-4 py-6 relative z-10">
         {children}
       </main>
 
