@@ -124,7 +124,17 @@ export function TaskGroupQuestionView({
   const progressPercentage = totalQuestions > 0 ? Math.round((submittedCount / totalQuestions) * 100) : 0;
 
   const handleTextChange = (questionId: string, value: string) => {
+    // Check if the value actually changed from the original
+    const existingAnswer = getExistingAnswer(questionId);
+    const originalText = existingAnswer?.student_note || '';
+    
     setAnswers(prev => ({ ...prev, [questionId]: value }));
+    
+    // Don't trigger auto-save if there's no real change
+    if (value === originalText) {
+      return;
+    }
+    
     setHasChanges(prev => ({ ...prev, [questionId]: true }));
 
     // Clear existing timeout
@@ -132,12 +142,30 @@ export function TaskGroupQuestionView({
       clearTimeout(autoSaveTimeoutRef.current[questionId]);
     }
 
-    // Auto-save after 3 seconds
+    // Auto-save after 3 seconds (silent - no toast on failure)
     autoSaveTimeoutRef.current[questionId] = setTimeout(() => {
-      handleSaveDraft(questionId, value);
+      handleAutoSave(questionId, value);
     }, 3000);
   };
 
+  // Silent auto-save - no error toast to avoid spamming user
+  const handleAutoSave = async (questionId: string, text: string) => {
+    try {
+      await saveAnswer.mutateAsync({
+        questionId,
+        taskGroupId,
+        studentNote: text,
+        submit: false,
+      });
+      setHasChanges(prev => ({ ...prev, [questionId]: false }));
+      toast.success('טיוטה נשמרה', { duration: 1500 });
+    } catch (error) {
+      // Don't show error toast for auto-save - just log it
+      console.error('Auto-save failed:', error);
+    }
+  };
+
+  // Manual save with feedback toast
   const handleSaveDraft = async (questionId: string, text?: string) => {
     const noteText = text ?? answers[questionId] ?? '';
     
