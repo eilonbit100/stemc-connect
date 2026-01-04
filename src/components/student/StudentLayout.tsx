@@ -112,7 +112,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
         {children}
       </main>
 
-      {/* Group Chat */}
+      {/* Floating Actions */}
       <GroupChatButton />
     </div>
   );

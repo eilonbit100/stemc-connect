@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
+import { AccessibilityFloatingButton } from "@/components/accessibility/AccessibilityFloatingButton";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import TeacherDashboard from "./pages/TeacherDashboard";
@@ -31,6 +32,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner position="top-center" dir="rtl" />
+      <AccessibilityFloatingButton />
       <BrowserRouter>
         <AuthProvider>
           <Routes>
