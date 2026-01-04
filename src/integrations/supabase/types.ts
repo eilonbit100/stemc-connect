@@ -193,6 +193,61 @@ export type Database = {
           },
         ]
       }
+      group_topic_selections: {
+        Row: {
+          class_id: string
+          created_at: string
+          group_number: number
+          id: string
+          is_locked: boolean
+          selected_by: string
+          task_group_id: string
+          topic_id: string
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          group_number: number
+          id?: string
+          is_locked?: boolean
+          selected_by: string
+          task_group_id: string
+          topic_id: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          group_number?: number
+          id?: string
+          is_locked?: boolean
+          selected_by?: string
+          task_group_id?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_topic_selections_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_topic_selections_task_group_id_fkey"
+            columns: ["task_group_id"]
+            isOneToOne: false
+            referencedRelation: "task_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_topic_selections_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitation_codes: {
         Row: {
           code: string
