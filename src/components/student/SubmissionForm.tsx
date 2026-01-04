@@ -127,6 +127,15 @@ export function SubmissionForm({
   const autoSaveTimeouts = useRef<Record<string, NodeJS.Timeout>>({});
 
   const triggerAutoSave = useCallback((questionId: string, text: string) => {
+    // Check if the value actually changed from the original
+    const existingAnswer = existingAnswers.find(a => a.question_id === questionId);
+    const originalText = existingAnswer?.student_note || '';
+    
+    // Don't save if there's no real change
+    if (text === originalText) {
+      return;
+    }
+
     if (autoSaveTimeouts.current[questionId]) {
       clearTimeout(autoSaveTimeouts.current[questionId]);
     }
@@ -142,10 +151,11 @@ export function SubmissionForm({
         setHasChanges(false);
         toast.success('נשמר כטיוטה', { duration: 1500 });
       } catch (error) {
+        // Don't show error toast for auto-save failures - just log it
         console.error('Auto-save failed:', error);
       }
     }, 2000);
-  }, [saveAnswer, taskId]);
+  }, [saveAnswer, taskId, existingAnswers]);
 
   useEffect(() => {
     return () => {
