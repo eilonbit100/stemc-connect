@@ -26,6 +26,7 @@ import { Upload, Loader2, FileSpreadsheet, AlertCircle, CheckCircle2 } from 'luc
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
+import * as XLSX from 'xlsx';
 
 interface StudentRow {
   fullName: string;
@@ -76,6 +77,49 @@ function parseCSV(content: string): { fullName: string; username: string; classN
   return students;
 }
 
+// Parse Excel content
+function parseExcel(data: ArrayBuffer): { fullName: string; username: string; className: string; groupNumber?: string }[] {
+  const workbook = XLSX.read(data, { type: 'array' });
+  const firstSheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[firstSheetName];
+  
+  // Convert to JSON array
+  const jsonData = XLSX.utils.sheet_to_json<any>(worksheet, { header: 1 });
+  
+  if (jsonData.length === 0) return [];
+  
+  const students: { fullName: string; username: string; className: string; groupNumber?: string }[] = [];
+  
+  // Check if first row is header
+  const firstRow = jsonData[0] as any[];
+  const hasHeader = firstRow?.some(cell => 
+    typeof cell === 'string' && (
+      cell.toLowerCase().includes('username') || 
+      cell.toLowerCase().includes('שם משתמש') ||
+      cell.toLowerCase().includes('שם') ||
+      cell.toLowerCase().includes('name')
+    )
+  );
+  
+  const startIndex = hasHeader ? 1 : 0;
+  
+  for (let i = startIndex; i < jsonData.length; i++) {
+    const row = jsonData[i] as any[];
+    if (!row || row.length < 3) continue;
+    
+    const fullName = String(row[0] || '').trim();
+    const username = String(row[1] || '').trim().toLowerCase();
+    const className = String(row[2] || '').trim();
+    const groupNumber = row[3] ? String(row[3]).trim() : undefined;
+    
+    if (fullName && username && className) {
+      students.push({ fullName, username, className, groupNumber });
+    }
+  }
+  
+  return students;
+}
+
 interface ImportStudentsDialogProps {
   existingClasses: { id: string; name: string }[];
 }
@@ -92,19 +136,44 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      const parsed = parseCSV(content);
-      
-      if (parsed.length === 0) {
-        toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
-        return;
-      }
-      
-      setStudents(parsed.map(s => ({ ...s, status: 'pending' as const })));
-    };
-    reader.readAsText(file);
+    const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
+    
+    if (isExcel) {
+      // Parse Excel file
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = event.target?.result as ArrayBuffer;
+          const parsed = parseExcel(data);
+          
+          if (parsed.length === 0) {
+            toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
+            return;
+          }
+          
+          setStudents(parsed.map(s => ({ ...s, status: 'pending' as const })));
+        } catch (error) {
+          console.error('Error parsing Excel:', error);
+          toast.error('שגיאה בקריאת קובץ האקסל');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      // Parse CSV file
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const content = event.target?.result as string;
+        const parsed = parseCSV(content);
+        
+        if (parsed.length === 0) {
+          toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
+          return;
+        }
+        
+        setStudents(parsed.map(s => ({ ...s, status: 'pending' as const })));
+      };
+      reader.readAsText(file);
+    }
   };
 
   const importStudents = async () => {
@@ -223,7 +292,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
             ייבוא תלמידים מקובץ
           </DialogTitle>
           <DialogDescription>
-            העלה קובץ CSV עם ארבע עמודות: שם מלא, שם משתמש, כיתה, קבוצה. הסיסמה תיווצר אוטומטית.
+            העלה קובץ CSV או Excel עם ארבע עמודות: שם מלא, שם משתמש, כיתה, קבוצה. הסיסמה תיווצר אוטומטית.
           </DialogDescription>
         </DialogHeader>
 
@@ -233,24 +302,24 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  <p className="font-medium mb-2">פורמט הקובץ:</p>
+                  <p className="font-medium mb-2">פורמט הקובץ (CSV או Excel):</p>
                   <code className="text-sm bg-muted px-2 py-1 rounded block" dir="ltr">
-                    שם מלא,שם משתמש,כיתה,קבוצה<br/>
-                    ישראל ישראלי,israel.israeli,ח-1,101<br/>
-                    דני כהן,dani.cohen,ח-1,102
+                    שם מלא | שם משתמש | כיתה | קבוצה<br/>
+                    ישראל ישראלי | israel.israeli | ח-1 | 101<br/>
+                    דני כהן | dani.cohen | ח-1 | 102
                   </code>
                   <p className="mt-2 text-sm">
-                    כיתות שלא קיימות ייווצרו אוטומטית. שם המשתמש חייב להכיל אותיות אנגליות קטנות, מספרים ונקודות בלבד.
+                    כיתות שלא קיימות ייווצרו אוטומטית. ניתן להעלות קבצי CSV, TXT או Excel (xlsx, xls).
                   </p>
                 </AlertDescription>
               </Alert>
 
               <div className="space-y-2">
-                <Label>בחר קובץ CSV</Label>
+                <Label>בחר קובץ CSV או Excel</Label>
                 <Input
                   ref={fileInputRef}
                   type="file"
-                  accept=".csv,.txt"
+                  accept=".csv,.txt,.xlsx,.xls"
                   onChange={handleFileUpload}
                   className="cursor-pointer"
                 />
