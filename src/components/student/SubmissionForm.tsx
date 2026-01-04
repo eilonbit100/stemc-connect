@@ -87,6 +87,8 @@ export function SubmissionForm({
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  // Track locally created answers to avoid RLS timing issues
+  const [localAnswerIds, setLocalAnswerIds] = useState<Record<string, string>>({});
 
   const saveAnswer = useSaveAnswer();
   const uploadFile = useUploadFile();
@@ -210,8 +212,12 @@ export function SubmissionForm({
       }
     }
 
+    // Check local state first, then existingAnswers
     const existingAnswer = existingAnswers.find(a => a.question_id === questionId);
-    if (!existingAnswer) {
+    const localAnswerId = localAnswerIds[questionId];
+    const answerId = existingAnswer?.id || localAnswerId;
+
+    if (!answerId) {
       // Create answer first
       try {
         const newAnswer = await saveAnswer.mutateAsync({
@@ -220,6 +226,12 @@ export function SubmissionForm({
           studentNote: answers[questionId] || '',
           submit: false,
         });
+
+        // Save to local state to avoid duplicate creation
+        setLocalAnswerIds(prev => ({ ...prev, [questionId]: newAnswer.id }));
+
+        // Small delay for RLS to recognize the new answer
+        await new Promise(resolve => setTimeout(resolve, 150));
 
         for (const file of Array.from(files)) {
           await uploadFile.mutateAsync({
@@ -237,7 +249,7 @@ export function SubmissionForm({
       for (const file of Array.from(files)) {
         try {
           await uploadFile.mutateAsync({
-            answerId: existingAnswer.id,
+            answerId,
             taskId,
             file,
           });

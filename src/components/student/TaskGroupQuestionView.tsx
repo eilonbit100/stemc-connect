@@ -80,6 +80,8 @@ export function TaskGroupQuestionView({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [hasChanges, setHasChanges] = useState<Record<string, boolean>>({});
   const autoSaveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  // Track locally created answers to avoid RLS timing issues
+  const [localAnswerIds, setLocalAnswerIds] = useState<Record<string, string>>({});
 
   const saveAnswer = useSaveAnswer();
   const uploadFile = useUploadFile();
@@ -190,10 +192,13 @@ export function TaskGroupQuestionView({
       return;
     }
 
-    let existingAnswer = getExistingAnswer(questionId);
+    // Check local state first, then existingAnswers
+    const existingAnswer = getExistingAnswer(questionId);
+    const localAnswerId = localAnswerIds[questionId];
+    let answerId = existingAnswer?.id || localAnswerId;
 
     // Create answer first if it doesn't exist
-    if (!existingAnswer) {
+    if (!answerId) {
       try {
         const newAnswer = await saveAnswer.mutateAsync({
           questionId,
@@ -201,11 +206,13 @@ export function TaskGroupQuestionView({
           studentNote: answers[questionId] || '',
           submit: false,
         });
-        existingAnswer = { 
-          ...newAnswer, 
-          files: [],
-          status: newAnswer.status as AnswerStatus,
-        };
+        
+        // Save to local state to avoid duplicate creation
+        setLocalAnswerIds(prev => ({ ...prev, [questionId]: newAnswer.id }));
+        answerId = newAnswer.id;
+        
+        // Small delay for RLS to recognize the new answer
+        await new Promise(resolve => setTimeout(resolve, 150));
       } catch (error) {
         toast.error('שגיאה ביצירת התשובה');
         event.target.value = '';
@@ -215,7 +222,7 @@ export function TaskGroupQuestionView({
 
     try {
       await uploadFile.mutateAsync({
-        answerId: existingAnswer.id,
+        answerId,
         taskGroupId,
         file,
       });
