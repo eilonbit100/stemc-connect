@@ -1,6 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil } from 'lucide-react';
+import { GraduationCap, LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
@@ -9,6 +9,7 @@ import { useTeacherClasses } from '@/hooks/useAdminData';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 import { useMyTopicPermissions } from '@/hooks/useTeacherTopicPermissions';
+import { useDangerousMessages } from '@/hooks/useDangerousMessages';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
@@ -17,6 +18,7 @@ export default function TeacherDashboard() {
   const { data: pendingCount } = usePendingSubmissionsCount();
   const { data: teacherClasses } = useTeacherClasses();
   const { data: myTopicPermissions } = useMyTopicPermissions();
+  const { newMessagesCount } = useDangerousMessages();
 
   const hasTopicPermissions = !isAdmin && myTopicPermissions && myTopicPermissions.length > 0;
 
@@ -61,6 +63,16 @@ export default function TeacherDashboard() {
       to: '/teacher/reports',
       disabled: false,
     },
+    {
+      title: 'הודעות מסוכנות',
+      description: newMessagesCount > 0 
+        ? `${newMessagesCount} הודעות חדשות לבדיקה`
+        : 'ניהול הודעות חסומות בצ׳אט',
+      icon: AlertTriangle,
+      to: '/admin/dangerous-messages',
+      disabled: false,
+      badge: newMessagesCount > 0 ? newMessagesCount : undefined,
+    },
   ];
 
   // Teacher cards - limited view
@@ -89,6 +101,16 @@ export default function TeacherDashboard() {
       icon: BarChart3,
       to: '/teacher/reports',
       disabled: false,
+    },
+    {
+      title: 'הודעות מסוכנות',
+      description: newMessagesCount > 0 
+        ? `${newMessagesCount} הודעות חדשות לבדיקה`
+        : 'ניהול הודעות חסומות בצ׳אט',
+      icon: AlertTriangle,
+      to: '/teacher/dangerous-messages',
+      disabled: false,
+      badge: newMessagesCount > 0 ? newMessagesCount : undefined,
     },
     // Add content editing card only for teachers with topic permissions
     ...(hasTopicPermissions ? [{

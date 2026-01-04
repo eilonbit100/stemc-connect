@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, X, Loader2, Users } from 'lucide-react';
+import { Send, MessageCircle, X, Loader2, Users, Ban, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useGroupChat, ChatMessage } from '@/hooks/useGroupChat';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
+import { useOnlinePresence } from '@/hooks/useOnlinePresence';
+import { useChatBans } from '@/hooks/useChatBans';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -13,38 +15,116 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface GroupChatProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-function ChatMessageItem({ message, isOwn }: { message: ChatMessage; isOwn: boolean }) {
+// Color palette for avatars based on name
+const avatarColors = [
+  'bg-blue-500',
+  'bg-green-500',
+  'bg-purple-500',
+  'bg-orange-500',
+  'bg-pink-500',
+  'bg-teal-500',
+  'bg-indigo-500',
+  'bg-rose-500',
+];
+
+function getAvatarColor(name: string | null): string {
+  if (!name) return avatarColors[0];
+  const charCode = name.charCodeAt(0) || 0;
+  return avatarColors[charCode % avatarColors.length];
+}
+
+function formatMessageDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) {
+    return 'היום';
+  } else if (date.toDateString() === yesterday.toDateString()) {
+    return 'אתמול';
+  } else {
+    return date.toLocaleDateString('he-IL', { 
+      day: 'numeric', 
+      month: 'short' 
+    });
+  }
+}
+
+function DateSeparator({ date }: { date: string }) {
   return (
-    <div className={cn(
-      "flex flex-col max-w-[80%] mb-3",
-      isOwn ? "ml-auto items-end" : "mr-auto items-start"
-    )}>
-      {!isOwn && (
-        <span className="text-xs text-muted-foreground mb-1 px-2">
-          {message.sender_name}
-        </span>
-      )}
-      <div className={cn(
-        "rounded-2xl px-4 py-2 text-sm",
-        isOwn 
-          ? "bg-primary text-primary-foreground rounded-br-md" 
-          : "bg-muted rounded-bl-md"
-      )}>
-        {message.message}
+    <div className="flex items-center justify-center my-4">
+      <div className="bg-muted px-3 py-1 rounded-full text-xs text-muted-foreground">
+        {formatMessageDate(date)}
       </div>
-      <span className="text-[10px] text-muted-foreground mt-1 px-2">
-        {new Date(message.created_at).toLocaleTimeString('he-IL', { 
-          hour: '2-digit', 
-          minute: '2-digit' 
-        })}
-      </span>
     </div>
+  );
+}
+
+function ChatMessageItem({ 
+  message, 
+  isOwn,
+  showDate,
+  showSender,
+}: { 
+  message: ChatMessage; 
+  isOwn: boolean;
+  showDate?: boolean;
+  showSender?: boolean;
+}) {
+  return (
+    <>
+      {showDate && <DateSeparator date={message.created_at} />}
+      <div className={cn(
+        "flex gap-2 mb-2",
+        isOwn ? "flex-row-reverse" : "flex-row"
+      )}>
+        {/* Avatar */}
+        {!isOwn && showSender && (
+          <Avatar className="h-8 w-8 shrink-0">
+            <AvatarFallback className={cn(
+              "text-xs text-white font-medium",
+              getAvatarColor(message.sender_name || null)
+            )}>
+              {message.sender_name?.charAt(0) || '?'}
+            </AvatarFallback>
+          </Avatar>
+        )}
+        {!isOwn && !showSender && <div className="w-8" />}
+        
+        <div className={cn(
+          "flex flex-col max-w-[75%]",
+          isOwn ? "items-end" : "items-start"
+        )}>
+          {!isOwn && showSender && (
+            <span className="text-xs font-medium text-muted-foreground mb-0.5 px-1">
+              {message.sender_name}
+            </span>
+          )}
+          <div className={cn(
+            "rounded-2xl px-4 py-2 text-sm shadow-sm",
+            isOwn 
+              ? "bg-primary text-primary-foreground rounded-br-sm" 
+              : "bg-card border rounded-bl-sm"
+          )}>
+            {message.message}
+          </div>
+          <span className="text-[10px] text-muted-foreground mt-0.5 px-1">
+            {new Date(message.created_at).toLocaleTimeString('he-IL', { 
+              hour: '2-digit', 
+              minute: '2-digit' 
+            })}
+          </span>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -52,9 +132,17 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
   const { user, profile } = useAuth();
   const { messages, isLoading, isSending, sendMessage, isEnabled } = useGroupChat();
   const { data: groupMembers = [] } = useGroupMembers();
+  const { isUserOnline, onlineCount } = useOnlinePresence();
+  const { isBanned, isCheckingBan } = useChatBans();
   const [inputValue, setInputValue] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // All group members including current user
+  const allMembers = [
+    { user_id: user?.id || '', full_name: profile?.full_name || null, isSelf: true },
+    ...groupMembers.map(m => ({ ...m, isSelf: false }))
+  ];
 
   // Auto scroll to bottom on new messages
   useEffect(() => {
@@ -65,13 +153,13 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
 
   // Focus input when opened
   useEffect(() => {
-    if (isOpen && inputRef.current) {
+    if (isOpen && inputRef.current && !isBanned) {
       inputRef.current.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, isBanned]);
 
   const handleSend = async () => {
-    if (!inputValue.trim() || isSending) return;
+    if (!inputValue.trim() || isSending || isBanned) return;
     
     const text = inputValue;
     setInputValue('');
@@ -90,102 +178,132 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
     }
   };
 
+  // Check if we should show sender name (different from previous message)
+  const shouldShowSender = (index: number): boolean => {
+    if (index === 0) return true;
+    const currentMsg = messages[index];
+    const prevMsg = messages[index - 1];
+    return currentMsg.sender_id !== prevMsg.sender_id;
+  };
+
+  // Check if we should show date separator
+  const shouldShowDate = (index: number): boolean => {
+    if (index === 0) return true;
+    const currentDate = new Date(messages[index].created_at).toDateString();
+    const prevDate = new Date(messages[index - 1].created_at).toDateString();
+    return currentDate !== prevDate;
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 w-80 sm:w-96 bg-card border rounded-2xl shadow-2xl flex flex-col max-h-[70vh] overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-4 left-4 z-50 w-80 sm:w-96 bg-background border rounded-2xl shadow-2xl flex flex-col max-h-[75vh] overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b bg-primary/5">
-        <div className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5 text-primary" />
-          <div>
-            <h3 className="font-semibold">צ'אט קבוצתי</h3>
-            {profile?.group_number && (
-              <span className="text-xs text-muted-foreground">קבוצה {profile.group_number}</span>
+      <div className="flex items-center justify-between p-4 border-b bg-gradient-to-l from-primary/10 to-transparent">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <MessageCircle className="h-6 w-6 text-primary" />
+            {onlineCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
             )}
           </div>
+          <div>
+            <h3 className="font-semibold text-base">צ'אט קבוצתי</h3>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>קבוצה {profile?.group_number}</span>
+              <span>•</span>
+              <span className="flex items-center gap-1">
+                <Circle className="h-2 w-2 fill-green-500 text-green-500" />
+                {onlineCount} מחוברים
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Group Members */}
-          <div className="flex items-center -space-x-2 rtl:space-x-reverse">
-            {groupMembers.slice(0, 3).map((member) => (
-              <Tooltip key={member.user_id}>
-                <TooltipTrigger asChild>
-                  <Avatar className="h-7 w-7 border-2 border-background cursor-pointer">
-                    <AvatarFallback className="text-xs bg-secondary text-secondary-foreground">
+        <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {/* Members bar */}
+      <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/30 overflow-x-auto">
+        <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="flex items-center gap-1">
+          {allMembers.map((member) => (
+            <Tooltip key={member.user_id}>
+              <TooltipTrigger asChild>
+                <div className="relative">
+                  <Avatar className={cn(
+                    "h-7 w-7 border-2 cursor-pointer transition-all",
+                    member.isSelf ? "border-primary" : "border-background",
+                    isUserOnline(member.user_id) && "ring-2 ring-green-500 ring-offset-1"
+                  )}>
+                    <AvatarFallback className={cn(
+                      "text-xs text-white font-medium",
+                      getAvatarColor(member.full_name)
+                    )}>
                       {member.full_name?.charAt(0) || '?'}
                     </AvatarFallback>
                   </Avatar>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{member.full_name}</p>
-                </TooltipContent>
-              </Tooltip>
-            ))}
-            {groupMembers.length > 3 && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Avatar className="h-7 w-7 border-2 border-background cursor-pointer">
-                    <AvatarFallback className="text-xs bg-muted text-muted-foreground">
-                      +{groupMembers.length - 3}
-                    </AvatarFallback>
-                  </Avatar>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <div className="space-y-1">
-                    {groupMembers.slice(3).map((member) => (
-                      <p key={member.user_id}>{member.full_name}</p>
-                    ))}
-                  </div>
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {/* Current user */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Avatar className="h-7 w-7 border-2 border-primary cursor-pointer">
-                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                    {profile?.full_name?.charAt(0) || 'א'}
-                  </AvatarFallback>
-                </Avatar>
+                  {isUserOnline(member.user_id) && (
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
+                  )}
+                </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{profile?.full_name} (את/ה)</p>
+                <p className="flex items-center gap-2">
+                  {member.full_name || 'משתמש'}
+                  {member.isSelf && <span className="text-muted-foreground">(את/ה)</span>}
+                  {isUserOnline(member.user_id) && (
+                    <span className="text-green-500 text-xs">● מחובר</span>
+                  )}
+                </p>
               </TooltipContent>
             </Tooltip>
-          </div>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="h-4 w-4" />
-          </Button>
+          ))}
         </div>
       </div>
 
       {/* Messages */}
-      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+      <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollRef}>
         {!isEnabled ? (
           <div className="flex items-center justify-center h-32 text-muted-foreground text-sm text-center">
             הצ'אט זמין רק לתלמידים בקבוצה
           </div>
-        ) : isLoading ? (
+        ) : isLoading || isCheckingBan ? (
           <div className="flex items-center justify-center h-32">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex items-center justify-center h-32 text-muted-foreground text-sm text-center">
-            אין הודעות עדיין.<br />היו הראשונים לכתוב! 💬
+          <div className="flex flex-col items-center justify-center h-32 text-muted-foreground text-sm text-center gap-2">
+            <MessageCircle className="h-8 w-8 opacity-50" />
+            <div>
+              אין הודעות עדיין.<br />היו הראשונים לכתוב! 💬
+            </div>
           </div>
         ) : (
-          <div className="space-y-1">
-            {messages.map((msg) => (
+          <div>
+            {messages.map((msg, index) => (
               <ChatMessageItem 
                 key={msg.id} 
                 message={msg} 
                 isOwn={msg.sender_id === user?.id}
+                showDate={shouldShowDate(index)}
+                showSender={shouldShowSender(index)}
               />
             ))}
           </div>
         )}
       </ScrollArea>
+
+      {/* Banned notice */}
+      {isBanned && (
+        <Alert variant="destructive" className="m-3 mb-0">
+          <Ban className="h-4 w-4" />
+          <AlertDescription>
+            הגישה שלך לצ'אט הוגבלה. פנה למחנך הכיתה.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Input */}
       {isEnabled && (
@@ -196,14 +314,14 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="כתבו הודעה..."
-              disabled={isSending}
+              placeholder={isBanned ? "אין אפשרות לשלוח הודעות" : "כתבו הודעה..."}
+              disabled={isSending || isBanned}
               className="flex-1"
               dir="rtl"
             />
             <Button 
               onClick={handleSend} 
-              disabled={!inputValue.trim() || isSending}
+              disabled={!inputValue.trim() || isSending || isBanned}
               size="icon"
             >
               {isSending ? (
@@ -213,9 +331,11 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
               )}
             </Button>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            ההודעות נבדקות אוטומטית לשמירה על שיח הולם
-          </p>
+          {!isBanned && (
+            <p className="text-[10px] text-muted-foreground mt-2 text-center">
+              ההודעות נבדקות אוטומטית לשמירה על שיח הולם
+            </p>
+          )}
         </div>
       )}
     </div>
