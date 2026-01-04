@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DOMPurify from 'dompurify';
 import {
   Table,
   TableBody,
@@ -339,17 +340,31 @@ export function SubmissionsTable() {
 
               {/* Question */}
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground mb-1">שאלה:</p>
-                <p className="font-medium">{selectedSubmission.question_text}</p>
+                <p className="text-sm text-muted-foreground mb-2">שאלה:</p>
+                <div 
+                  className="prose prose-sm dark:prose-invert max-w-none font-medium"
+                  dir="rtl"
+                  dangerouslySetInnerHTML={{ 
+                    __html: DOMPurify.sanitize(selectedSubmission.question_text) 
+                  }}
+                />
               </div>
 
               {/* Student Answer */}
               <div className="space-y-2">
                 <p className="text-sm font-medium">תשובת התלמיד:</p>
                 <div className="p-4 rounded-lg border bg-card">
-                  <p className="whitespace-pre-wrap">
-                    {selectedSubmission.student_note || 'לא הוזנה תשובה'}
-                  </p>
+                  {selectedSubmission.student_note ? (
+                    <div 
+                      className="prose prose-sm dark:prose-invert max-w-none"
+                      dir="rtl"
+                      dangerouslySetInnerHTML={{ 
+                        __html: DOMPurify.sanitize(selectedSubmission.student_note) 
+                      }}
+                    />
+                  ) : (
+                    <p className="text-muted-foreground">לא הוזנה תשובה</p>
+                  )}
                 </div>
               </div>
 
