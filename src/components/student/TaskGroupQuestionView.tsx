@@ -301,7 +301,7 @@ export function TaskGroupQuestionView({
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Progress Bar */}
       {totalQuestions > 0 && (
-        <Card className="bg-card/50">
+        <Card className="bg-card">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium">התקדמות</span>
