@@ -23,24 +23,56 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+
     <!-- UserWay Accessibility Widget -->
     <script>
-      (function(d){
+      (function (d) {
         var s = d.createElement("script");
         s.setAttribute("data-account", "cA0OesGTMI");
         s.setAttribute("src", "https://cdn.userway.org/widget.js");
+        s.async = true;
+        s.onload = function () {
+          console.log("[UserWay] widget.js loaded");
+        };
+        s.onerror = function (e) {
+          console.error("[UserWay] widget.js failed to load", e);
+        };
         (d.body || d.head).appendChild(s);
       })(document);
-    </script>
-    <style>
-      /* Position UserWay button on left side, above chat button */
-      .uwy.userway_p5,
-      .uwy.userway_p6,
-      .userway_buttons_wrapper {
-        right: auto !important;
-        left: 20px !important;
-        bottom: 100px !important;
+
+      function positionUserWayButton() {
+        var el =
+          document.querySelector("#userwayAccessibilityIcon") ||
+          document.querySelector("div.userway") ||
+          document.querySelector(".userway_p5") ||
+          document.querySelector(".userway_p6") ||
+          document.querySelector(".userway_buttons_wrapper");
+
+        if (!el) {
+          console.warn("[UserWay] button element not found yet");
+          return false;
+        }
+
+        el.style.left = "20px";
+        el.style.right = "auto";
+        el.style.bottom = "100px";
+        el.style.zIndex = "2147483647";
+        return true;
       }
-    </style>
+
+      document.addEventListener("userway:render_completed", function () {
+        console.log("[UserWay] render completed");
+        positionUserWayButton();
+      });
+
+      // Fallback: try positioning a few times after load
+      var tries = 0;
+      var interval = setInterval(function () {
+        tries++;
+        if (positionUserWayButton() || tries >= 10) {
+          clearInterval(interval);
+        }
+      }, 800);
+    </script>
   </body>
 </html>
