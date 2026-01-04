@@ -89,6 +89,8 @@ export function SubmissionForm({
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   // Track locally created answers to avoid RLS timing issues
   const [localAnswerIds, setLocalAnswerIds] = useState<Record<string, string>>({});
+  // Track files currently being uploaded per question
+  const [uploadingFiles, setUploadingFiles] = useState<Record<string, string[]>>({});
 
   const saveAnswer = useSaveAnswer();
   const uploadFile = useUploadFile();
@@ -212,10 +214,24 @@ export function SubmissionForm({
       }
     }
 
+    const fileNames = Array.from(files).map(f => f.name);
+    // Add files to uploading state
+    setUploadingFiles(prev => ({
+      ...prev,
+      [questionId]: [...(prev[questionId] || []), ...fileNames],
+    }));
+
     // Check local state first, then existingAnswers
     const existingAnswer = existingAnswers.find(a => a.question_id === questionId);
     const localAnswerId = localAnswerIds[questionId];
     const answerId = existingAnswer?.id || localAnswerId;
+
+    const removeFromUploading = (name: string) => {
+      setUploadingFiles(prev => ({
+        ...prev,
+        [questionId]: (prev[questionId] || []).filter(n => n !== name),
+      }));
+    };
 
     if (!answerId) {
       // Create answer first
@@ -234,14 +250,20 @@ export function SubmissionForm({
         await new Promise(resolve => setTimeout(resolve, 150));
 
         for (const file of Array.from(files)) {
-          await uploadFile.mutateAsync({
-            answerId: newAnswer.id,
-            taskId,
-            file,
-          });
+          try {
+            await uploadFile.mutateAsync({
+              answerId: newAnswer.id,
+              taskId,
+              file,
+            });
+          } finally {
+            removeFromUploading(file.name);
+          }
         }
         toast.success('הקבצים הועלו בהצלחה');
       } catch (error) {
+        // Clear all uploading files on error
+        setUploadingFiles(prev => ({ ...prev, [questionId]: [] }));
         toast.error(getUploadErrorMessage(error));
       }
     } else {
@@ -256,6 +278,8 @@ export function SubmissionForm({
         } catch (error) {
           failed += 1;
           toast.error(`${file.name}: ${getUploadErrorMessage(error)}`);
+        } finally {
+          removeFromUploading(file.name);
         }
       }
       if (failed === 0) toast.success('הקבצים הועלו בהצלחה');
@@ -386,6 +410,24 @@ export function SubmissionForm({
                     <Badge variant="outline" className="text-lg px-3 py-1">
                       ציון: {existingAnswer.grade}
                     </Badge>
+                  </div>
+                )}
+
+                {/* Uploading Files */}
+                {uploadingFiles[question.id]?.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-primary">מעלה קבצים...</p>
+                    <div className="flex flex-wrap gap-2">
+                      {uploadingFiles[question.id].map((fileName, idx) => (
+                        <div 
+                          key={`uploading-${idx}`}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 text-sm animate-pulse"
+                        >
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                          <span className="truncate max-w-[150px]">{fileName}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 

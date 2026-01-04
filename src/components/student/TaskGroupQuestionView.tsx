@@ -82,6 +82,8 @@ export function TaskGroupQuestionView({
   const autoSaveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
   // Track locally created answers to avoid RLS timing issues
   const [localAnswerIds, setLocalAnswerIds] = useState<Record<string, string>>({});
+  // Track files currently being uploaded per question
+  const [uploadingFiles, setUploadingFiles] = useState<Record<string, string[]>>({});
 
   const saveAnswer = useSaveAnswer();
   const uploadFile = useUploadFile();
@@ -192,6 +194,19 @@ export function TaskGroupQuestionView({
       return;
     }
 
+    // Add file to uploading state
+    setUploadingFiles(prev => ({
+      ...prev,
+      [questionId]: [...(prev[questionId] || []), file.name],
+    }));
+
+    const removeFromUploading = () => {
+      setUploadingFiles(prev => ({
+        ...prev,
+        [questionId]: (prev[questionId] || []).filter(n => n !== file.name),
+      }));
+    };
+
     // Check local state first, then existingAnswers
     const existingAnswer = getExistingAnswer(questionId);
     const localAnswerId = localAnswerIds[questionId];
@@ -214,6 +229,7 @@ export function TaskGroupQuestionView({
         // Small delay for RLS to recognize the new answer
         await new Promise(resolve => setTimeout(resolve, 150));
       } catch (error) {
+        removeFromUploading();
         toast.error('שגיאה ביצירת התשובה');
         event.target.value = '';
         return;
@@ -230,6 +246,8 @@ export function TaskGroupQuestionView({
     } catch (error) {
       const message = error instanceof Error ? error.message : 'שגיאה בהעלאת הקובץ';
       toast.error(message);
+    } finally {
+      removeFromUploading();
     }
 
     // Reset input
@@ -394,6 +412,24 @@ export function TaskGroupQuestionView({
                       disabled={!isEditable}
                     />
                   </div>
+
+                  {/* Uploading Files */}
+                  {uploadingFiles[question.id]?.length > 0 && (
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-primary">מעלה קבצים...</label>
+                      <div className="flex flex-wrap gap-2">
+                        {uploadingFiles[question.id].map((fileName, idx) => (
+                          <div 
+                            key={`uploading-${idx}`}
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 text-sm animate-pulse"
+                          >
+                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                            <span className="max-w-[150px] truncate">{fileName}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Existing Files */}
                   {existingAnswer?.files && existingAnswer.files.length > 0 && (
