@@ -91,14 +91,14 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/admin/topics"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <TopicsManagementPage />
-                </ProtectedRoute>
-              }
-            />
+        <Route
+          path="/admin/topics"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+              <TopicsManagementPage />
+            </ProtectedRoute>
+          }
+        />
 
             {/* Teacher Routes */}
             <Route

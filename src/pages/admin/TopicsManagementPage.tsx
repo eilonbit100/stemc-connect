@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +45,8 @@ import {
   Question,
 } from '@/hooks/useTopicsManagement';
 import { RichTextEditor } from '@/components/admin/RichTextEditor';
+import { useAuth } from '@/hooks/useAuth';
+import { useMyTopicPermissions } from '@/hooks/useTeacherTopicPermissions';
 
 const topicIcons = [
   { icon: '🚀', label: 'חלל' },
@@ -68,6 +70,8 @@ type ViewMode = 'topics' | 'taskGroups' | 'questions';
 
 export default function TopicsManagementPage() {
   const navigate = useNavigate();
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
   
   // View state
   const [viewMode, setViewMode] = useState<ViewMode>('topics');
@@ -76,8 +80,17 @@ export default function TopicsManagementPage() {
 
   // Data hooks
   const { data: topics, isLoading: topicsLoading } = useTopics();
+  const { data: myPermissions, isLoading: permissionsLoading } = useMyTopicPermissions();
   const { data: taskGroups, isLoading: taskGroupsLoading } = useTaskGroups(selectedTopic?.id);
   const { data: questions, isLoading: questionsLoading } = useQuestionsByTaskGroup(selectedTaskGroup?.id);
+
+  // Filter topics for teachers - show only topics they have permission for
+  const filteredTopics = useMemo(() => {
+    if (isAdmin) return topics;
+    if (!topics || !myPermissions) return [];
+    const allowedTopicIds = new Set(myPermissions.map(p => p.topic_id));
+    return topics.filter(t => allowedTopicIds.has(t.id));
+  }, [topics, myPermissions, isAdmin]);
 
   // Mutation hooks
   const createTopic = useCreateTopic();
@@ -287,7 +300,7 @@ export default function TopicsManagementPage() {
     setEditQuestionOpen(true);
   };
 
-  const isLoading = viewMode === 'topics' ? topicsLoading : 
+  const isLoading = viewMode === 'topics' ? (topicsLoading || (!isAdmin && permissionsLoading)) : 
                    viewMode === 'taskGroups' ? taskGroupsLoading : questionsLoading;
 
   if (isLoading) {
@@ -348,7 +361,7 @@ export default function TopicsManagementPage() {
             </div>
           </div>
           
-          {viewMode === 'topics' && (
+          {viewMode === 'topics' && isAdmin && (
             <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }} className="gap-2">
               <Plus className="h-4 w-4" />
               תחום חדש
@@ -399,7 +412,7 @@ export default function TopicsManagementPage() {
         {/* Topics Grid */}
         {viewMode === 'topics' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {topics?.map((topic) => (
+            {filteredTopics?.map((topic) => (
               <div
                 key={topic.id}
                 className="relative rounded-2xl border bg-card p-6 transition-all duration-300 hover:shadow-lg cursor-pointer"
@@ -422,43 +435,50 @@ export default function TopicsManagementPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center gap-2 flex-row-reverse">
-                  <span className="text-sm text-muted-foreground">
-                    {topic.is_enabled ? 'פעיל' : 'לא פעיל'}
-                  </span>
-                  <Switch
-                    checked={topic.is_enabled}
-                    onCheckedChange={() => handleToggleTopic(topic)}
-                  />
+                {/* Only show admin controls for admins */}
+                {isAdmin && (
+                  <div className="flex items-center justify-between pt-4 border-t" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-2 flex-row-reverse">
+                    <span className="text-sm text-muted-foreground">
+                      {topic.is_enabled ? 'פעיל' : 'לא פעיל'}
+                    </span>
+                    <Switch
+                      checked={topic.is_enabled}
+                      onCheckedChange={() => handleToggleTopic(topic)}
+                    />
+                    </div>
+                    
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEditTopicDialog(topic)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => { setEditingTopic(topic); setDeleteTopicOpen(true); }}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                  
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => openEditTopicDialog(topic)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => { setEditingTopic(topic); setDeleteTopicOpen(true); }}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+                )}
               </div>
             ))}
 
-            {(!topics || topics.length === 0) && (
+            {(!filteredTopics || filteredTopics.length === 0) && (
               <div className="col-span-full text-center py-12">
                 <BookOpen className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold">אין תחומים עדיין</h3>
-                <p className="text-muted-foreground mb-4">צור תחום חדש כדי להתחיל</p>
-                <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }}>
-                  <Plus className="h-4 w-4 ml-2" />
-                  צור תחום ראשון
-                </Button>
+                <h3 className="text-lg font-semibold">{isAdmin ? 'אין תחומים עדיין' : 'אין לך הרשאות לנושאים'}</h3>
+                <p className="text-muted-foreground mb-4">
+                  {isAdmin ? 'צור תחום חדש כדי להתחיל' : 'פנה למנהל המערכת לקבלת הרשאות'}
+                </p>
+                {isAdmin && (
+                  <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }}>
+                    <Plus className="h-4 w-4 ml-2" />
+                    צור תחום ראשון
+                  </Button>
+                )}
               </div>
             )}
           </div>
