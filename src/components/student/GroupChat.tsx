@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/tooltip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
+const MAX_MESSAGE_LENGTH = 500;
+
 interface GroupChatProps {
   isOpen: boolean;
   onClose: () => void;
@@ -158,8 +160,12 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
     }
   }, [isOpen, isBanned]);
 
+  const remainingChars = MAX_MESSAGE_LENGTH - inputValue.length;
+  const showCharCount = inputValue.length > 400;
+  const isOverLimit = inputValue.length > MAX_MESSAGE_LENGTH;
+
   const handleSend = async () => {
-    if (!inputValue.trim() || isSending || isBanned) return;
+    if (!inputValue.trim() || isSending || isBanned || isOverLimit) return;
     
     const text = inputValue;
     setInputValue('');
@@ -309,19 +315,30 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       {isEnabled && (
         <div className="p-3 border-t bg-background">
           <div className="flex gap-2">
-            <Input
-              ref={inputRef}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={isBanned ? "אין אפשרות לשלוח הודעות" : "כתבו הודעה..."}
-              disabled={isSending || isBanned}
-              className="flex-1"
-              dir="rtl"
-            />
+            <div className="flex-1 relative">
+              <Input
+                ref={inputRef}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value.slice(0, MAX_MESSAGE_LENGTH + 50))}
+                onKeyDown={handleKeyDown}
+                placeholder={isBanned ? "אין אפשרות לשלוח הודעות" : "כתבו הודעה..."}
+                disabled={isSending || isBanned}
+                className={cn("w-full", isOverLimit && "border-destructive focus-visible:ring-destructive")}
+                dir="rtl"
+                maxLength={MAX_MESSAGE_LENGTH + 50}
+              />
+              {showCharCount && (
+                <span className={cn(
+                  "absolute left-2 top-1/2 -translate-y-1/2 text-xs font-medium",
+                  isOverLimit ? "text-destructive" : remainingChars < 50 ? "text-warning" : "text-muted-foreground"
+                )}>
+                  {remainingChars}
+                </span>
+              )}
+            </div>
             <Button 
               onClick={handleSend} 
-              disabled={!inputValue.trim() || isSending || isBanned}
+              disabled={!inputValue.trim() || isSending || isBanned || isOverLimit}
               size="icon"
             >
               {isSending ? (
@@ -333,7 +350,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
           </div>
           {!isBanned && (
             <p className="text-[10px] text-muted-foreground mt-2 text-center">
-              ההודעות נבדקות אוטומטית לשמירה על שיח הולם
+              ההודעות נבדקות אוטומטית לשמירה על שיח הולם • מקסימום {MAX_MESSAGE_LENGTH} תווים
             </p>
           )}
         </div>
