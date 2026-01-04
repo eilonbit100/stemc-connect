@@ -44,10 +44,10 @@ export function TaskGroupCard({
         "w-full p-5 rounded-xl border-2 transition-all duration-300",
         "flex items-center justify-between gap-4 text-right",
         isNotSelected
-          ? "bg-muted/20 border-border/20 cursor-not-allowed opacity-50"
+          ? "bg-muted border-border/20 cursor-not-allowed opacity-50"
           : isLocked 
-            ? "bg-muted/30 border-border/30 cursor-not-allowed opacity-60"
-            : "bg-card/50 border-border/50 hover:border-primary/50 hover:shadow-elegant"
+            ? "bg-muted border-border/30 cursor-not-allowed opacity-60"
+            : "bg-card border-border/50 hover:border-primary/50 hover:shadow-elegant"
       )}
     >
       <div className="flex items-center gap-4">

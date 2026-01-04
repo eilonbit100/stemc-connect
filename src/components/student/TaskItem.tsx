@@ -45,8 +45,8 @@ export function TaskItem({ title, description, status, onClick }: TaskItemProps)
       onClick={onClick}
       className={cn(
         "w-full p-4 rounded-xl border transition-all duration-200",
-        "bg-card/30 border-border/30 hover:border-border/60",
-        onClick && "cursor-pointer hover:bg-card/50 group"
+        "bg-card border-border/30 hover:border-border/60",
+        onClick && "cursor-pointer hover:shadow-elegant group"
       )}
     >
       <div className="flex items-center justify-between gap-4">
