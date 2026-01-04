@@ -271,16 +271,11 @@
 }
 
 /* UserWay Widget positioning - left side above chat button */
+#userwayAccessibilityIcon,
+div.userway,
 .userway_p5,
 .userway_p6,
-.userway_buttons_wrapper,
-div[class*="userway"] {
-  right: auto !important;
-  left: 20px !important;
-  bottom: 100px !important;
-}
-
-#userwayAccessibilityIcon {
+.userway_buttons_wrapper {
   right: auto !important;
   left: 20px !important;
   bottom: 100px !important;
