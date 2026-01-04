@@ -43,6 +43,20 @@ serve(async (req) => {
       });
     }
 
+    // Validate message length to prevent spam
+    const MAX_MESSAGE_LENGTH = 500;
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      console.log(`Message too long: ${message.length} chars (max: ${MAX_MESSAGE_LENGTH})`);
+      return new Response(JSON.stringify({
+        success: false,
+        approved: false,
+        reason: `ההודעה ארוכה מדי (${message.length} תווים). מקסימום ${MAX_MESSAGE_LENGTH} תווים.`,
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Service client for database operations
     const serviceClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
