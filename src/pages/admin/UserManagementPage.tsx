@@ -16,9 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Shield } from 'lucide-react';
-import { TeacherPermissionsDialog } from '@/components/admin/TeacherPermissionsDialog';
-import { useTeacherPermissions } from '@/hooks/useTeacherPermissions';
+import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
+import { useTeacherPermissions, useUpdateTeacherPermission } from '@/hooks/useTeacherPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
 type AppRole = Database['public']['Enums']['app_role'];
@@ -71,9 +70,17 @@ function TeacherRow({
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
   onDeleteUser: (userId: string, userName: string) => void;
 }) {
-  const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
   const { data: permissions } = useTeacherPermissions();
+  const updatePermission = useUpdateTeacherPermission();
   const teacherPermission = permissions?.find(p => p.teacher_id === teacher.user_id);
+  
+  const handlePermissionToggle = (permissionType: 'can_manage_questions') => {
+    const currentValue = teacherPermission?.[permissionType] ?? false;
+    updatePermission.mutate({
+      teacherId: teacher.user_id,
+      canManageQuestions: !currentValue,
+    });
+  };
   
   const {
     data: teacherClassIds
@@ -133,20 +140,28 @@ function TeacherRow({
       </TableCell>
       <TableCell>
         {teacher.role === 'teacher' ? (
-          <div className="flex items-center gap-2">
-            {teacherPermission?.can_manage_questions && (
-              <Badge variant="secondary" className="text-xs">ניהול שאלות</Badge>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setPermissionsDialogOpen(true)}
-              title="ניהול הרשאות"
-            >
-              <Shield className="h-4 w-4" />
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="h-8 gap-2 min-w-[120px] justify-between">
+                <span className="truncate">
+                  {teacherPermission?.can_manage_questions ? 'ניהול שאלות' : 'ללא הרשאות'}
+                </span>
+                <MoreHorizontal className="h-4 w-4 shrink-0" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48 bg-card border shadow-lg z-50">
+              <DropdownMenuItem 
+                className="flex items-center gap-2 cursor-pointer" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  handlePermissionToggle('can_manage_questions');
+                }}
+              >
+                <Checkbox checked={teacherPermission?.can_manage_questions ?? false} className="pointer-events-none" />
+                <span>ניהול שאלות</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : (
           <Badge variant="default" className="text-xs">הרשאות מלאות</Badge>
         )}
@@ -181,14 +196,6 @@ function TeacherRow({
         </DropdownMenu>
       </TableCell>
       
-      {teacher.role === 'teacher' && (
-        <TeacherPermissionsDialog
-          open={permissionsDialogOpen}
-          onOpenChange={setPermissionsDialogOpen}
-          teacherId={teacher.user_id}
-          teacherName={teacher.full_name || 'ללא שם'}
-        />
-      )}
     </TableRow>;
 }
 export default function UserManagementPage() {
