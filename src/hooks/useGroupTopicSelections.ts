@@ -57,7 +57,7 @@ export function useSelectableTaskGroups(topicId: string | undefined) {
         .from('task_groups')
         .select('id, name, icon, order')
         .eq('topic_id', topicId)
-        .gt('order', 1) // order > 1 means not mandatory
+        .gte('order', 2) // order >= 2 means not mandatory (avoiding conflict with .order())
         .order('order', { ascending: true });
 
       if (error) throw error;
