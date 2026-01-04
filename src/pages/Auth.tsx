@@ -167,9 +167,7 @@ export default function Auth() {
 
       {/* Logo and Title */}
       <div className="flex flex-col items-center gap-4 mb-6 animate-fade-in relative z-10">
-        <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center shadow-elegant">
-          <span className="text-3xl">🎓</span>
-        </div>
+        <span className="text-6xl">🎓</span>
         <div className="text-center">
           <h1 className="text-2xl font-rubik font-bold text-gradient">StemC</h1>
           <p className="text-muted-foreground text-sm">בית ספר קיסריה</p>
