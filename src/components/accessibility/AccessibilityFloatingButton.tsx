@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Accessibility } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,46 +22,63 @@ function positionUserWay(el: HTMLElement) {
 }
 
 export function AccessibilityFloatingButton() {
+  const [mounted, setMounted] = useState(false);
+
   const findUserWayElement = useMemo(() => {
     return () => document.querySelector(USERWAY_SELECTORS) as HTMLElement | null;
   }, []);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // If UserWay is present but off-screen, keep trying to position it.
   useEffect(() => {
+    if (!mounted) return;
+
     const intervalId = window.setInterval(() => {
       const el = findUserWayElement();
       if (el) positionUserWay(el);
     }, 1200);
 
     return () => window.clearInterval(intervalId);
-  }, [findUserWayElement]);
+  }, [findUserWayElement, mounted]);
 
-  const handleClick = () => {
+  const handlePress = () => {
+    console.log("[AccessibilityFloatingButton] pressed");
+
+    toast.message("נגישות", {
+      description: "מנסה לפתוח את תפריט הנגישות…",
+      duration: 1500,
+    });
+
     const el = findUserWayElement();
-
     if (el) {
       positionUserWay(el);
       el.click();
       return;
     }
 
-    toast.error("כפתור הנגישות לא נטען", {
+    toast.error("תפריט הנגישות לא נטען", {
       description:
         "ייתכן שחוסם פרסומות/הגדרות אבטחה חוסמים את UserWay, או שה-Account ID לא תקין.",
       duration: 6000,
     });
   };
 
-  return (
+  const button = (
     <Button
       type="button"
-      onClick={handleClick}
+      onPointerDown={handlePress}
+      onClick={handlePress}
       size="icon"
-      className="fixed bottom-20 left-4 z-50 h-14 w-14 rounded-full shadow-elegant"
+      className="fixed bottom-20 left-4 z-[2147483647] h-14 w-14 rounded-full shadow-elegant pointer-events-auto"
       aria-label="נגישות"
       title="נגישות"
     >
       <Accessibility className="h-6 w-6" />
     </Button>
   );
+
+  return mounted ? createPortal(button, document.body) : null;
 }
