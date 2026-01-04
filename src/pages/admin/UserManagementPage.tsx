@@ -16,7 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
+import { GraduationCap, LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Shield } from 'lucide-react';
+import { TeacherPermissionsDialog } from '@/components/admin/TeacherPermissionsDialog';
+import { useTeacherPermissions } from '@/hooks/useTeacherPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
 type AppRole = Database['public']['Enums']['app_role'];
@@ -69,6 +71,10 @@ function TeacherRow({
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
   onDeleteUser: (userId: string, userName: string) => void;
 }) {
+  const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
+  const { data: permissions } = useTeacherPermissions();
+  const teacherPermission = permissions?.find(p => p.teacher_id === teacher.user_id);
+  
   const {
     data: teacherClassIds
   } = useTeacherClasses(teacher.user_id);
@@ -126,6 +132,26 @@ function TeacherRow({
         </DropdownMenu>
       </TableCell>
       <TableCell>
+        {teacher.role === 'teacher' ? (
+          <div className="flex items-center gap-2">
+            {teacherPermission?.can_manage_questions && (
+              <Badge variant="secondary" className="text-xs">ניהול שאלות</Badge>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setPermissionsDialogOpen(true)}
+              title="ניהול הרשאות"
+            >
+              <Shield className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : (
+          <Badge variant="default" className="text-xs">הרשאות מלאות</Badge>
+        )}
+      </TableCell>
+      <TableCell>
         <Badge variant={teacher.is_active ? 'default' : 'secondary'}>
           {teacher.is_active ? 'פעיל' : 'מושבת'}
         </Badge>
@@ -154,6 +180,15 @@ function TeacherRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
+      
+      {teacher.role === 'teacher' && (
+        <TeacherPermissionsDialog
+          open={permissionsDialogOpen}
+          onOpenChange={setPermissionsDialogOpen}
+          teacherId={teacher.user_id}
+          teacherName={teacher.full_name || 'ללא שם'}
+        />
+      )}
     </TableRow>;
 }
 export default function UserManagementPage() {
@@ -404,17 +439,18 @@ export default function UserManagementPage() {
                     <TableHead className="text-right">סיסמה</TableHead>
                     <TableHead className="text-right">תפקיד</TableHead>
                     <TableHead className="text-right">כיתות מוקצות</TableHead>
+                    <TableHead className="text-right">הרשאות</TableHead>
                     <TableHead className="text-right">סטטוס</TableHead>
                     <TableHead className="text-right w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoading ? <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                         טוען...
                       </TableCell>
                     </TableRow> : teachersAndAdmins?.length === 0 ? <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                         לא נמצאו מורים או מנהלים
                       </TableCell>
                     </TableRow> : teachersAndAdmins?.map(teacher => <TeacherRow key={teacher.id} teacher={teacher} classes={classes || []} profile={profile} onRoleChange={handleRoleChange} onToggleActive={handleToggleActive} onClassToggle={handleTeacherClassToggle} onDeleteUser={(userId, userName) => setDeleteUserDialog({
