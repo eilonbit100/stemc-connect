@@ -8,6 +8,7 @@ import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
 import Gapcursor from '@tiptap/extension-gapcursor';
+import Image from '@tiptap/extension-image';
 import { Button } from '@/components/ui/button';
 import { 
   Popover,
@@ -32,8 +33,12 @@ import {
   Rows,
   Columns,
   ArrowDown,
+  ImageIcon,
+  Loader2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface RichTextEditorProps {
   content: string;
@@ -44,6 +49,8 @@ interface RichTextEditorProps {
 export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכן...' }: RichTextEditorProps) {
   const [tablePopoverOpen, setTablePopoverOpen] = useState(false);
   const [hoveredCell, setHoveredCell] = useState({ rows: 0, cols: 0 });
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -69,6 +76,13 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       Placeholder.configure({
         placeholder,
       }),
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: {
+          class: 'question-image',
+        },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -79,6 +93,35 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         class: 'prose prose-sm max-w-none min-h-[200px] p-4 focus:outline-none',
         dir: 'rtl',
       },
+      handleDrop: (view, event, slice, moved) => {
+        if (!moved && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+          const files = Array.from(event.dataTransfer.files);
+          const images = files.filter(file => file.type.startsWith('image/'));
+          
+          if (images.length > 0) {
+            event.preventDefault();
+            images.forEach(file => handleImageUpload(file));
+            return true;
+          }
+        }
+        return false;
+      },
+      handlePaste: (view, event) => {
+        const items = event.clipboardData?.items;
+        if (items) {
+          for (const item of Array.from(items)) {
+            if (item.type.startsWith('image/')) {
+              event.preventDefault();
+              const file = item.getAsFile();
+              if (file) {
+                handleImageUpload(file);
+              }
+              return true;
+            }
+          }
+        }
+        return false;
+      },
     },
   });
 
@@ -87,6 +130,68 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       editor.commands.setContent(content);
     }
   }, [content, editor]);
+
+  const handleImageUpload = async (file: File) => {
+    if (!editor) return;
+    
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('הקובץ גדול מדי. גודל מקסימלי: 5MB');
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('סוג קובץ לא נתמך. השתמש ב-JPEG, PNG, GIF או WebP');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `questions/${fileName}`;
+
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('question-images')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('question-images')
+        .getPublicUrl(filePath);
+
+      // Insert image into editor
+      editor.chain().focus().setImage({ src: publicUrl }).run();
+      toast.success('התמונה הועלתה בהצלחה');
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      toast.error('שגיאה בהעלאת התמונה: ' + (error.message || 'נסה שוב'));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      Array.from(files).forEach(file => handleImageUpload(file));
+    }
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   if (!editor) {
     return null;
@@ -151,6 +256,16 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
 
   return (
     <div className="border border-input rounded-md overflow-hidden bg-background">
+      {/* Hidden file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        multiple
+        className="hidden"
+        onChange={handleFileSelect}
+      />
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1 p-2 border-b border-input bg-muted/30">
         {/* Text Formatting */}
@@ -291,6 +406,25 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
               </div>
             </PopoverContent>
           </Popover>
+        </div>
+
+        {/* Image Upload */}
+        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            title="הוסף תמונה"
+          >
+            {isUploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImageIcon className="h-4 w-4" />
+            )}
+          </Button>
         </div>
 
         {/* Undo/Redo */}
@@ -492,6 +626,14 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         </div>
       )}
 
+      {/* Upload hint */}
+      {isUploading && (
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-input bg-primary/5">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span className="text-sm text-muted-foreground">מעלה תמונה...</span>
+        </div>
+      )}
+
       {/* Editor */}
       <EditorContent editor={editor} className="[&_.ProseMirror]:min-h-[150px] [&_.ProseMirror]:p-4" />
 
@@ -590,6 +732,37 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         }
         .ProseMirror:focus {
           outline: none;
+        }
+        /* Image styles */
+        .ProseMirror img.question-image {
+          max-width: 100%;
+          height: auto;
+          border-radius: 8px;
+          margin: 1rem 0;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: block;
+        }
+        .ProseMirror img.question-image:hover {
+          box-shadow: 0 4px 12px hsl(var(--primary) / 0.2);
+        }
+        .ProseMirror img.question-image.ProseMirror-selectednode {
+          outline: 2px solid hsl(var(--primary));
+          outline-offset: 2px;
+        }
+        /* Drag hint */
+        .ProseMirror img.question-image::after {
+          content: 'גרור לסידור מחדש';
+          position: absolute;
+          bottom: 8px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: hsl(var(--background) / 0.9);
+          padding: 4px 8px;
+          border-radius: 4px;
+          font-size: 12px;
+          opacity: 0;
+          transition: opacity 0.2s ease;
         }
       `}</style>
     </div>
