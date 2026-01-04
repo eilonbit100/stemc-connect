@@ -19,11 +19,15 @@ export function ResizableImage({ node, updateAttributes, deleteNode, selected, e
     const img = imageRef.current;
     if (!img) return;
 
+    // Use the current width/height from attributes, or measure from the image
+    const currentWidth = width || img.naturalWidth || img.offsetWidth;
+    const currentHeight = height || img.naturalHeight || img.offsetHeight;
+
     startPos.current = {
       x: e.clientX,
       y: e.clientY,
-      width: img.offsetWidth,
-      height: img.offsetHeight,
+      width: currentWidth,
+      height: currentHeight,
     };
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
