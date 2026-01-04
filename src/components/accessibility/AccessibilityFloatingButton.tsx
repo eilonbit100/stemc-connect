@@ -5,9 +5,11 @@ import { Accessibility } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessibilityMenu } from "./AccessibilityMenu";
 import { useAccessibility } from "@/hooks/useAccessibility";
+import { useChatState } from "@/contexts/ChatContext";
 
 export function AccessibilityFloatingButton() {
   const [mounted, setMounted] = useState(false);
+  const { isChatOpen } = useChatState();
   const { settings, updateSetting, resetSettings, isMenuOpen, toggleMenu, closeMenu } =
     useAccessibility();
 
@@ -39,6 +41,9 @@ export function AccessibilityFloatingButton() {
       />
     </>
   );
+
+  // Hide when chat is open to prevent overlap
+  if (isChatOpen) return null;
 
   return mounted ? createPortal(button, document.body) : null;
 }
