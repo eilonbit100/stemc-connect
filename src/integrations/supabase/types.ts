@@ -503,6 +503,30 @@ export type Database = {
           },
         ]
       }
+      teacher_permissions: {
+        Row: {
+          can_manage_questions: boolean
+          created_at: string
+          id: string
+          teacher_id: string
+          updated_at: string
+        }
+        Insert: {
+          can_manage_questions?: boolean
+          created_at?: string
+          id?: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          can_manage_questions?: boolean
+          created_at?: string
+          id?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       topics: {
         Row: {
           coming_soon_text: string | null
