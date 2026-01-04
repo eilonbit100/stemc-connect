@@ -75,7 +75,7 @@ export default function ResetPassword() {
       {/* Logo and Title */}
       <div className="flex flex-col items-center gap-4 mb-8 animate-fade-in">
         <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center shadow-elegant">
-          <GraduationCap className="w-10 h-10 text-primary-foreground" />
+          <span className="text-4xl">🎓</span>
         </div>
         <div className="text-center">
           <h1 className="text-3xl font-bold text-gradient">StemC</h1>

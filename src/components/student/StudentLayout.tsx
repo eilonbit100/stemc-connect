@@ -41,9 +41,9 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 relative">
         <div className="container flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5 text-primary-foreground" />
-            </div>
+          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-sm">
+            <span className="text-xl">🎓</span>
+          </div>
             <div>
               <h1 className="text-lg font-rubik font-bold text-gradient">StemC</h1>
               <p className="text-xs text-muted-foreground">בית ספר קיסריה</p>
