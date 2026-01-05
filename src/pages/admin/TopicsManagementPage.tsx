@@ -26,7 +26,10 @@ import {
   Atom,
   Video,
   HelpCircle,
+  Eye,
 } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import DOMPurify from 'dompurify';
 import { useNavigate } from 'react-router-dom';
 import { 
   useTopics, 
@@ -67,6 +70,18 @@ const subjectIcons = [
 ];
 
 type ViewMode = 'topics' | 'taskGroups' | 'questions';
+
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+    /youtube\.com\/shorts\/([^&\n?#]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
 
 export default function TopicsManagementPage() {
   const navigate = useNavigate();
@@ -119,6 +134,7 @@ export default function TopicsManagementPage() {
   const [editQuestionOpen, setEditQuestionOpen] = useState(false);
   const [deleteQuestionOpen, setDeleteQuestionOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   // Form states
   const [formName, setFormName] = useState('');
@@ -374,10 +390,16 @@ export default function TopicsManagementPage() {
             </Button>
           )}
           {viewMode === 'questions' && (
-            <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-2">
-              <Plus className="h-4 w-4" />
-              הוסף משימה
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setPreviewOpen(true)} className="gap-2">
+                <Eye className="h-4 w-4" />
+                צפייה בתור תלמיד
+              </Button>
+              <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-2">
+                <Plus className="h-4 w-4" />
+                הוסף משימה
+              </Button>
+            </div>
           )}
         </div>
 
@@ -982,6 +1004,93 @@ export default function TopicsManagementPage() {
               <Button variant="destructive" onClick={handleDeleteQuestion} disabled={deleteQuestion.isPending}>
                 {deleteQuestion.isPending ? 'מוחק...' : 'מחק'}
               </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Student Preview Dialog */}
+        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                תצוגה מקדימה - כך התלמיד יראה
+              </DialogTitle>
+            </DialogHeader>
+            <ScrollArea className="flex-1 max-h-[70vh] pr-4">
+              <div className="space-y-6 py-4" dir="rtl">
+                {(() => {
+                  const activeQuestions = questions?.filter(q => q.is_active) || [];
+                  let questionCounter = 0;
+                  
+                  return activeQuestions.map((question) => {
+                    const isVideo = question.type === 'video';
+                    if (!isVideo) questionCounter++;
+                    
+                    const youtubeId = isVideo && question.video_url 
+                      ? extractYouTubeId(question.video_url) 
+                      : null;
+                    
+                    return (
+                      <div key={question.id} className="rounded-xl border bg-card p-6">
+                        <div className="flex items-center gap-3 mb-4">
+                          {isVideo ? (
+                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              <Video className="h-5 w-5 text-primary" />
+                            </div>
+                          ) : (
+                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              <span className="text-lg font-bold text-primary">{questionCounter}</span>
+                            </div>
+                          )}
+                          <h3 className="text-lg font-bold">
+                            {question.title || (isVideo ? 'סרטון' : `משימה ${questionCounter}`)}
+                          </h3>
+                        </div>
+                        
+                        {/* YouTube Player */}
+                        {isVideo && youtubeId && (
+                          <div className="aspect-video rounded-lg overflow-hidden bg-muted mb-4">
+                            <iframe
+                              src={`https://www.youtube.com/embed/${youtubeId}`}
+                              title={question.title || 'סרטון'}
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                              className="w-full h-full"
+                            />
+                          </div>
+                        )}
+                        
+                        {/* Question Text */}
+                        {question.text && (
+                          <div 
+                            className="prose prose-sm dark:prose-invert max-w-none"
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(question.text) }}
+                          />
+                        )}
+                        
+                        {/* Sample Answer Box (questions only) */}
+                        {!isVideo && (
+                          <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-dashed">
+                            <p className="text-sm text-muted-foreground text-center">
+                              [כאן תופיע תיבת התשובה של התלמיד]
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  });
+                })()}
+                
+                {(!questions || questions.filter(q => q.is_active).length === 0) && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    אין משימות פעילות להצגה
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+            <DialogFooter>
+              <Button onClick={() => setPreviewOpen(false)}>סגור</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
