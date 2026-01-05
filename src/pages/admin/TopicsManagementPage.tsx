@@ -1010,14 +1010,14 @@ export default function TopicsManagementPage() {
 
         {/* Student Preview Dialog */}
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+          <DialogContent className="max-w-3xl h-[85vh] flex flex-col">
             <DialogHeader className="flex-shrink-0">
               <DialogTitle className="flex items-center gap-2">
                 <Eye className="h-5 w-5" />
                 תצוגה מקדימה - כך התלמיד יראה
               </DialogTitle>
             </DialogHeader>
-            <ScrollArea className="flex-1 min-h-0 pr-4">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-4">
               <div className="space-y-6 py-4" dir="rtl">
                 {(() => {
                   const activeQuestions = questions?.filter(q => q.is_active) || [];
@@ -1088,7 +1088,7 @@ export default function TopicsManagementPage() {
                   </div>
                 )}
               </div>
-            </ScrollArea>
+            </div>
             <DialogFooter>
               <Button onClick={() => setPreviewOpen(false)}>סגור</Button>
             </DialogFooter>
