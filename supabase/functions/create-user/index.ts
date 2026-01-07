@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: 'Missing authorization header' }),
+        JSON.stringify({ error: 'לא נמצא טוקן הזדהות - נסה להתחבר מחדש' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const { data: { user: requestingUser }, error: userError } = await userClient.auth.getUser();
     if (userError || !requestingUser) {
       return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
+        JSON.stringify({ error: 'אין הרשאה - נסה להתחבר מחדש' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
 
     if (roleError || roleData?.role !== 'admin') {
       return new Response(
-        JSON.stringify({ error: 'Only admins can create users' }),
+        JSON.stringify({ error: 'רק מנהלים יכולים ליצור משתמשים' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     // Validate input
     if (!username || !password || !fullName) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: username, password, fullName' }),
+        JSON.stringify({ error: 'חסרים שדות חובה: שם משתמש, סיסמה, שם מלא' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     const usernameRegex = /^[a-z0-9.]+$/;
     if (!usernameRegex.test(username)) {
       return new Response(
-        JSON.stringify({ error: 'Username must contain only lowercase letters, numbers, and dots' }),
+        JSON.stringify({ error: 'שם משתמש יכול להכיל רק אותיות אנגליות קטנות, מספרים ונקודות' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
 
     if (password.length < 6) {
       return new Response(
-        JSON.stringify({ error: 'Password must be at least 6 characters' }),
+        JSON.stringify({ error: 'הסיסמה חייבת להכיל לפחות 6 תווים' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     const validRoles = ['admin', 'teacher', 'student'];
     if (role && !validRoles.includes(role)) {
       return new Response(
-        JSON.stringify({ error: 'Invalid role' }),
+        JSON.stringify({ error: 'תפקיד לא תקין - בחר תלמיד, מורה או מנהל' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -124,14 +124,14 @@ Deno.serve(async (req) => {
         );
       }
       return new Response(
-        JSON.stringify({ error: createError.message }),
+        JSON.stringify({ error: 'נכשל ביצירת המשתמש: ' + createError.message }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     if (!newUser.user) {
       return new Response(
-        JSON.stringify({ error: 'Failed to create user' }),
+        JSON.stringify({ error: 'נכשל ביצירת המשתמש - נסה שוב' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Unexpected error:', error);
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ error: 'שגיאת שרת פנימית - נסה שוב מאוחר יותר' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

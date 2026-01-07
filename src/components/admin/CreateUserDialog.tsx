@@ -85,10 +85,29 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
     },
     onError: (error: Error) => {
       console.error('Create user error:', error);
-      if (error.message.includes('already') || error.message.includes('כבר קיים')) {
-        toast.error('שם המשתמש כבר קיים במערכת');
+      const message = error.message || 'שגיאה ביצירת המשתמש';
+      
+      // Determine error type and show appropriate toast
+      if (message.includes('כבר קיים')) {
+        toast.error('שם המשתמש כבר קיים במערכת', {
+          description: 'נסה שם משתמש אחר',
+        });
+      } else if (message.includes('הרשאה') || message.includes('מנהלים')) {
+        toast.error(message, {
+          description: 'נדרשת הרשאת מנהל לביצוע פעולה זו',
+        });
+      } else if (message.includes('טוקן') || message.includes('התחבר')) {
+        toast.error(message, {
+          description: 'נסה לרענן את הדף ולהתחבר מחדש',
+        });
+      } else if (message.includes('שדות חובה') || message.includes('תקין')) {
+        toast.error(message);
+      } else if (message.includes('שרת')) {
+        toast.error(message, {
+          description: 'אם הבעיה נמשכת, פנה לתמיכה',
+        });
       } else {
-        toast.error(error.message || 'שגיאה ביצירת המשתמש');
+        toast.error(message);
       }
     },
   });
