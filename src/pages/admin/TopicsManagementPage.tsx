@@ -1010,15 +1010,16 @@ export default function TopicsManagementPage() {
 
         {/* Student Preview Dialog */}
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="max-w-3xl h-[85vh] flex flex-col">
+          <DialogContent className="w-[95vw] max-w-3xl h-[90vh] sm:h-[85vh] flex flex-col p-4 sm:p-6">
             <DialogHeader className="flex-shrink-0">
-              <DialogTitle className="flex items-center gap-2">
-                <Eye className="h-5 w-5" />
-                תצוגה מקדימה - כך התלמיד יראה
+              <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="hidden sm:inline">תצוגה מקדימה - כך התלמיד יראה</span>
+                <span className="sm:hidden">תצוגה מקדימה</span>
               </DialogTitle>
             </DialogHeader>
-            <div className="flex-1 min-h-0 overflow-y-auto pr-4">
-              <div className="space-y-6 py-4" dir="rtl">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-2 sm:pr-4">
+              <div className="space-y-4 sm:space-y-6 py-4" dir="rtl">
                 {(() => {
                   const activeQuestions = questions?.filter(q => q.is_active) || [];
                   let questionCounter = 0;
@@ -1032,25 +1033,25 @@ export default function TopicsManagementPage() {
                       : null;
                     
                     return (
-                      <div key={question.id} className="rounded-xl border bg-card p-6">
-                        <div className="flex items-center gap-3 mb-4">
+                      <div key={question.id} className="rounded-xl border bg-card p-4 sm:p-6">
+                        <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
                           {isVideo ? (
-                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                              <Video className="h-5 w-5 text-primary" />
+                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                              <Video className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                             </div>
                           ) : (
-                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                              <span className="text-lg font-bold text-primary">{questionCounter}</span>
+                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                              <span className="text-base sm:text-lg font-bold text-primary">{questionCounter}</span>
                             </div>
                           )}
-                          <h3 className="text-lg font-bold">
+                          <h3 className="text-base sm:text-lg font-bold">
                             {question.title || (isVideo ? 'סרטון' : `משימה ${questionCounter}`)}
                           </h3>
                         </div>
                         
                         {/* YouTube Player */}
                         {isVideo && youtubeId && (
-                          <div className="aspect-video rounded-lg overflow-hidden bg-muted mb-4">
+                          <div className="aspect-video rounded-lg overflow-hidden bg-muted mb-3 sm:mb-4">
                             <iframe
                               src={`https://www.youtube.com/embed/${youtubeId}`}
                               title={question.title || 'סרטון'}
@@ -1071,8 +1072,8 @@ export default function TopicsManagementPage() {
                         
                         {/* Sample Answer Box (questions only) */}
                         {!isVideo && (
-                          <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-dashed">
-                            <p className="text-sm text-muted-foreground text-center">
+                          <div className="mt-3 sm:mt-4 p-3 sm:p-4 rounded-lg bg-muted/50 border border-dashed">
+                            <p className="text-xs sm:text-sm text-muted-foreground text-center">
                               [כאן תופיע תיבת התשובה של התלמיד]
                             </p>
                           </div>
@@ -1089,8 +1090,8 @@ export default function TopicsManagementPage() {
                 )}
               </div>
             </div>
-            <DialogFooter>
-              <Button onClick={() => setPreviewOpen(false)}>סגור</Button>
+            <DialogFooter className="flex-shrink-0 pt-2">
+              <Button onClick={() => setPreviewOpen(false)} className="w-full sm:w-auto">סגור</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
