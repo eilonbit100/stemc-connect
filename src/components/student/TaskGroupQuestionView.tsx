@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import DOMPurify from 'dompurify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { StudentRichTextEditor } from './StudentRichTextEditor';
 import { Progress } from '@/components/ui/progress';
+import { MathContent } from '@/components/shared/MathContent';
 import { 
   Upload, 
   Loader2, 
@@ -400,9 +400,9 @@ export function TaskGroupQuestionView({
 
               {/* Question Text - Always show for context */}
               {question.text && (
-                <div 
+                <MathContent 
+                  html={question.text}
                   className="prose prose-sm dark:prose-invert max-w-prose"
-                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(question.text) }}
                 />
               )}
 
