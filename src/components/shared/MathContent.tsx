@@ -15,7 +15,7 @@ export function MathContent({ html, className }: MathContentProps) {
     if (!containerRef.current) return;
     
     // Find all math nodes and render them with KaTeX
-    const mathElements = containerRef.current.querySelectorAll('[data-type="math"]');
+    const mathElements = containerRef.current.querySelectorAll('[data-type="inlineMath"]');
     mathElements.forEach((el) => {
       const latex = el.getAttribute('data-latex');
       if (latex) {

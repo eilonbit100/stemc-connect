@@ -163,15 +163,18 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
   const insertMath = () => {
     if (!editor || !mathInput.trim()) return;
     
-    // Insert math node as a span with data attributes for rendering
     editor
       .chain()
       .focus()
       .insertContent({
-        type: 'math_inline',
-        attrs: { latex: mathInput },
+        type: 'inlineMath',
+        attrs: { latex: mathInput, evaluate: 'no', display: 'no' },
       })
       .run();
+    
+    toast.success('המשוואה נוספה', { 
+      description: 'ניתן לגרור את המשוואה למיקום הרצוי בתוך הטקסט' 
+    });
     
     setMathInput('');
     setMathDialogOpen(false);
