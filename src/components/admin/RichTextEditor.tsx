@@ -319,205 +319,207 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         onChange={handleFileSelect}
       />
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b border-input bg-muted/30">
-        {/* Text Formatting */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant={editor.isActive('bold') ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().toggleBold().run()}
-            title="מודגש"
-          >
-            <Bold className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor.isActive('italic') ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-            title="נטוי"
-          >
-            <Italic className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor.isActive('underline') ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-            title="קו תחתון"
-          >
-            <UnderlineIcon className="h-4 w-4" />
-          </Button>
-        </div>
+      {/* Toolbar - scrollable on mobile */}
+      <div className="flex items-center gap-0.5 sm:gap-1 p-1.5 sm:p-2 border-b border-input bg-muted/30 overflow-x-auto">
+        <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
+          {/* Text Formatting */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant={editor.isActive('bold') ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().toggleBold().run()}
+              title="מודגש"
+            >
+              <Bold className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant={editor.isActive('italic') ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+              title="נטוי"
+            >
+              <Italic className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant={editor.isActive('underline') ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+              title="קו תחתון"
+            >
+              <UnderlineIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+          </div>
 
-        {/* Lists */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant={editor.isActive('bulletList') ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
-            title="רשימה"
-          >
-            <List className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor.isActive('orderedList') ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            title="רשימה ממוספרת"
-          >
-            <ListOrdered className="h-4 w-4" />
-          </Button>
-        </div>
+          {/* Lists */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant={editor.isActive('bulletList') ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              title="רשימה"
+            >
+              <List className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant={editor.isActive('orderedList') ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              title="רשימה ממוספרת"
+            >
+              <ListOrdered className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+          </div>
 
-        {/* Alignment */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant={editor.isActive({ textAlign: 'right' }) ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().setTextAlign('right').run()}
-            title="יישור לימין"
-          >
-            <AlignRight className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor.isActive({ textAlign: 'center' }) ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().setTextAlign('center').run()}
-            title="יישור למרכז"
-          >
-            <AlignCenter className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor.isActive({ textAlign: 'left' }) ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().setTextAlign('left').run()}
-            title="יישור לשמאל"
-          >
-            <AlignLeft className="h-4 w-4" />
-          </Button>
-        </div>
+          {/* Alignment */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant={editor.isActive({ textAlign: 'right' }) ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().setTextAlign('right').run()}
+              title="יישור לימין"
+            >
+              <AlignRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant={editor.isActive({ textAlign: 'center' }) ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().setTextAlign('center').run()}
+              title="יישור למרכז"
+            >
+              <AlignCenter className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant={editor.isActive({ textAlign: 'left' }) ? 'secondary' : 'ghost'}
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().setTextAlign('left').run()}
+              title="יישור לשמאל"
+            >
+              <AlignLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+          </div>
 
-        {/* Table */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Popover open={tablePopoverOpen} onOpenChange={setTablePopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title="הוסף טבלה"
-              >
-                <TableIcon className="h-4 w-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-3" align="start">
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-center">בחר גודל טבלה</p>
-                <div 
-                  className="grid gap-1"
-                  style={{ gridTemplateColumns: `repeat(${maxCols}, 1fr)` }}
-                  onMouseLeave={() => setHoveredCell({ rows: 0, cols: 0 })}
+          {/* Table */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Popover open={tablePopoverOpen} onOpenChange={setTablePopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 sm:h-8 sm:w-8"
+                  title="הוסף טבלה"
                 >
-                  {Array.from({ length: maxRows }).map((_, rowIndex) => (
-                    Array.from({ length: maxCols }).map((_, colIndex) => (
-                      <button
-                        key={`${rowIndex}-${colIndex}`}
-                        type="button"
-                        className={`w-5 h-5 border rounded-sm transition-colors ${
-                          rowIndex < hoveredCell.rows && colIndex < hoveredCell.cols
-                            ? 'bg-primary border-primary'
-                            : 'bg-muted/50 border-border hover:border-primary/50'
-                        }`}
-                        onMouseEnter={() => setHoveredCell({ rows: rowIndex + 1, cols: colIndex + 1 })}
-                        onClick={() => insertTable(rowIndex + 1, colIndex + 1)}
-                      />
-                    ))
-                  ))}
+                  <TableIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-3" align="start">
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-center">בחר גודל טבלה</p>
+                  <div 
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: `repeat(${maxCols}, 1fr)` }}
+                    onMouseLeave={() => setHoveredCell({ rows: 0, cols: 0 })}
+                  >
+                    {Array.from({ length: maxRows }).map((_, rowIndex) => (
+                      Array.from({ length: maxCols }).map((_, colIndex) => (
+                        <button
+                          key={`${rowIndex}-${colIndex}`}
+                          type="button"
+                          className={`w-5 h-5 border rounded-sm transition-colors ${
+                            rowIndex < hoveredCell.rows && colIndex < hoveredCell.cols
+                              ? 'bg-primary border-primary'
+                              : 'bg-muted/50 border-border hover:border-primary/50'
+                          }`}
+                          onMouseEnter={() => setHoveredCell({ rows: rowIndex + 1, cols: colIndex + 1 })}
+                          onClick={() => insertTable(rowIndex + 1, colIndex + 1)}
+                        />
+                      ))
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    {hoveredCell.rows > 0 && hoveredCell.cols > 0 
+                      ? `${hoveredCell.rows} × ${hoveredCell.cols}`
+                      : 'בחר גודל'}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground text-center">
-                  {hoveredCell.rows > 0 && hoveredCell.cols > 0 
-                    ? `${hoveredCell.rows} × ${hoveredCell.cols}`
-                    : 'בחר גודל'}
-                </p>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+              </PopoverContent>
+            </Popover>
+          </div>
 
-        {/* Image Upload */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            title="הוסף תמונה"
-          >
-            {isUploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ImageIcon className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
+          {/* Image Upload */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              title="הוסף תמונה"
+            >
+              {isUploading ? (
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
+              ) : (
+                <ImageIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              )}
+            </Button>
+          </div>
 
-        {/* Math Equation */}
-        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setMathDialogOpen(true)}
-            title="הוסף משוואה מתמטית"
-          >
-            <Sigma className="h-4 w-4" />
-          </Button>
-        </div>
+          {/* Math Equation */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => setMathDialogOpen(true)}
+              title="הוסף משוואה מתמטית"
+            >
+              <Sigma className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+          </div>
 
-        {/* Undo/Redo */}
-        <div className="flex items-center gap-1 mr-auto">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().undo().run()}
-            disabled={!editor.can().undo()}
-            title="בטל"
-          >
-            <Undo className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => editor.chain().focus().redo().run()}
-            disabled={!editor.can().redo()}
-            title="בצע שוב"
-          >
-            <Redo className="h-4 w-4" />
-          </Button>
+          {/* Undo/Redo */}
+          <div className="flex items-center gap-0.5 mr-auto">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().undo().run()}
+              disabled={!editor.can().undo()}
+              title="בטל"
+            >
+              <Undo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={() => editor.chain().focus().redo().run()}
+              disabled={!editor.can().redo()}
+              title="בצע שוב"
+            >
+              <Redo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -852,99 +854,99 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
 
       {/* Math Dialog */}
       <Dialog open={mathDialogOpen} onOpenChange={setMathDialogOpen}>
-        <DialogContent className="max-w-lg" dir="rtl">
+        <DialogContent className="w-[95vw] max-w-lg p-4 sm:p-6" dir="rtl">
           <DialogHeader>
             <DialogTitle>הוסף משוואה מתמטית</DialogTitle>
           </DialogHeader>
           
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             {/* Quick insert buttons */}
             <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">קיצורים נפוצים:</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\frac{}{}')} title="שבר">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground">קיצורים נפוצים:</p>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\frac{}{}')} title="שבר">
                   ½
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\sqrt{}')} title="שורש">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\sqrt{}')} title="שורש">
                   √
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('^{}')} title="חזקה">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('^{}')} title="חזקה">
                   x²
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('_{}')} title="אינדקס תחתון">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('_{}')} title="אינדקס תחתון">
                   xᵢ
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\pi')} title="פאי">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\pi')} title="פאי">
                   π
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\times')} title="כפל">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\times')} title="כפל">
                   ×
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\div')} title="חילוק">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\div')} title="חילוק">
                   ÷
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\pm')} title="פלוס-מינוס">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\pm')} title="פלוס-מינוס">
                   ±
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\leq')} title="קטן או שווה">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\leq')} title="קטן או שווה">
                   ≤
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\geq')} title="גדול או שווה">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\geq')} title="גדול או שווה">
                   ≥
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\neq')} title="לא שווה">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\neq')} title="לא שווה">
                   ≠
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\sum_{i=1}^{n}')} title="סכום">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\sum_{i=1}^{n}')} title="סכום">
                   Σ
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\int_{a}^{b}')} title="אינטגרל">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\int_{a}^{b}')} title="אינטגרל">
                   ∫
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\infty')} title="אינסוף">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\infty')} title="אינסוף">
                   ∞
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\alpha')} title="אלפא">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\alpha')} title="אלפא">
                   α
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\beta')} title="בטא">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\beta')} title="בטא">
                   β
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\theta')} title="תטא">
+                <Button type="button" variant="outline" size="sm" className="h-7 sm:h-9 text-xs sm:text-sm px-2 sm:px-3" onClick={() => insertSymbol('\\theta')} title="תטא">
                   θ
                 </Button>
               </div>
             </div>
 
             {/* LaTeX input */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">קוד LaTeX:</label>
+            <div className="space-y-1.5 sm:space-y-2">
+              <label className="text-xs sm:text-sm font-medium">קוד LaTeX:</label>
               <Textarea
                 value={mathInput}
                 onChange={(e) => setMathInput(e.target.value)}
                 placeholder="למשל: \frac{a}{b} או x^2 + y^2 = z^2"
                 dir="ltr"
-                className="font-mono text-sm"
-                rows={3}
+                className="font-mono text-xs sm:text-sm"
+                rows={2}
               />
             </div>
 
             {/* Preview */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">תצוגה מקדימה:</label>
+            <div className="space-y-1.5 sm:space-y-2">
+              <label className="text-xs sm:text-sm font-medium">תצוגה מקדימה:</label>
               <div 
                 ref={mathPreviewRef}
-                className="p-4 border rounded-lg bg-muted/50 min-h-[60px] flex items-center justify-center text-lg"
+                className="p-3 sm:p-4 border rounded-lg bg-muted/50 min-h-[50px] sm:min-h-[60px] flex items-center justify-center text-base sm:text-lg"
                 dir="ltr"
               />
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => setMathDialogOpen(false)}>
+          <DialogFooter className="gap-2 flex-col-reverse sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setMathDialogOpen(false)} className="w-full sm:w-auto">
               ביטול
             </Button>
-            <Button type="button" onClick={insertMath} disabled={!mathInput.trim()}>
+            <Button type="button" onClick={insertMath} disabled={!mathInput.trim()} className="w-full sm:w-auto">
               הוסף משוואה
             </Button>
           </DialogFooter>
