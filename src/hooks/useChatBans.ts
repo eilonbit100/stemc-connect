@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { useToast } from './use-toast';
+import { toast } from 'sonner';
 
 export interface ChatBan {
   id: string;
@@ -22,7 +22,6 @@ export interface ChatBan {
 
 export function useChatBans() {
   const { user, profile } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Check if current user is banned
@@ -122,18 +121,11 @@ export function useChatBans() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-chat-bans'] });
-      toast({
-        title: 'המשתמש נחסם',
-        description: 'המשתמש לא יוכל לשלוח הודעות בצ׳אט',
-      });
+      toast.success('המשתמש נחסם', { description: 'המשתמש לא יוכל לשלוח הודעות בצ׳אט' });
     },
     onError: (error) => {
       console.error('Error banning user:', error);
-      toast({
-        title: 'שגיאה',
-        description: 'לא ניתן לחסום את המשתמש',
-        variant: 'destructive',
-      });
+      toast.error('שגיאה בחסימת משתמש', { description: 'לא ניתן לחסום, נסה שוב' });
     },
   });
 
@@ -153,18 +145,11 @@ export function useChatBans() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-chat-bans'] });
       queryClient.invalidateQueries({ queryKey: ['chat-ban-check'] });
-      toast({
-        title: 'המשתמש שוחרר',
-        description: 'המשתמש יכול לשלוח הודעות שוב',
-      });
+      toast.success('המשתמש שוחרר', { description: 'המשתמש יכול לשלוח הודעות שוב' });
     },
     onError: (error) => {
       console.error('Error unbanning user:', error);
-      toast({
-        title: 'שגיאה',
-        description: 'לא ניתן לשחרר את המשתמש',
-        variant: 'destructive',
-      });
+      toast.error('שגיאה בשחרור משתמש', { description: 'לא ניתן לשחרר, נסה שוב' });
     },
   });
 

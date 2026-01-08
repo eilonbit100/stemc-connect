@@ -177,16 +177,16 @@ export function SubmissionForm({
         submit: false,
       });
       setHasChanges(false);
-      toast.success('נשמר כטיוטה');
+      toast.success('נשמר כטיוטה', { description: 'תוכל להמשיך מאוחר יותר' });
     } catch (error) {
-      toast.error('שגיאה בשמירה');
+      toast.error('שגיאה בשמירה', { description: 'לא ניתן לשמור, נסה שוב' });
     }
   };
 
   const handleSubmit = async (questionId: string) => {
     const text = answers[questionId] || '';
     if (!text.trim()) {
-      toast.error('יש להזין תשובה לפני השליחה');
+      toast.error('חסרה תשובה', { description: 'יש להזין תשובה לפני השליחה' });
       return;
     }
 
@@ -198,10 +198,10 @@ export function SubmissionForm({
         submit: true,
       });
       setHasChanges(false);
-      toast.success('הוגש בהצלחה!');
+      toast.success('הוגש בהצלחה!', { description: 'התשובה נשלחה לבדיקה' });
       onSubmitSuccess?.();
     } catch (error) {
-      toast.error('שגיאה בהגשה');
+      toast.error('שגיאה בהגשה', { description: 'בדוק את החיבור ונסה שוב' });
     }
   };
 
@@ -219,7 +219,9 @@ export function SubmissionForm({
     // Validate file types
     for (const file of Array.from(files)) {
       if (!isSubmissionFileAllowed(file)) {
-        toast.error(`סוג הקובץ ${file.name} אינו נתמך. ניתן להעלות: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)`);
+        toast.error('סוג קובץ לא נתמך', { 
+          description: `${file.name} - ניתן להעלות: תמונות, וידאו, מסמכים` 
+        });
         return;
       }
     }
@@ -270,11 +272,11 @@ export function SubmissionForm({
             removeFromUploading(file.name);
           }
         }
-        toast.success('הקבצים הועלו בהצלחה');
+        toast.success('הקבצים הועלו בהצלחה', { description: 'הקבצים נשמרו במערכת' });
       } catch (error) {
         // Clear all uploading files on error
         setUploadingFiles(prev => ({ ...prev, [questionId]: [] }));
-        toast.error(getUploadErrorMessage(error));
+        toast.error('שגיאה בהעלאת קבצים', { description: getUploadErrorMessage(error) });
       }
     } else {
       let failed = 0;
@@ -287,12 +289,12 @@ export function SubmissionForm({
           });
         } catch (error) {
           failed += 1;
-          toast.error(`${file.name}: ${getUploadErrorMessage(error)}`);
+          toast.error(`שגיאה בהעלאת ${file.name}`, { description: getUploadErrorMessage(error) });
         } finally {
           removeFromUploading(file.name);
         }
       }
-      if (failed === 0) toast.success('הקבצים הועלו בהצלחה');
+      if (failed === 0) toast.success('הקבצים הועלו בהצלחה', { description: 'הקבצים נשמרו במערכת' });
     }
   };
 
@@ -301,7 +303,7 @@ export function SubmissionForm({
       await deleteFile.mutateAsync({ fileId, fileUrl });
       toast.success('הקובץ נמחק');
     } catch (error) {
-      toast.error('שגיאה במחיקת הקובץ');
+      toast.error('שגיאה במחיקת הקובץ', { description: 'לא ניתן למחוק, נסה שוב' });
     }
   };
 

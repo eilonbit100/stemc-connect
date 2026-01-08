@@ -218,10 +218,10 @@ export function useCreateClass() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
       queryClient.invalidateQueries({ queryKey: ['classes'] });
-      toast.success('הכיתה נוצרה בהצלחה');
+      toast.success('הכיתה נוצרה בהצלחה', { description: 'הכיתה נוספה למערכת' });
     },
     onError: (error) => {
-      toast.error('שגיאה ביצירת הכיתה');
+      toast.error('שגיאה ביצירת הכיתה', { description: 'בדוק שהשם לא קיים ונסה שוב' });
       console.error('Create class error:', error);
     },
   });
@@ -255,10 +255,10 @@ export function useUpdateClass() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
       queryClient.invalidateQueries({ queryKey: ['classes'] });
-      toast.success('הכיתה עודכנה בהצלחה');
+      toast.success('הכיתה עודכנה בהצלחה', { description: 'השינויים נשמרו' });
     },
     onError: (error) => {
-      toast.error('שגיאה בעדכון הכיתה');
+      toast.error('שגיאה בעדכון הכיתה', { description: 'נסה שוב' });
       console.error('Update class error:', error);
     },
   });
@@ -311,11 +311,12 @@ export function useAssignTeacherToClass() {
       queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-classes'] });
       toast.success(
-        variables.action === 'add' ? 'המורה שויך לכיתה' : 'השיוך הוסר'
+        variables.action === 'add' ? 'המורה שויך לכיתה' : 'השיוך הוסר',
+        { description: variables.action === 'add' ? 'המורה יכול לצפות בכיתה' : '' }
       );
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'שגיאה בעדכון שיוך');
+      toast.error('שגיאה בעדכון שיוך', { description: error.message || 'נסה שוב' });
     },
   });
 }
@@ -343,10 +344,10 @@ export function useAssignStudentToClass() {
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
       queryClient.invalidateQueries({ queryKey: ['admin-classes-details'] });
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      toast.success('התלמיד שויך לכיתה');
+      toast.success('התלמיד שויך לכיתה', { description: 'השינויים נשמרו' });
     },
     onError: (error) => {
-      toast.error('שגיאה בשיוך התלמיד');
+      toast.error('שגיאה בשיוך התלמיד', { description: 'נסה שוב' });
       console.error('Assign student error:', error);
     },
   });

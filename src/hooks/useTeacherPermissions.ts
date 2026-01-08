@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface TeacherPermission {
   id: string;
@@ -45,7 +45,6 @@ export function useTeacherPermission(teacherId: string | undefined) {
 
 export function useUpdateTeacherPermission() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async ({ 
@@ -85,18 +84,11 @@ export function useUpdateTeacherPermission() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['teacher-permissions'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-permission'] });
-      toast({
-        title: 'ההרשאות עודכנו',
-        description: 'הרשאות המורה עודכנו בהצלחה',
-      });
+      toast.success('ההרשאות עודכנו', { description: 'הרשאות המורה עודכנו בהצלחה' });
     },
     onError: (error) => {
       console.error('Error updating permissions:', error);
-      toast({
-        title: 'שגיאה',
-        description: 'לא ניתן לעדכן את ההרשאות',
-        variant: 'destructive',
-      });
+      toast.error('שגיאה בעדכון הרשאות', { description: 'לא ניתן לעדכן, נסה שוב' });
     },
   });
 }

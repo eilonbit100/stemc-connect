@@ -147,14 +147,16 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
           const parsed = parseExcel(data);
           
           if (parsed.length === 0) {
-            toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
+            toast.error('לא נמצאו תלמידים בקובץ', { 
+              description: 'ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה' 
+            });
             return;
           }
           
           setStudents(parsed.map(s => ({ ...s, status: 'pending' as const })));
         } catch (error) {
           console.error('Error parsing Excel:', error);
-          toast.error('שגיאה בקריאת קובץ האקסל');
+          toast.error('שגיאה בקריאת הקובץ', { description: 'ודא שהקובץ תקין ונסה שוב' });
         }
       };
       reader.readAsArrayBuffer(file);
@@ -166,7 +168,9 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
         const parsed = parseCSV(content);
         
         if (parsed.length === 0) {
-          toast.error('לא נמצאו תלמידים בקובץ. ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה');
+          toast.error('לא נמצאו תלמידים בקובץ', { 
+            description: 'ודא שהפורמט נכון: שם מלא, שם משתמש, כיתה, קבוצה' 
+          });
           return;
         }
         
@@ -184,7 +188,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-      toast.error('לא מחובר');
+      toast.error('לא מחובר', { description: 'התחבר מחדש ונסה שוב' });
       setIsImporting(false);
       return;
     }
@@ -260,9 +264,13 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
     const errorCount = updatedStudents.filter(s => s.status === 'error').length;
 
     if (errorCount === 0) {
-      toast.success(`${successCount} תלמידים יובאו בהצלחה!`);
+      toast.success(`${successCount} תלמידים יובאו בהצלחה!`, { 
+        description: 'התלמידים נוספו למערכת' 
+      });
     } else {
-      toast.warning(`${successCount} תלמידים יובאו, ${errorCount} נכשלו`);
+      toast.warning(`${successCount} יובאו, ${errorCount} נכשלו`, { 
+        description: 'בדוק את הטבלה לפרטי השגיאות' 
+      });
     }
   };
 
