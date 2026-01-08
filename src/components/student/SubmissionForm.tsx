@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StudentRichTextEditor } from './StudentRichTextEditor';
+import { MathContent } from '@/components/shared/MathContent';
 import { Input } from '@/components/ui/input';
 import { 
   Save, 
@@ -384,7 +385,7 @@ export function SubmissionForm({
                     <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
                       {index + 1}
                     </span>
-                    <span>{question.text}</span>
+                    <MathContent html={question.text} className="flex-1" />
                   </CardTitle>
                   {existingAnswer && (
                     <Badge className={cn("gap-1.5", statusInfo.className)}>

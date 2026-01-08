@@ -8,6 +8,8 @@ import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import Placeholder from '@tiptap/extension-placeholder';
 import Gapcursor from '@tiptap/extension-gapcursor';
+import Mathematics from '@aarkue/tiptap-math-extension';
+import 'katex/dist/katex.min.css';
 import { CustomImage } from './ImageExtension';
 import { Button } from '@/components/ui/button';
 import { 
@@ -15,6 +17,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   Bold, 
   Italic, 
@@ -35,10 +45,12 @@ import {
   ArrowDown,
   ImageIcon,
   Loader2,
+  Sigma,
 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import katex from 'katex';
 
 interface RichTextEditorProps {
   content: string;
@@ -51,6 +63,9 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
   const [hoveredCell, setHoveredCell] = useState({ rows: 0, cols: 0 });
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [mathDialogOpen, setMathDialogOpen] = useState(false);
+  const [mathInput, setMathInput] = useState('');
+  const mathPreviewRef = useRef<HTMLDivElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -77,6 +92,7 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
         placeholder,
       }),
       CustomImage,
+      Mathematics,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -124,6 +140,46 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
       editor.commands.setContent(content);
     }
   }, [content, editor]);
+
+  // Render math preview
+  useEffect(() => {
+    if (mathPreviewRef.current && mathInput.trim()) {
+      try {
+        katex.render(mathInput, mathPreviewRef.current, {
+          throwOnError: false,
+          displayMode: true,
+          output: 'html',
+        });
+      } catch (e) {
+        if (mathPreviewRef.current) {
+          mathPreviewRef.current.textContent = 'שגיאה בתחביר';
+        }
+      }
+    } else if (mathPreviewRef.current) {
+      mathPreviewRef.current.textContent = '';
+    }
+  }, [mathInput]);
+
+  const insertMath = () => {
+    if (!editor || !mathInput.trim()) return;
+    
+    // Insert math node as a span with data attributes for rendering
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'math_inline',
+        attrs: { latex: mathInput },
+      })
+      .run();
+    
+    setMathInput('');
+    setMathDialogOpen(false);
+  };
+
+  const insertSymbol = (symbol: string) => {
+    setMathInput(prev => prev + symbol);
+  };
 
   const handleImageUpload = async (file: File) => {
     if (!editor) return;
@@ -418,6 +474,20 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             ) : (
               <ImageIcon className="h-4 w-4" />
             )}
+          </Button>
+        </div>
+
+        {/* Math Equation */}
+        <div className="flex items-center gap-1 border-l border-input pl-2 ml-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setMathDialogOpen(true)}
+            title="הוסף משוואה מתמטית"
+          >
+            <Sigma className="h-4 w-4" />
           </Button>
         </div>
 
@@ -757,8 +827,126 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           font-size: 12px;
           opacity: 0;
           transition: opacity 0.2s ease;
+        /* Math styles */
+        .ProseMirror .Tiptap-mathematics-editor,
+        .ProseMirror .Tiptap-mathematics-render {
+          background-color: hsl(var(--muted) / 0.5);
+          border-radius: 4px;
+          padding: 2px 6px;
+          display: inline-block;
+          cursor: pointer;
+        }
+        .ProseMirror .Tiptap-mathematics-editor:hover,
+        .ProseMirror .Tiptap-mathematics-render:hover {
+          background-color: hsl(var(--primary) / 0.1);
+        }
+        .ProseMirror .Tiptap-mathematics-editor.ProseMirror-selectednode,
+        .ProseMirror .Tiptap-mathematics-render.ProseMirror-selectednode {
+          outline: 2px solid hsl(var(--primary));
+          outline-offset: 2px;
         }
       `}</style>
+
+      {/* Math Dialog */}
+      <Dialog open={mathDialogOpen} onOpenChange={setMathDialogOpen}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle>הוסף משוואה מתמטית</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Quick insert buttons */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">קיצורים נפוצים:</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\frac{}{}')} title="שבר">
+                  ½
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\sqrt{}')} title="שורש">
+                  √
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('^{}')} title="חזקה">
+                  x²
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('_{}')} title="אינדקס תחתון">
+                  xᵢ
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\pi')} title="פאי">
+                  π
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\times')} title="כפל">
+                  ×
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\div')} title="חילוק">
+                  ÷
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\pm')} title="פלוס-מינוס">
+                  ±
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\leq')} title="קטן או שווה">
+                  ≤
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\geq')} title="גדול או שווה">
+                  ≥
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\neq')} title="לא שווה">
+                  ≠
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\sum_{i=1}^{n}')} title="סכום">
+                  Σ
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\int_{a}^{b}')} title="אינטגרל">
+                  ∫
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\infty')} title="אינסוף">
+                  ∞
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\alpha')} title="אלפא">
+                  α
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\beta')} title="בטא">
+                  β
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => insertSymbol('\\theta')} title="תטא">
+                  θ
+                </Button>
+              </div>
+            </div>
+
+            {/* LaTeX input */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">קוד LaTeX:</label>
+              <Textarea
+                value={mathInput}
+                onChange={(e) => setMathInput(e.target.value)}
+                placeholder="למשל: \frac{a}{b} או x^2 + y^2 = z^2"
+                dir="ltr"
+                className="font-mono text-sm"
+                rows={3}
+              />
+            </div>
+
+            {/* Preview */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">תצוגה מקדימה:</label>
+              <div 
+                ref={mathPreviewRef}
+                className="p-4 border rounded-lg bg-muted/50 min-h-[60px] flex items-center justify-center text-lg"
+                dir="ltr"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setMathDialogOpen(false)}>
+              ביטול
+            </Button>
+            <Button type="button" onClick={insertMath} disabled={!mathInput.trim()}>
+              הוסף משוואה
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
