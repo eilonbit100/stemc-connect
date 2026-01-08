@@ -413,11 +413,28 @@ html.a11y-pause-animations *::after {
 /* Math nodes in content */
 .Tiptap-mathematics-editor,
 .Tiptap-mathematics-render,
-[data-type="math"] {
+[data-type="inlineMath"] {
   background-color: hsl(var(--muted) / 0.5);
   border-radius: 4px;
   padding: 2px 6px;
   display: inline-block;
+}
+
+/* Enable dragging and selection of math nodes in editor */
+.ProseMirror span[data-type="inlineMath"] {
+  cursor: grab;
+  user-select: all;
+  transition: all 0.2s ease;
+}
+
+.ProseMirror span[data-type="inlineMath"]:hover {
+  background-color: hsl(var(--primary) / 0.15);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.ProseMirror span[data-type="inlineMath"].ProseMirror-selectednode {
+  outline: 2px solid hsl(var(--primary));
+  background-color: hsl(var(--primary) / 0.1);
 }
 
 /* Prose math styling */
