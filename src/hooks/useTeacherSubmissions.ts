@@ -17,6 +17,7 @@ export interface SubmissionView {
   topic_name: string;
   question_id: string;
   question_text: string;
+  question_summary: string;
   student_note: string | null;
   status: AnswerStatus;
   feedback: string | null;
@@ -71,34 +72,49 @@ export function useTeacherSubmissions(filters: SubmissionFilters = {}) {
       if (!answers || answers.length === 0) return [];
 
       // Fetch related data separately
-      const taskIds = [...new Set(answers.map(a => a.task_id))];
+      const taskIds = [...new Set(answers.map(a => a.task_id).filter(Boolean))];
+      const taskGroupIds = [...new Set(answers.map(a => a.task_group_id).filter(Boolean))];
       const questionIds = [...new Set(answers.map(a => a.question_id))];
       const studentIds = [...new Set(answers.map(a => a.student_id))];
 
-      // Fetch tasks with task_groups and topics
-      const { data: tasks } = await supabase
-        .from('tasks')
-        .select('id, title, task_group_id')
-        .in('id', taskIds);
+      // Fetch tasks with task_groups (for old model)
+      const { data: tasks } = taskIds.length > 0 
+        ? await supabase
+            .from('tasks')
+            .select('id, title, task_group_id')
+            .in('id', taskIds)
+        : { data: [] };
 
-      const taskGroupIds = [...new Set(tasks?.map(t => t.task_group_id) || [])];
+      // Collect all task_group_ids from both old model (tasks) and new model (answers)
+      const allTaskGroupIds = [
+        ...new Set([
+          ...(tasks?.map(t => t.task_group_id) || []),
+          ...taskGroupIds,
+        ].filter(Boolean))
+      ];
       
-      const { data: taskGroups } = await supabase
-        .from('task_groups')
-        .select('id, name, topic_id')
-        .in('id', taskGroupIds);
+      // Fetch task groups
+      const { data: taskGroups } = allTaskGroupIds.length > 0
+        ? await supabase
+            .from('task_groups')
+            .select('id, name, topic_id')
+            .in('id', allTaskGroupIds)
+        : { data: [] };
 
       const topicIds = [...new Set(taskGroups?.map(tg => tg.topic_id) || [])];
 
-      const { data: topics } = await supabase
-        .from('topics')
-        .select('id, name')
-        .in('id', topicIds);
+      // Fetch topics
+      const { data: topics } = topicIds.length > 0
+        ? await supabase
+            .from('topics')
+            .select('id, name')
+            .in('id', topicIds)
+        : { data: [] };
 
-      // Fetch questions
+      // Fetch questions with title
       const { data: questions } = await supabase
         .from('questions')
-        .select('id, text')
+        .select('id, text, title, task_group_id')
         .in('id', questionIds);
 
       // Fetch student profiles
@@ -119,14 +135,38 @@ export function useTeacherSubmissions(filters: SubmissionFilters = {}) {
         .select('*')
         .in('answer_id', answerIds);
 
+      // Helper function to extract plain text from HTML and truncate
+      const getQuestionSummary = (text: string, title: string | null, maxLength = 50): string => {
+        // If there's a title, use it
+        if (title && title.trim()) {
+          return title.length > maxLength ? title.substring(0, maxLength) + '...' : title;
+        }
+        
+        // Strip HTML tags
+        const plainText = text.replace(/<[^>]*>/g, '').trim();
+        
+        if (!plainText) return 'שאלה';
+        
+        // Return truncated text
+        return plainText.length > maxLength 
+          ? plainText.substring(0, maxLength) + '...' 
+          : plainText;
+      };
+
       // Build the view
       const submissions: SubmissionView[] = answers.map(answer => {
         const studentProfile = profiles?.find(p => p.user_id === answer.student_id);
         const studentClass = classes?.find(c => c.id === studentProfile?.class_id);
         const question = questions?.find(q => q.id === answer.question_id);
-        const task = tasks?.find(t => t.id === answer.task_id);
-        const taskGroup = taskGroups?.find(tg => tg.id === task?.task_group_id);
+        
+        // Support both old model (task_id) and new model (task_group_id directly on answer/question)
+        const task = answer.task_id ? tasks?.find(t => t.id === answer.task_id) : null;
+        
+        // Get task_group from either: task's task_group_id, answer's task_group_id, or question's task_group_id
+        const taskGroupId = task?.task_group_id || answer.task_group_id || question?.task_group_id;
+        const taskGroup = taskGroups?.find(tg => tg.id === taskGroupId);
         const topic = topics?.find(t => t.id === taskGroup?.topic_id);
+        
         const answerFiles = files?.filter(f => f.answer_id === answer.id) || [];
 
         return {
@@ -135,13 +175,14 @@ export function useTeacherSubmissions(filters: SubmissionFilters = {}) {
           student_name: studentProfile?.full_name || 'לא ידוע',
           class_id: studentProfile?.class_id || null,
           class_name: studentClass?.name || null,
-          task_id: answer.task_id,
-          task_title: task?.title || 'לא ידוע',
+          task_id: answer.task_id || '',
+          task_title: task?.title || taskGroup?.name || 'ללא משימה',
           task_group_name: taskGroup?.name || 'לא ידוע',
           topic_id: topic?.id || '',
           topic_name: topic?.name || 'לא ידוע',
           question_id: answer.question_id,
-          question_text: question?.text || 'לא ידוע',
+          question_text: question?.text || '',
+          question_summary: getQuestionSummary(question?.text || '', question?.title || null),
           student_note: answer.student_note,
           status: answer.status as AnswerStatus,
           feedback: answer.feedback,
