@@ -260,8 +260,8 @@ export function SubmissionsTable() {
                   <TableCell className="font-medium">{submission.student_name}</TableCell>
                   <TableCell>{submission.topic_name}</TableCell>
                   <TableCell>{submission.task_title}</TableCell>
-                  <TableCell className="max-w-[200px] truncate" title={submission.question_text}>
-                    {submission.question_text}
+                  <TableCell className="max-w-[200px]" title={submission.question_summary}>
+                    {submission.question_summary}
                   </TableCell>
                   <TableCell>
                     <Badge className={cn(statusConfig[submission.status].className)}>
