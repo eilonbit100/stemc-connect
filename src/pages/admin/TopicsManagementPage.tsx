@@ -838,7 +838,7 @@ export default function TopicsManagementPage() {
 
         {/* Create Question Dialog */}
         <Dialog open={createQuestionOpen} onOpenChange={setCreateQuestionOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[95vh] sm:max-h-[90vh] p-4 sm:p-6 flex flex-col">
             <DialogHeader>
               <DialogTitle>הוספת משימה חדשה</DialogTitle>
             </DialogHeader>
@@ -915,7 +915,7 @@ export default function TopicsManagementPage() {
 
         {/* Edit Question Dialog */}
         <Dialog open={editQuestionOpen} onOpenChange={setEditQuestionOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[95vh] sm:max-h-[90vh] p-4 sm:p-6 flex flex-col">
             <DialogHeader>
               <DialogTitle>עריכת משימה</DialogTitle>
             </DialogHeader>
