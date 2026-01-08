@@ -53,10 +53,10 @@ export function useCreateTopic() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-topics'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
-      toast.success('התחום נוצר בהצלחה');
+      toast.success('התחום נוצר בהצלחה', { description: 'התחום נוסף לרשימה' });
     },
     onError: (error) => {
-      toast.error('שגיאה ביצירת התחום');
+      toast.error('שגיאה ביצירת התחום', { description: 'בדוק את הפרטים ונסה שוב' });
       console.error('Create topic error:', error);
     },
   });
@@ -95,10 +95,10 @@ export function useUpdateTopic() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-topics'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
-      toast.success('התחום עודכן בהצלחה');
+      toast.success('התחום עודכן בהצלחה', { description: 'השינויים נשמרו' });
     },
     onError: (error) => {
-      toast.error('שגיאה בעדכון התחום');
+      toast.error('שגיאה בעדכון התחום', { description: 'נסה שוב' });
       console.error('Update topic error:', error);
     },
   });
@@ -122,7 +122,7 @@ export function useDeleteTopic() {
       toast.success('התחום נמחק בהצלחה');
     },
     onError: (error) => {
-      toast.error('שגיאה במחיקת התחום');
+      toast.error('שגיאה במחיקת התחום', { description: 'ייתכן שיש תוכן משויך' });
       console.error('Delete topic error:', error);
     },
   });
@@ -181,10 +181,10 @@ export function useCreateTaskGroup() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-task-groups'] });
-      toast.success('נושא STEM נוצר בהצלחה');
+      toast.success('נושא STEM נוצר בהצלחה', { description: 'הנושא נוסף לתחום' });
     },
     onError: (error) => {
-      toast.error('שגיאה ביצירת נושא STEM');
+      toast.error('שגיאה ביצירת נושא STEM', { description: 'בדוק את הפרטים ונסה שוב' });
       console.error('Create task group error:', error);
     },
   });
@@ -216,10 +216,10 @@ export function useUpdateTaskGroup() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-task-groups'] });
-      toast.success('נושא STEM עודכן בהצלחה');
+      toast.success('נושא STEM עודכן בהצלחה', { description: 'השינויים נשמרו' });
     },
     onError: (error) => {
-      toast.error('שגיאה בעדכון נושא STEM');
+      toast.error('שגיאה בעדכון נושא STEM', { description: 'נסה שוב' });
       console.error('Update task group error:', error);
     },
   });
@@ -242,7 +242,7 @@ export function useDeleteTaskGroup() {
       toast.success('נושא STEM נמחק בהצלחה');
     },
     onError: (error) => {
-      toast.error('שגיאה במחיקת נושא STEM');
+      toast.error('שגיאה במחיקת נושא STEM', { description: 'ייתכן שיש משימות משויכות' });
       console.error('Delete task group error:', error);
     },
   });
@@ -301,10 +301,10 @@ export function useCreateTask() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-tasks'] });
-      toast.success('המשימה נוצרה בהצלחה');
+      toast.success('המשימה נוצרה בהצלחה', { description: 'המשימה נוספה לנושא' });
     },
     onError: (error) => {
-      toast.error('שגיאה ביצירת המשימה');
+      toast.error('שגיאה ביצירת המשימה', { description: 'בדוק את הפרטים ונסה שוב' });
       console.error('Create task error:', error);
     },
   });
@@ -336,10 +336,10 @@ export function useUpdateTask() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-tasks'] });
-      toast.success('המשימה עודכנה בהצלחה');
+      toast.success('המשימה עודכנה בהצלחה', { description: 'השינויים נשמרו' });
     },
     onError: (error) => {
-      toast.error('שגיאה בעדכון המשימה');
+      toast.error('שגיאה בעדכון המשימה', { description: 'נסה שוב' });
       console.error('Update task error:', error);
     },
   });
@@ -362,7 +362,7 @@ export function useDeleteTask() {
       toast.success('המשימה נמחקה בהצלחה');
     },
     onError: (error) => {
-      toast.error('שגיאה במחיקת המשימה');
+      toast.error('שגיאה במחיקת המשימה', { description: 'ייתכן שיש שאלות משויכות' });
       console.error('Delete task error:', error);
     },
   });
@@ -473,10 +473,10 @@ export function useCreateQuestion() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions-by-group'] });
-      toast.success('הפריט נוסף בהצלחה');
+      toast.success('הפריט נוסף בהצלחה', { description: 'הפריט נוסף לנושא' });
     },
     onError: (error) => {
-      toast.error('שגיאה בהוספת הפריט');
+      toast.error('שגיאה בהוספת הפריט', { description: 'בדוק את הפרטים ונסה שוב' });
       console.error('Create question error:', error);
     },
   });

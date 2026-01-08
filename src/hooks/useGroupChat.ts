@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { useToast } from './use-toast';
+import { toast } from 'sonner';
 
 export interface ChatMessage {
   id: string;
@@ -18,7 +18,6 @@ export interface ChatMessage {
 
 export function useGroupChat() {
   const { user, profile } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isSending, setIsSending] = useState(false);
 
@@ -106,19 +105,13 @@ export function useGroupChat() {
 
       if (error) {
         console.error('Send message error:', error);
-        toast({
-          title: 'שגיאה',
-          description: 'לא ניתן לשלוח את ההודעה',
-          variant: 'destructive',
-        });
+        toast.error('שגיאה בשליחת הודעה', { description: 'לא ניתן לשלוח, נסה שוב' });
         return false;
       }
 
       if (!data.approved) {
-        toast({
-          title: 'ההודעה נחסמה',
-          description: data.reason || 'ההודעה לא עברה את בדיקת התוכן',
-          variant: 'destructive',
+        toast.error('ההודעה נחסמה', { 
+          description: data.reason || 'ההודעה לא עברה את בדיקת התוכן' 
         });
         return false;
       }
@@ -128,16 +121,12 @@ export function useGroupChat() {
       return true;
     } catch (err) {
       console.error('Send message error:', err);
-      toast({
-        title: 'שגיאה',
-        description: 'לא ניתן לשלוח את ההודעה',
-        variant: 'destructive',
-      });
+      toast.error('שגיאה בשליחת הודעה', { description: 'לא ניתן לשלוח, נסה שוב' });
       return false;
     } finally {
       setIsSending(false);
     }
-  }, [classId, groupNumber, queryClient, toast]);
+  }, [classId, groupNumber, queryClient]);
 
   return {
     messages,

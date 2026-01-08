@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface TeacherTopicPermission {
   id: string;
@@ -65,7 +65,6 @@ export function useTeacherTopicsWithPermissions(teacherId: string | undefined) {
 
 export function useToggleTeacherTopicPermission() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async ({ 
@@ -96,18 +95,14 @@ export function useToggleTeacherTopicPermission() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['teacher-topic-permissions'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-topics-with-permissions', variables.teacherId] });
-      toast({
-        title: variables.action === 'add' ? 'הרשאה נוספה' : 'הרשאה הוסרה',
-        description: 'הרשאות המורה עודכנו בהצלחה',
-      });
+      toast.success(
+        variables.action === 'add' ? 'הרשאה נוספה' : 'הרשאה הוסרה',
+        { description: 'הרשאות המורה עודכנו בהצלחה' }
+      );
     },
     onError: (error) => {
       console.error('Error toggling topic permission:', error);
-      toast({
-        title: 'שגיאה',
-        description: 'לא ניתן לעדכן את ההרשאות',
-        variant: 'destructive',
-      });
+      toast.error('שגיאה בעדכון הרשאות', { description: 'לא ניתן לעדכן, נסה שוב' });
     },
   });
 }
