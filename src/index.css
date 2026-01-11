@@ -410,6 +410,19 @@ html.a11y-pause-animations *::after {
    Math Equation Styles (KaTeX)
    ============================================ */
 
+/* CRITICAL: Force LTR direction for math equations in RTL pages */
+/* Math formulas are ALWAYS left-to-right per international standards */
+.katex,
+.katex-html,
+.katex-display,
+[data-type="inlineMath"],
+.Tiptap-mathematics-editor,
+.Tiptap-mathematics-render {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
 /* Math nodes in content */
 .Tiptap-mathematics-editor,
 .Tiptap-mathematics-render,
@@ -418,6 +431,7 @@ html.a11y-pause-animations *::after {
   border-radius: 4px;
   padding: 2px 6px;
   display: inline-block;
+  direction: ltr !important;
 }
 
 /* Enable dragging and selection of math nodes in editor */
@@ -425,6 +439,7 @@ html.a11y-pause-animations *::after {
   cursor: grab;
   user-select: all;
   transition: all 0.2s ease;
+  direction: ltr !important;
 }
 
 .ProseMirror span[data-type="inlineMath"]:hover {
@@ -440,9 +455,11 @@ html.a11y-pause-animations *::after {
 /* Prose math styling */
 .prose .katex {
   font-size: 1.1em;
+  direction: ltr !important;
 }
 
 .prose .katex-display {
   margin: 1rem 0;
   text-align: center;
+  direction: ltr !important;
 }
