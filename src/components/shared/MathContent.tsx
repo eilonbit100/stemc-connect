@@ -25,6 +25,9 @@ export function MathContent({ html, className }: MathContentProps) {
             displayMode: false,
             output: 'html',
           });
+          // Force LTR direction for proper math rendering (e.g., x² not ²x)
+          (el as HTMLElement).style.direction = 'ltr';
+          (el as HTMLElement).style.unicodeBidi = 'isolate';
         } catch (error) {
           console.error('KaTeX render error:', error);
         }

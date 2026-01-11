@@ -150,6 +150,9 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           displayMode: true,
           output: 'html',
         });
+        // Force LTR direction for proper math rendering
+        mathPreviewRef.current.style.direction = 'ltr';
+        mathPreviewRef.current.style.unicodeBidi = 'isolate';
       } catch (e) {
         if (mathPreviewRef.current) {
           mathPreviewRef.current.textContent = 'שגיאה בתחביר';
@@ -832,7 +835,14 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
           font-size: 12px;
           opacity: 0;
           transition: opacity 0.2s ease;
-        /* Math styles */
+        /* Math styles - CRITICAL: Force LTR for proper exponent/subscript display */
+        .ProseMirror .Tiptap-mathematics-editor,
+        .ProseMirror .Tiptap-mathematics-render,
+        .ProseMirror .katex,
+        .ProseMirror .katex-html {
+          direction: ltr !important;
+          unicode-bidi: isolate;
+        }
         .ProseMirror .Tiptap-mathematics-editor,
         .ProseMirror .Tiptap-mathematics-render {
           background-color: hsl(var(--muted) / 0.5);
