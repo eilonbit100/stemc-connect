@@ -1,4 +1,5 @@
 import { useAuth } from '@/hooks/useAuth';
+import { getTimeBasedGreeting } from '@/lib/greetings';
 import { Button } from '@/components/ui/button';
 import { LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -159,7 +160,7 @@ export default function TeacherDashboard() {
       <main className="container px-4 py-8">
         <div className="space-y-8">
           <div className="animate-fade-in">
-            <h2 className="text-2xl font-rubik font-bold">שלום, {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}</h2>
+            <h2 className="text-2xl font-rubik font-bold">{getTimeBasedGreeting()}, {profile?.full_name || (isAdmin ? 'מנהל' : 'מורה')}</h2>
             <p className="text-muted-foreground">בחר באחת האפשרויות להמשך</p>
           </div>
 

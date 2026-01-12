@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { getTimeBasedGreeting } from '@/lib/greetings';
 import { StudentLayout } from '@/components/student/StudentLayout';
 import { TopicCard } from '@/components/student/TopicCard';
 import { useTopics } from '@/hooks/useTopics';
@@ -19,7 +20,7 @@ export default function TopicsPlaylist() {
       {/* Welcome Section */}
       <div className="mb-8 animate-fade-in">
         <h2 className="text-2xl font-bold mb-2">
-          שלום, {profile?.full_name || 'תלמיד'}! 👋
+          {getTimeBasedGreeting()}, {profile?.full_name || 'תלמיד'}! 👋
         </h2>
         <p className="text-muted-foreground">בחר נושא כדי להתחיל ללמוד</p>
       </div>
