@@ -10,6 +10,8 @@ export default function TopicsPlaylist() {
   const { profile } = useAuth();
   const { data: topics, isLoading, error } = useTopics();
   const navigate = useNavigate();
+  
+  const isOpenMode = profile?.is_open_mode ?? false;
 
   const handleTopicClick = (topicId: string) => {
     navigate(`/student/topic/${topicId}`);
@@ -54,7 +56,7 @@ export default function TopicsPlaylist() {
                 <TopicCard
                   name={topic.name}
                   icon={topic.icon}
-                  isEnabled={topic.is_enabled}
+                  isEnabled={topic.is_enabled || isOpenMode}
                   comingSoonText={topic.coming_soon_text}
                   onClick={() => handleTopicClick(topic.id)}
                 />
