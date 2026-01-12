@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass, useUpdateUserOpenMode } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,8 @@ import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff } from 'lucide-react';
+import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { useTeacherTopicsWithPermissions, useToggleTeacherTopicPermission } from '@/hooks/useTeacherTopicPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -248,6 +249,7 @@ export default function UserManagementPage() {
   const toggleActive = useToggleUserActive();
   const assignTeacher = useAssignTeacherToClass();
   const updateGroup = useUpdateUserGroup();
+  const updateOpenMode = useUpdateUserOpenMode();
   const deleteUser = useDeleteUser();
   const deleteClass = useDeleteClass();
 
@@ -518,17 +520,18 @@ export default function UserManagementPage() {
                       <TableHead className="text-right">שם משתמש</TableHead>
                       <TableHead className="text-right">סיסמה</TableHead>
                       <TableHead className="text-right">קבוצה</TableHead>
+                      <TableHead className="text-right">מצב</TableHead>
                       <TableHead className="text-right">סטטוס</TableHead>
                       <TableHead className="text-right w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                           טוען...
                         </TableCell>
                       </TableRow> : getStudentsByClass(cls.id)?.length === 0 ? <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                           אין תלמידים בכיתה זו
                         </TableCell>
                       </TableRow> : getStudentsByClass(cls.id)?.map(student => <TableRow key={student.id} className={!student.is_active ? 'opacity-50' : ''}>
@@ -555,6 +558,22 @@ export default function UserManagementPage() {
                         }
                       }
                     }} className="w-24 h-8 text-center" />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={student.is_open_mode}
+                                onCheckedChange={(checked) => updateOpenMode.mutate({ userId: student.user_id, isOpenMode: checked })}
+                              />
+                              <Badge variant={student.is_open_mode ? 'secondary' : 'outline'} className="text-xs">
+                                {student.is_open_mode ? (
+                                  <span className="flex items-center gap-1">
+                                    <Unlock className="h-3 w-3" />
+                                    פתוח
+                                  </span>
+                                ) : 'רגיל'}
+                              </Badge>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Badge variant={student.is_active ? 'default' : 'secondary'}>

@@ -14,6 +14,7 @@ interface Profile {
   full_name: string | null;
   class_id: string | null;
   group_number: number | null;
+  is_open_mode: boolean;
 }
 
 interface AuthContextType {

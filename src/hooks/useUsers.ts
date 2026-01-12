@@ -19,6 +19,7 @@ export interface UserView {
   group_number: number | null;
   initial_password: string | null;
   is_active: boolean;
+  is_open_mode: boolean;
   created_at: string;
 }
 
@@ -188,6 +189,40 @@ export function useUpdateUserGroup() {
     onError: (error) => {
       toast.error('שגיאה בעדכון מספר הקבוצה');
       console.error('Update group error:', error);
+    },
+  });
+}
+
+export function useUpdateUserOpenMode() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      isOpenMode,
+    }: {
+      userId: string;
+      isOpenMode: boolean;
+    }) => {
+      if (!user?.id) throw new Error('לא מחובר');
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_open_mode: isOpenMode })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      return { userId, isOpenMode };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success(variables.isOpenMode ? 'מצב פתוח הופעל' : 'מצב רגיל הופעל');
+    },
+    onError: (error) => {
+      toast.error('שגיאה בעדכון המצב');
+      console.error('Update open mode error:', error);
     },
   });
 }
