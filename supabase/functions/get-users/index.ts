@@ -125,6 +125,7 @@ Deno.serve(async (req) => {
         group_number: profile.group_number,
         initial_password: userCreds?.initial_password || null,
         is_active: profile.is_active,
+        is_open_mode: profile.is_open_mode ?? false,
         created_at: profile.created_at,
       };
     });

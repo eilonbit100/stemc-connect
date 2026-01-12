@@ -8,6 +8,7 @@ import { useTaskGroup } from '@/hooks/useTaskGroups';
 import { useTasks, useTaskGroupsProgress } from '@/hooks/useTasks';
 import { useQuestionsByTaskGroup } from '@/hooks/useQuestions';
 import { useTaskGroupAnswers } from '@/hooks/useAnswers';
+import { useAuth } from '@/hooks/useAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Lock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button';
 export default function TaskGroupPage() {
   const { topicId, groupId } = useParams<{ topicId: string; groupId: string }>();
   const navigate = useNavigate();
+  const { profile } = useAuth();
   const { data: topic, isLoading: topicLoading } = useTopic(topicId);
   const { data: taskGroup, isLoading: groupLoading } = useTaskGroup(groupId);
   const { data: tasks, isLoading: tasksLoading } = useTasks(groupId);
@@ -23,8 +25,11 @@ export default function TaskGroupPage() {
   const { data: existingAnswers, isLoading: answersLoading } = useTaskGroupAnswers(groupId);
   const { data: unlockedGroups, isLoading: progressLoading } = useTaskGroupsProgress(topicId);
 
-  // Check if this group is unlocked
-  const isUnlocked = unlockedGroups?.get(groupId!) ?? true;
+  // Check if user is in open mode - bypasses all restrictions
+  const isOpenMode = profile?.is_open_mode ?? false;
+
+  // Check if this group is unlocked (open mode always unlocked)
+  const isUnlocked = isOpenMode || (unlockedGroups?.get(groupId!) ?? true);
 
   // Redirect if topic is not enabled or not found
   useEffect(() => {

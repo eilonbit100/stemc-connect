@@ -8,12 +8,17 @@ import { useTopic } from '@/hooks/useTopics';
 import { useTaskGroups } from '@/hooks/useTaskGroups';
 import { useTaskGroupsProgress } from '@/hooks/useTasks';
 import { useGroupTopicSelections, useMandatoryTaskGroupComplete } from '@/hooks/useGroupTopicSelections';
+import { useAuth } from '@/hooks/useAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function TopicPage() {
   const { topicId } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
   const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
+  const { profile } = useAuth();
+  
+  // Check if user is in open mode - all restrictions are bypassed
+  const isOpenMode = profile?.is_open_mode ?? false;
   
   const { data: topic, isLoading: topicLoading } = useTopic(topicId);
   const { data: taskGroups, isLoading: groupsLoading } = useTaskGroups(topicId);
@@ -73,8 +78,8 @@ export default function TopicPage() {
         </p>
       </div>
 
-      {/* Selection Status Banner - show only if there are selectable groups (more than 1 task group) */}
-      {taskGroups && taskGroups.length > 1 && (
+      {/* Selection Status Banner - show only if there are selectable groups (more than 1 task group) and not in open mode */}
+      {taskGroups && taskGroups.length > 1 && !isOpenMode && (
         <div className="mb-6 animate-fade-in">
           <SelectionStatusBanner 
             topicId={topicId!} 
@@ -97,6 +102,28 @@ export default function TopicPage() {
           const isMandatory = group.order === 1 || index === 0;
           const isUnlocked = unlockedGroups?.get(group.id) ?? (index === 0);
           
+          // In open mode - everything is unlocked and available
+          if (isOpenMode) {
+            return (
+              <div 
+                key={group.id}
+                className="animate-slide-up"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <TaskGroupCard
+                  id={group.id}
+                  name={group.name}
+                  icon={group.icon}
+                  isLocked={false}
+                  isNotSelected={false}
+                  isMandatory={isMandatory}
+                  onClick={() => handleGroupClick(group.id)}
+                />
+              </div>
+            );
+          }
+          
+          // Regular mode - normal lock/selection logic
           // Determine if this task group is available based on selections
           let isNotSelected = false;
           if (!isMandatory && hasSelections) {
