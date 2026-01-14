@@ -359,6 +359,20 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             </Button>
           </div>
 
+          {/* Math Equation - Prominent position */}
+          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8 bg-primary/10 hover:bg-primary/20"
+              onClick={() => setMathDialogOpen(true)}
+              title="הוסף משוואה מתמטית"
+            >
+              <Sigma className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+            </Button>
+          </div>
+
           {/* Lists */}
           <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
             <Button
@@ -484,19 +498,6 @@ export function RichTextEditor({ content, onChange, placeholder = 'הזן תוכ
             </Button>
           </div>
 
-          {/* Math Equation */}
-          <div className="flex items-center gap-0.5 border-l border-input pl-1 sm:pl-2 ml-1 sm:ml-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={() => setMathDialogOpen(true)}
-              title="הוסף משוואה מתמטית"
-            >
-              <Sigma className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </Button>
-          </div>
 
           {/* Undo/Redo */}
           <div className="flex items-center gap-0.5 mr-auto">
