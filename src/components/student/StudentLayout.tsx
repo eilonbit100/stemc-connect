@@ -48,18 +48,18 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
             </div>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <NotificationBell />
             <div className="flex flex-col items-end gap-0.5">
-              <div className="flex items-center gap-2 text-sm">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <span className="text-foreground font-medium">{profile?.full_name || 'תלמיד'}</span>
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
+                <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                <span className="text-foreground font-medium max-w-[80px] sm:max-w-none truncate">{profile?.full_name || 'תלמיד'}</span>
               </div>
               {profile?.group_number && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-help">
+                      <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground cursor-help">
                         <Users className="h-3 w-3" />
                         <span>קבוצה {profile.group_number}</span>
                         {groupMembers.length > 0 && (
@@ -82,7 +82,7 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
                 </TooltipProvider>
               )}
             </div>
-            <Button variant="ghost" size="sm" onClick={handleSignOut}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3" onClick={handleSignOut}>
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline mr-2">התנתק</span>
             </Button>
