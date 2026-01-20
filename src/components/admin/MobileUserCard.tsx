@@ -1,0 +1,288 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, UserCheck, UserX, Trash2, Eye, EyeOff, Unlock } from 'lucide-react';
+import { useState } from 'react';
+import type { Database } from '@/integrations/supabase/types';
+
+type AppRole = Database['public']['Enums']['app_role'];
+
+const roleLabels: Record<AppRole, string> = {
+  admin: 'מנהל',
+  teacher: 'מורה',
+  student: 'תלמיד'
+};
+
+const roleBadgeVariants: Record<AppRole, 'default' | 'secondary' | 'outline'> = {
+  admin: 'default',
+  teacher: 'secondary',
+  student: 'outline'
+};
+
+// Mobile Password Display
+function MobilePasswordDisplay({ password }: { password: string | null }) {
+  const [showPassword, setShowPassword] = useState(false);
+  
+  if (!password) return <span className="text-muted-foreground text-xs">-</span>;
+  
+  return (
+    <div className="flex items-center gap-1">
+      <code className="text-xs bg-muted px-1.5 py-0.5 rounded" dir="ltr">
+        {showPassword ? password : '••••••'}
+      </code>
+      <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setShowPassword(!showPassword)}>
+        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+      </Button>
+    </div>
+  );
+}
+
+// Mobile Student Card
+interface MobileStudentCardProps {
+  student: {
+    id: string;
+    user_id: string;
+    full_name: string | null;
+    username: string | null;
+    initial_password: string | null;
+    group_number: number | null;
+    is_open_mode: boolean;
+    is_active: boolean;
+    class_id: string | null;
+  };
+  onToggleActive: (userId: string, currentActive: boolean) => void;
+  onGroupChange: (userId: string, studentName: string, currentGroup: number | null, newGroup: number | null) => void;
+  onOpenModeChange: (userId: string, isOpenMode: boolean) => void;
+  onClassChange: (userId: string, studentName: string, currentClassId: string | null) => void;
+  onDelete: (userId: string, userName: string) => void;
+}
+
+export function MobileStudentCard({
+  student,
+  onToggleActive,
+  onGroupChange,
+  onOpenModeChange,
+  onClassChange,
+  onDelete
+}: MobileStudentCardProps) {
+  return (
+    <div className={`bg-card border rounded-lg p-3 space-y-2 ${!student.is_active ? 'opacity-50' : ''}`}>
+      {/* Row 1: Name + Status */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-sm truncate flex-1">{student.full_name || 'ללא שם'}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <Badge variant={student.is_active ? 'default' : 'secondary'} className="text-xs">
+            {student.is_active ? 'פעיל' : 'מושבת'}
+          </Badge>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
+              <DropdownMenuItem onClick={() => onToggleActive(student.user_id, student.is_active)}>
+                {student.is_active ? (
+                  <><UserX className="h-4 w-4 ml-2" />השבת משתמש</>
+                ) : (
+                  <><UserCheck className="h-4 w-4 ml-2" />הפעל משתמש</>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onClassChange(student.user_id, student.full_name || 'ללא שם', student.class_id)}>
+                <span className="text-sm ml-2">🎓</span>שנה כיתה
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => onDelete(student.user_id, student.full_name || 'ללא שם')}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4 ml-2" />מחק משתמש
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Row 2: Username + Password */}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="text-muted-foreground shrink-0">משתמש:</span>
+          <code className="bg-muted px-1.5 py-0.5 rounded truncate" dir="ltr">
+            {student.username || '-'}
+          </code>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-muted-foreground">סיסמה:</span>
+          <MobilePasswordDisplay password={student.initial_password} />
+        </div>
+      </div>
+
+      {/* Row 3: Group + Open Mode */}
+      <div className="flex items-center justify-between gap-2 pt-1 border-t">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">קבוצה:</span>
+          <Input
+            type="number"
+            min={100}
+            max={999}
+            placeholder="מס׳"
+            value={student.group_number || ''}
+            onChange={e => {
+              const val = e.target.value;
+              if (val === '') {
+                onGroupChange(student.user_id, student.full_name || '', student.group_number, null);
+              } else {
+                const num = parseInt(val);
+                if (num >= 100 && num <= 999) {
+                  onGroupChange(student.user_id, student.full_name || '', student.group_number, num);
+                }
+              }
+            }}
+            className="w-16 h-7 text-xs text-center px-1"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">מצב:</span>
+          <Switch
+            checked={student.is_open_mode}
+            onCheckedChange={(checked) => onOpenModeChange(student.user_id, checked)}
+            className="scale-75"
+          />
+          <Badge variant={student.is_open_mode ? 'secondary' : 'outline'} className="text-xs">
+            {student.is_open_mode ? (
+              <span className="flex items-center gap-0.5">
+                <Unlock className="h-2.5 w-2.5" />
+                פתוח
+              </span>
+            ) : 'רגיל'}
+          </Badge>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Mobile Teacher Card
+interface MobileTeacherCardProps {
+  teacher: {
+    user_id: string;
+    full_name: string | null;
+    username: string | null;
+    initial_password: string | null;
+    role: AppRole;
+    is_active: boolean;
+  };
+  assignedClasses: { id: string; name: string }[];
+  permittedTopicsCount: number;
+  isSelf: boolean;
+  onToggleActive: (userId: string, currentActive: boolean) => void;
+  onDelete: (userId: string, userName: string) => void;
+  onOpenClassDropdown: () => void;
+  onOpenTopicsDropdown: () => void;
+  onOpenRoleDropdown: () => void;
+}
+
+export function MobileTeacherCard({
+  teacher,
+  assignedClasses,
+  permittedTopicsCount,
+  isSelf,
+  onToggleActive,
+  onDelete,
+  onOpenClassDropdown,
+  onOpenTopicsDropdown,
+  onOpenRoleDropdown
+}: MobileTeacherCardProps) {
+  return (
+    <div className={`bg-card border rounded-lg p-3 space-y-2 ${!teacher.is_active ? 'opacity-50' : ''}`}>
+      {/* Row 1: Name + Role + Actions */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <span className="font-medium text-sm truncate">{teacher.full_name || 'ללא שם'}</span>
+          <Badge variant={roleBadgeVariants[teacher.role]} className="text-xs shrink-0">
+            {roleLabels[teacher.role]}
+          </Badge>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Badge variant={teacher.is_active ? 'default' : 'secondary'} className="text-xs">
+            {teacher.is_active ? 'פעיל' : 'מושבת'}
+          </Badge>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
+              <DropdownMenuItem onClick={onOpenRoleDropdown} disabled={isSelf}>
+                <Badge variant="outline" className="ml-2">תפקיד</Badge>
+                שנה תפקיד
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onOpenClassDropdown}>
+                <span className="text-sm ml-2">🎓</span>
+                נהל כיתות
+              </DropdownMenuItem>
+              {teacher.role === 'teacher' && (
+                <DropdownMenuItem onClick={onOpenTopicsDropdown}>
+                  <span className="text-sm ml-2">📚</span>
+                  נהל הרשאות
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => onToggleActive(teacher.user_id, teacher.is_active)} disabled={isSelf}>
+                {teacher.is_active ? (
+                  <><UserX className="h-4 w-4 ml-2" />השבת משתמש</>
+                ) : (
+                  <><UserCheck className="h-4 w-4 ml-2" />הפעל משתמש</>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => onDelete(teacher.user_id, teacher.full_name || 'ללא שם')}
+                disabled={isSelf}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4 ml-2" />מחק משתמש
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Row 2: Username + Password */}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="text-muted-foreground shrink-0">משתמש:</span>
+          <code className="bg-muted px-1.5 py-0.5 rounded truncate" dir="ltr">
+            {teacher.username || '-'}
+          </code>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-muted-foreground">סיסמה:</span>
+          <MobilePasswordDisplay password={teacher.initial_password} />
+        </div>
+      </div>
+
+      {/* Row 3: Classes + Permissions */}
+      <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="text-muted-foreground shrink-0">כיתות:</span>
+          <Button variant="outline" size="sm" className="h-6 text-xs gap-1 px-2" onClick={onOpenClassDropdown}>
+            {assignedClasses.length === 0 ? 'ללא' : 
+              assignedClasses.length === 1 ? assignedClasses[0].name : 
+              `${assignedClasses.length} כיתות`}
+          </Button>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-muted-foreground">הרשאות:</span>
+          {teacher.role === 'admin' ? (
+            <Badge variant="default" className="text-xs">מלאות</Badge>
+          ) : (
+            <Button variant="outline" size="sm" className="h-6 text-xs gap-1 px-2" onClick={onOpenTopicsDropdown}>
+              {permittedTopicsCount === 0 ? 'ללא' : `${permittedTopicsCount} נושאים`}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

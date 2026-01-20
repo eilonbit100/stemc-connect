@@ -179,7 +179,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
           הוסף משתמש
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md" dir="rtl">
+      <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle>יצירת משתמש חדש</DialogTitle>
           <DialogDescription>
@@ -270,7 +270,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
             💡 הסיסמה תיווצר אוטומטית ותוצג בטבלת המשתמשים
           </div>
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
             <Button
               type="button"
               variant="outline"
