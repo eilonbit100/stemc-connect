@@ -120,7 +120,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
           ייצוא תלמידים
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md" dir="rtl">
+      <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileDown className="h-5 w-5" />
@@ -153,7 +153,7 @@ export function ExportStudentsDialog({ classes }: ExportStudentsDialogProps) {
           </p>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <Button
             type="button"
             variant="outline"

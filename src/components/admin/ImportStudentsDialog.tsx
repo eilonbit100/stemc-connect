@@ -293,7 +293,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
           ייבוא תלמידים
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh]" dir="rtl">
+      <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5" />
@@ -392,7 +392,7 @@ export function ImportStudentsDialog({ existingClasses }: ImportStudentsDialogPr
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <Button
             type="button"
             variant="outline"

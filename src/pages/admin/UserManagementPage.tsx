@@ -14,12 +14,15 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
-import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock } from 'lucide-react';
+import { MobileStudentCard, MobileTeacherCard } from '@/components/admin/MobileUserCard';
+import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTeacherTopicsWithPermissions, useToggleTeacherTopicPermission } from '@/hooks/useTeacherTopicPermissions';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -373,102 +376,161 @@ export default function UserManagementPage() {
   const totalAdmins = users?.filter(u => u.role === 'admin').length || 0;
   return <div className="min-h-screen bg-background" dir="rtl">
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0">
-              <ArrowRight className="h-5 w-5" />
+        <div className="container flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+              <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
-            <span className="text-3xl">🎓</span>
-            <div>
-              <h1 className="text-lg font-bold text-gradient">ניהול משתמשים</h1>
-              <p className="text-xs text-muted-foreground">צפייה ועריכת משתמשים</p>
+            <span className="text-2xl sm:text-3xl shrink-0">🎓</span>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-gradient truncate">ניהול משתמשים</h1>
+              <p className="text-xs text-muted-foreground hidden sm:block">צפייה ועריכת משתמשים</p>
             </div>
           </div>
           
-          <div className="flex items-center gap-4">
-            <Badge className="bg-accent text-accent-foreground">מנהל</Badge>
-            <Button variant="ghost" size="sm" onClick={handleSignOut}>
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <Badge className="bg-accent text-accent-foreground text-xs hidden sm:inline-flex">מנהל</Badge>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} className="h-8 w-8 sm:h-10 sm:w-10">
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline mr-2">התנתק</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="container px-4 py-8" dir="rtl">
-        {/* Stats */}
-        <div className="grid grid-cols-2 xs:grid-cols-4 gap-2 xs:gap-4 mb-6">
-          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
-            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Users className="h-4 w-4 xs:h-5 xs:w-5 text-primary" />
+      <main className="container px-3 sm:px-4 py-4 sm:py-8" dir="rtl">
+        {/* Stats - Mobile optimized */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg xs:text-2xl font-bold">{users?.length || 0}</p>
-              <p className="text-xs xs:text-sm text-muted-foreground truncate">סה״כ</p>
+              <p className="text-lg sm:text-2xl font-bold">{users?.length || 0}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">סה״כ</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
-            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <span className="text-lg xs:text-xl">🎓</span>
+          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <span className="text-base sm:text-xl">🎓</span>
             </div>
             <div className="min-w-0">
-              <p className="text-lg xs:text-2xl font-bold">{totalStudents}</p>
-              <p className="text-xs xs:text-sm text-muted-foreground truncate">תלמידים</p>
+              <p className="text-lg sm:text-2xl font-bold">{totalStudents}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">תלמידים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
-            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <BookOpen className="h-4 w-4 xs:h-5 xs:w-5 text-blue-600" />
+          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg xs:text-2xl font-bold">{totalTeachers}</p>
-              <p className="text-xs xs:text-sm text-muted-foreground truncate">מורים</p>
+              <p className="text-lg sm:text-2xl font-bold">{totalTeachers}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">מורים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
-            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <UserCheck className="h-4 w-4 xs:h-5 xs:w-5 text-blue-600" />
+          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg xs:text-2xl font-bold">{totalAdmins}</p>
-              <p className="text-xs xs:text-sm text-muted-foreground truncate">מנהלים</p>
+              <p className="text-lg sm:text-2xl font-bold">{totalAdmins}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">מנהלים</p>
             </div>
           </div>
         </div>
 
-        {/* Search and Add User */}
-        <div className="mb-6 flex flex-col gap-3 xs:gap-4">
-          <div className="relative flex-1">
+        {/* Search and Actions - Mobile optimized */}
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3">
+          <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10" />
+            <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10 h-9 sm:h-10" />
           </div>
-          <div className="flex flex-wrap gap-2 justify-start">
-            <ImportStudentsDialog existingClasses={classes || []} />
-            <ExportStudentsDialog classes={classes || []} />
-            <CreateUserDialog classes={classes || []} />
-            <CreateClassDialog />
-          </div>
+          <TooltipProvider>
+            <div className="flex flex-wrap gap-2 justify-start">
+              {/* Mobile: Icon only, Desktop: Full text */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="sm:hidden">
+                    <ImportStudentsDialog existingClasses={classes || []} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>ייבוא תלמידים</TooltipContent>
+              </Tooltip>
+              <span className="hidden sm:inline-flex">
+                <ImportStudentsDialog existingClasses={classes || []} />
+              </span>
+              
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="sm:hidden">
+                    <ExportStudentsDialog classes={classes || []} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>ייצוא תלמידים</TooltipContent>
+              </Tooltip>
+              <span className="hidden sm:inline-flex">
+                <ExportStudentsDialog classes={classes || []} />
+              </span>
+              
+              <CreateUserDialog classes={classes || []} />
+              <CreateClassDialog />
+            </div>
+          </TooltipProvider>
         </div>
 
-        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-4 xs:space-y-6 items-end justify-start flex flex-col w-full">
-          <TabsList className="flex-wrap h-auto gap-1 max-w-full overflow-x-auto">
-            {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-1 xs:gap-2 text-xs xs:text-sm px-2 xs:px-3">
-                <span className="text-xs xs:text-sm">🎓</span>
-                <span className="truncate max-w-[60px] xs:max-w-none">{cls.name}</span>
-                <Badge variant="secondary" className="mr-1 text-xs">
-                  {getStudentsByClass(cls.id)?.length || 0}
-                </Badge>
-              </TabsTrigger>)}
-            <TabsTrigger value="teachers" className="gap-1 xs:gap-2 text-xs xs:text-sm px-2 xs:px-3">
-              <Users className="h-3 w-3 xs:h-4 xs:w-4" />
-              <span className="hidden xs:inline">מורים ומנהלים</span>
-              <span className="xs:hidden">מורים</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-4 sm:space-y-6 items-end justify-start flex flex-col w-full">
+          <ScrollArea className="w-full">
+            <TabsList className="flex h-auto gap-1 w-max">
+              {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3 py-1.5 whitespace-nowrap">
+                  <span className="text-xs sm:text-sm">🎓</span>
+                  <span className="truncate max-w-[50px] sm:max-w-none">{cls.name}</span>
+                  <Badge variant="secondary" className="mr-1 text-xs">
+                    {getStudentsByClass(cls.id)?.length || 0}
+                  </Badge>
+                </TabsTrigger>)}
+              <TabsTrigger value="teachers" className="gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3 py-1.5 whitespace-nowrap">
+                <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="hidden sm:inline">מורים ומנהלים</span>
+                <span className="sm:hidden">מורים</span>
+              </TabsTrigger>
+            </TabsList>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
 
           {/* Teachers Tab */}
-          <TabsContent value="teachers" className="space-y-6">
-            <div className="border rounded-lg bg-card overflow-hidden">
+          <TabsContent value="teachers" className="space-y-4 sm:space-y-6 w-full">
+            {/* Mobile Cards View */}
+            <div className="sm:hidden space-y-3">
+              {isLoading ? (
+                <div className="text-center py-8 text-muted-foreground">טוען...</div>
+              ) : teachersAndAdmins?.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">לא נמצאו מורים או מנהלים</div>
+              ) : (
+                teachersAndAdmins?.map(teacher => {
+                  const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
+                  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
+                  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
+                  const permittedTopics = topicsWithPermissions?.filter(t => t.hasPermission) || [];
+                  
+                  return (
+                    <MobileTeacherCard
+                      key={teacher.id}
+                      teacher={teacher}
+                      assignedClasses={assignedClasses}
+                      permittedTopicsCount={permittedTopics.length}
+                      isSelf={teacher.user_id === profile?.user_id}
+                      onToggleActive={handleToggleActive}
+                      onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                      onOpenClassDropdown={() => {}}
+                      onOpenTopicsDropdown={() => {}}
+                      onOpenRoleDropdown={() => {}}
+                    />
+                  );
+                })
+              )}
+            </div>
+            
+            {/* Desktop Table View */}
+            <div className="hidden sm:block border rounded-lg bg-card overflow-hidden">
               <Table dir="rtl">
                 <TableHeader>
                   <TableRow>
@@ -502,7 +564,7 @@ export default function UserManagementPage() {
           </TabsContent>
 
           {/* Class Tabs - Now rendered first */}
-          {classes?.map(cls => <TabsContent key={cls.id} value={cls.id} className="space-y-6">
+          {classes?.map(cls => <TabsContent key={cls.id} value={cls.id} className="space-y-4 sm:space-y-6 w-full">
               <div className="flex justify-end mb-2">
                 <Button variant="outline" size="sm" className="text-destructive hover:text-destructive gap-2" onClick={() => setDeleteClassDialog({
               open: true,
@@ -510,10 +572,33 @@ export default function UserManagementPage() {
               className: cls.name
             })}>
                   <Trash2 className="h-4 w-4" />
-                  מחק כיתה
+                  <span className="hidden sm:inline">מחק כיתה</span>
                 </Button>
               </div>
-              <div className="border rounded-lg bg-card overflow-hidden">
+              
+              {/* Mobile Cards View */}
+              <div className="sm:hidden space-y-3">
+                {isLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">טוען...</div>
+                ) : getStudentsByClass(cls.id)?.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">אין תלמידים בכיתה זו</div>
+                ) : (
+                  getStudentsByClass(cls.id)?.map(student => (
+                    <MobileStudentCard
+                      key={student.id}
+                      student={student}
+                      onToggleActive={handleToggleActive}
+                      onGroupChange={handleGroupChangeRequest}
+                      onOpenModeChange={(userId, isOpenMode) => updateOpenMode.mutate({ userId, isOpenMode })}
+                      onClassChange={(userId, studentName, currentClassId) => setClassChangeDialog({ open: true, userId, studentName, currentClassId })}
+                      onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                    />
+                  ))
+                )}
+              </div>
+              
+              {/* Desktop Table View */}
+              <div className="hidden sm:block border rounded-lg bg-card overflow-hidden">
               <Table dir="rtl">
                   <TableHeader>
                     <TableRow>
