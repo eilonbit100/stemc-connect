@@ -336,68 +336,72 @@ export default function TopicsManagementPage() {
     <div className="min-h-screen bg-background">
       <div className="container px-4 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 xs:gap-4 mb-6 xs:mb-8">
+          <div className="flex items-center gap-2 xs:gap-4">
             {viewMode === 'topics' ? (
-              <Button variant="ghost" onClick={() => navigate('/dashboard')}>
-                <ArrowRight className="h-4 w-4 ml-2" />
-                חזרה
+              <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+                <ArrowRight className="h-4 w-4 ml-1 xs:ml-2" />
+                <span className="text-sm">חזרה</span>
               </Button>
             ) : (
-              <Button variant="ghost" onClick={goBack}>
-                <ArrowRight className="h-4 w-4 ml-2" />
-                חזרה
+              <Button variant="ghost" size="sm" onClick={goBack}>
+                <ArrowRight className="h-4 w-4 ml-1 xs:ml-2" />
+                <span className="text-sm">חזרה</span>
               </Button>
             )}
-            <div>
+            <div className="min-w-0">
               {viewMode === 'topics' && (
                 <>
-                  <h1 className="text-2xl font-bold">משימות</h1>
-                  <p className="text-muted-foreground">בחר תחום להמשך</p>
+                  <h1 className="text-xl xs:text-2xl font-bold">משימות</h1>
+                  <p className="text-sm text-muted-foreground">בחר תחום להמשך</p>
                 </>
               )}
               {viewMode === 'taskGroups' && selectedTopic && (
                 <>
-                  <h1 className="text-2xl font-bold flex items-center gap-2">
+                  <h1 className="text-xl xs:text-2xl font-bold flex items-center gap-2">
                     <span>{selectedTopic.icon}</span>
-                    {selectedTopic.name}
+                    <span className="truncate">{selectedTopic.name}</span>
                   </h1>
-                  <p className="text-muted-foreground">נושאי STEM</p>
+                  <p className="text-sm text-muted-foreground">נושאי STEM</p>
                 </>
               )}
               {viewMode === 'questions' && selectedTaskGroup && (
                 <>
-                  <h1 className="text-2xl font-bold flex items-center gap-2">
+                  <h1 className="text-xl xs:text-2xl font-bold flex items-center gap-2">
                     <span>{selectedTaskGroup.icon}</span>
-                    {selectedTaskGroup.name}
+                    <span className="truncate max-w-[180px] xs:max-w-none">{selectedTaskGroup.name}</span>
                   </h1>
-                  <p className="text-muted-foreground">משימות וסרטונים</p>
+                  <p className="text-sm text-muted-foreground">משימות וסרטונים</p>
                 </>
               )}
             </div>
           </div>
           
           {viewMode === 'topics' && isAdmin && (
-            <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }} className="gap-2">
+            <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }} className="gap-2 self-end xs:self-auto" size="sm">
               <Plus className="h-4 w-4" />
-              תחום חדש
+              <span className="hidden xs:inline">תחום חדש</span>
+              <span className="xs:hidden">הוסף</span>
             </Button>
           )}
           {viewMode === 'taskGroups' && (
-            <Button onClick={() => { resetForm(); setCreateGroupOpen(true); }} className="gap-2">
+            <Button onClick={() => { resetForm(); setCreateGroupOpen(true); }} className="gap-2 self-end xs:self-auto" size="sm">
               <Plus className="h-4 w-4" />
-              נושא STEM חדש
+              <span className="hidden xs:inline">נושא STEM חדש</span>
+              <span className="xs:hidden">הוסף</span>
             </Button>
           )}
           {viewMode === 'questions' && (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => setPreviewOpen(true)} className="gap-2">
+            <div className="flex items-center gap-2 self-end xs:self-auto">
+              <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} className="gap-1 xs:gap-2">
                 <Eye className="h-4 w-4" />
-                צפייה בתור תלמיד
+                <span className="hidden xs:inline">צפייה בתור תלמיד</span>
+                <span className="xs:hidden">תצוגה</span>
               </Button>
-              <Button onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-2">
+              <Button size="sm" onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-1 xs:gap-2">
                 <Plus className="h-4 w-4" />
-                הוסף משימה
+                <span className="hidden xs:inline">הוסף משימה</span>
+                <span className="xs:hidden">הוסף</span>
               </Button>
             </div>
           )}
@@ -557,7 +561,7 @@ export default function TopicsManagementPage() {
 
         {/* Questions/Content List */}
         {viewMode === 'questions' && (
-          <div className="space-y-3">
+          <div className="space-y-2 xs:space-y-3">
             <AnimatePresence mode="popLayout">
               {questions?.map((question, index) => (
                 <motion.div
@@ -571,40 +575,45 @@ export default function TopicsManagementPage() {
                     opacity: { duration: 0.2 },
                     scale: { duration: 0.2 }
                   }}
-                  className={`flex items-center gap-4 rounded-xl border bg-card p-4 ${!question.is_active ? 'opacity-50' : ''}`}
+                  className={`flex flex-col xs:flex-row xs:items-center gap-2 xs:gap-4 rounded-xl border bg-card p-3 xs:p-4 ${!question.is_active ? 'opacity-50' : ''}`}
                 >
-                  <motion.span 
-                    layout="position"
-                    className="text-lg font-bold text-muted-foreground w-8"
-                  >
-                    {index + 1}.
-                  </motion.span>
-                  <div className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
-                    {question.type === 'video' ? (
-                      <Video className="h-6 w-6 text-primary" />
-                    ) : (
-                      <HelpCircle className="h-6 w-6 text-primary" />
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
-                        {question.type === 'video' ? 'סרטון' : 'משימה'}
-                      </Badge>
-                      {!question.is_active && (
-                        <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
+                  {/* Main content row */}
+                  <div className="flex items-center gap-2 xs:gap-4 flex-1 min-w-0">
+                    <motion.span 
+                      layout="position"
+                      className="text-base xs:text-lg font-bold text-muted-foreground w-6 xs:w-8 shrink-0"
+                    >
+                      {index + 1}.
+                    </motion.span>
+                    <div className="w-10 h-10 xs:w-12 xs:h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
+                      {question.type === 'video' ? (
+                        <Video className="h-5 w-5 xs:h-6 xs:w-6 text-primary" />
+                      ) : (
+                        <HelpCircle className="h-5 w-5 xs:h-6 xs:w-6 text-primary" />
                       )}
                     </div>
-                    <h3 className="text-base font-medium truncate mt-1">
-                      {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
-                    </h3>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 xs:gap-2 flex-wrap">
+                        <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
+                          {question.type === 'video' ? 'סרטון' : 'משימה'}
+                        </Badge>
+                        {!question.is_active && (
+                          <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
+                        )}
+                      </div>
+                      <h3 className="text-sm xs:text-base font-medium truncate mt-1">
+                        {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
+                      </h3>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  {/* Action buttons - separate row on mobile */}
+                  <div className="flex items-center gap-1 justify-end xs:justify-start border-t xs:border-t-0 pt-2 xs:pt-0 mt-1 xs:mt-0">
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8"
                       onClick={() => handleMoveQuestion(question, 'up')}
                       disabled={index === 0 || reorderQuestion.isPending}
                     >
@@ -613,19 +622,20 @@ export default function TopicsManagementPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8"
                       onClick={() => handleMoveQuestion(question, 'down')}
                       disabled={index === (questions?.length ?? 0) - 1 || reorderQuestion.isPending}
                     >
                       <ChevronDown className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => openEditQuestionDialog(question)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditQuestionDialog(question)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
                       onClick={() => { setEditingQuestion(question); setDeleteQuestionOpen(true); }}
-                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
