@@ -475,7 +475,7 @@ export function SubmissionForm({
 
                 {/* Actions */}
                 {canEdit && (
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <div className="flex flex-col xs:flex-row flex-wrap items-stretch xs:items-center gap-2 pt-2">
                     <input
                       type="file"
                       multiple
@@ -484,37 +484,13 @@ export function SubmissionForm({
                       ref={(el) => { fileInputRefs.current[question.id] = el; }}
                       onChange={(e) => handleFileUpload(question.id, e.target.files)}
                     />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fileInputRefs.current[question.id]?.click()}
-                      disabled={uploadFile.isPending}
-                    >
-                      {uploadFile.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                      ) : (
-                        <Upload className="h-4 w-4 ml-2" />
-                      )}
-                      העלה קבצים
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleSaveDraft(question.id)}
-                      disabled={saveAnswer.isPending}
-                    >
-                      {saveAnswer.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                      ) : (
-                        <Save className="h-4 w-4 ml-2" />
-                      )}
-                      שמור טיוטה
-                    </Button>
+                    
+                    {/* Submit - first on mobile */}
                     <Button
                       size="sm"
                       onClick={() => handleSubmit(question.id)}
                       disabled={saveAnswer.isPending || !answers[question.id]?.trim()}
-                      className="gradient-primary"
+                      className="gradient-primary w-full xs:w-auto order-first xs:order-last"
                     >
                       {saveAnswer.isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin ml-2" />
@@ -523,6 +499,40 @@ export function SubmissionForm({
                       )}
                       {status === 'returned' ? 'עדכן הגשה' : 'שלח'}
                     </Button>
+
+                    {/* Secondary actions row */}
+                    <div className="flex gap-2 w-full xs:w-auto">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => fileInputRefs.current[question.id]?.click()}
+                        disabled={uploadFile.isPending}
+                        className="flex-1 xs:flex-none"
+                      >
+                        {uploadFile.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                        ) : (
+                          <Upload className="h-4 w-4 ml-2" />
+                        )}
+                        <span className="hidden xs:inline">העלה קבצים</span>
+                        <span className="xs:hidden">העלה</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSaveDraft(question.id)}
+                        disabled={saveAnswer.isPending}
+                        className="flex-1 xs:flex-none"
+                      >
+                        {saveAnswer.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                        ) : (
+                          <Save className="h-4 w-4 ml-2" />
+                        )}
+                        <span className="hidden xs:inline">שמור טיוטה</span>
+                        <span className="xs:hidden">שמור</span>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>

@@ -133,9 +133,9 @@ export function StudentRichTextEditor({
     <div className={`border border-input rounded-md overflow-hidden bg-background ${disabled ? 'opacity-60' : ''}`}>
       {/* Toolbar */}
       {!disabled && (
-        <div className="flex flex-wrap items-center gap-1 p-2 border-b border-input bg-muted/30">
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1 p-1.5 sm:p-2 border-b border-input bg-muted/30">
           {/* Text Formatting */}
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center">
             <Button
               type="button"
               variant={editor.isActive('bold') ? 'secondary' : 'ghost'}
@@ -168,10 +168,10 @@ export function StudentRichTextEditor({
             </Button>
           </div>
 
-          <div className="w-px h-5 bg-border mx-1" />
+          <div className="hidden sm:block w-px h-5 bg-border mx-0.5 sm:mx-1" />
 
           {/* Lists */}
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center">
             <Button
               type="button"
               variant={editor.isActive('bulletList') ? 'secondary' : 'ghost'}
@@ -194,7 +194,7 @@ export function StudentRichTextEditor({
             </Button>
           </div>
 
-          <div className="w-px h-5 bg-border mx-1" />
+          <div className="hidden sm:block w-px h-5 bg-border mx-0.5 sm:mx-1" />
 
           {/* Table */}
           <Popover open={tablePopoverOpen} onOpenChange={setTablePopoverOpen}>
@@ -272,7 +272,7 @@ export function StudentRichTextEditor({
 
       {/* Table Controls - Show when table is active */}
       {!disabled && editor.isActive('table') && (
-        <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5 border-b border-input bg-primary/5 text-xs">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 sm:py-1.5 border-b border-input bg-primary/5 text-xs">
           <span className="text-muted-foreground">טבלה:</span>
           
           <Button

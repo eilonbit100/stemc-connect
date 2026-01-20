@@ -493,54 +493,13 @@ export function TaskGroupQuestionView({
 
                   {/* Actions */}
                   {isEditable && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2">
-                      {/* Upload File */}
-                      <label className="cursor-pointer">
-                        <input
-                          type="file"
-                          accept={SUBMISSION_ACCEPT}
-                          className="hidden"
-                          onChange={(e) => handleFileUpload(question.id, e)}
-                          disabled={uploadFile.isPending}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="pointer-events-none flex-row-reverse gap-2"
-                          disabled={uploadFile.isPending}
-                        >
-                          {uploadFile.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Upload className="h-4 w-4" />
-                          )}
-                          העלאת קובץ
-                        </Button>
-                      </label>
-
-                      {/* Save Draft */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleSaveDraft(question.id)}
-                        disabled={saveAnswer.isPending || !hasChanges[question.id]}
-                        className="flex-row-reverse gap-2"
-                      >
-                        {saveAnswer.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Save className="h-4 w-4" />
-                        )}
-                        שמור טיוטה
-                      </Button>
-
-                      {/* Submit */}
+                    <div className="flex flex-col xs:flex-row flex-wrap items-stretch xs:items-center gap-2 pt-2">
+                      {/* Submit - first on mobile */}
                       <Button
                         size="sm"
                         onClick={() => handleSubmit(question.id)}
                         disabled={saveAnswer.isPending}
-                        className="flex-row-reverse gap-2"
+                        className="flex-row-reverse gap-2 w-full xs:w-auto order-first xs:order-last"
                       >
                         {saveAnswer.isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -549,6 +508,52 @@ export function TaskGroupQuestionView({
                         )}
                         שלח
                       </Button>
+
+                      {/* Secondary actions row */}
+                      <div className="flex gap-2 w-full xs:w-auto">
+                        {/* Upload File */}
+                        <label className="cursor-pointer flex-1 xs:flex-none">
+                          <input
+                            type="file"
+                            accept={SUBMISSION_ACCEPT}
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(question.id, e)}
+                            disabled={uploadFile.isPending}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="pointer-events-none flex-row-reverse gap-2 w-full"
+                            disabled={uploadFile.isPending}
+                          >
+                            {uploadFile.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Upload className="h-4 w-4" />
+                            )}
+                            <span className="hidden xs:inline">העלאת קובץ</span>
+                            <span className="xs:hidden">העלה</span>
+                          </Button>
+                        </label>
+
+                        {/* Save Draft */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSaveDraft(question.id)}
+                          disabled={saveAnswer.isPending || !hasChanges[question.id]}
+                          className="flex-row-reverse gap-2 flex-1 xs:flex-none"
+                        >
+                          {saveAnswer.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Save className="h-4 w-4" />
+                          )}
+                          <span className="hidden xs:inline">שמור טיוטה</span>
+                          <span className="xs:hidden">שמור</span>
+                        </Button>
+                      </div>
                     </div>
                   )}
 

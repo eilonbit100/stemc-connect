@@ -60,11 +60,11 @@ export function TaskItem({ title, description, status, onClick }: TaskItemProps)
         
         {/* Status badge */}
         <div className={cn(
-          "flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium shrink-0",
+          "flex items-center gap-1 xs:gap-1.5 sm:gap-2 px-2 xs:px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border text-xs sm:text-sm font-medium shrink-0",
           className
         )}>
-          <span>{icon}</span>
-          <span>{label}</span>
+          <span className="text-xs sm:text-sm">{icon}</span>
+          <span className="hidden xs:inline">{label}</span>
         </div>
 
         {/* Arrow indicator */}
