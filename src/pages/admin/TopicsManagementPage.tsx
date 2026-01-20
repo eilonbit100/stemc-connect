@@ -516,28 +516,32 @@ export default function TopicsManagementPage() {
             {taskGroups?.map((group, index) => (
               <div
                 key={group.id}
-                className="flex items-center gap-4 rounded-xl border bg-card p-4 transition-all duration-200 hover:shadow-md cursor-pointer hover:border-primary/30"
+                className="flex flex-col xs:flex-row xs:items-center gap-2 xs:gap-4 rounded-xl border bg-card p-3 xs:p-4 transition-all duration-200 hover:shadow-md cursor-pointer hover:border-primary/30"
                 onClick={() => openTaskGroup(group)}
               >
-                <span className="text-lg font-bold text-muted-foreground w-8">{index + 1}.</span>
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-xl flex-shrink-0">
-                  {group.icon || '📋'}
+                {/* Main content row */}
+                <div className="flex items-center gap-2 xs:gap-4 flex-1 min-w-0">
+                  <span className="text-base xs:text-lg font-bold text-muted-foreground w-6 xs:w-8 shrink-0">{index + 1}.</span>
+                  <div className="w-10 h-10 xs:w-12 xs:h-12 rounded-lg bg-primary/10 flex items-center justify-center text-lg xs:text-xl flex-shrink-0">
+                    {group.icon || '📋'}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-sm xs:text-lg font-bold truncate">{group.name}</h3>
+                    <p className="text-xs xs:text-sm text-muted-foreground">לחץ לניהול משימות וסרטונים</p>
+                  </div>
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-bold truncate">{group.name}</h3>
-                  <p className="text-sm text-muted-foreground">לחץ לניהול משימות וסרטונים</p>
-                </div>
-
-                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <Button variant="ghost" size="icon" onClick={() => openEditGroupDialog(group)}>
+                {/* Action buttons - separate row on mobile */}
+                <div className="flex items-center gap-1 justify-end xs:justify-start border-t xs:border-t-0 pt-2 xs:pt-0 mt-1 xs:mt-0" onClick={(e) => e.stopPropagation()}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditGroupDialog(group)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
                     onClick={() => { setEditingGroup(group); setDeleteGroupOpen(true); }}
-                    className="text-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
