@@ -27,7 +27,7 @@ export default function TopicsPlaylist() {
 
       {/* Topics Grid */}
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-4 text-foreground">פלייליסט נושאים</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground">אתגר המסלול</h3>
         
         {isLoading && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
