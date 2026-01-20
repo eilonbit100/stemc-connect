@@ -565,7 +565,7 @@ export default function TopicsManagementPage() {
 
         {/* Questions/Content List */}
         {viewMode === 'questions' && (
-          <div className="space-y-2 xs:space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <AnimatePresence mode="popLayout">
               {questions?.map((question, index) => (
                 <motion.div
@@ -579,26 +579,26 @@ export default function TopicsManagementPage() {
                     opacity: { duration: 0.2 },
                     scale: { duration: 0.2 }
                   }}
-                  className={`flex flex-col xs:flex-row xs:items-center gap-2 xs:gap-4 rounded-xl border bg-card p-3 xs:p-4 ${!question.is_active ? 'opacity-50' : ''}`}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-xl border bg-card p-3 sm:p-4 ${!question.is_active ? 'opacity-50' : ''}`}
                 >
                   {/* Main content row */}
-                  <div className="flex items-center gap-2 xs:gap-4 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                     <motion.span 
                       layout="position"
-                      className="text-base xs:text-lg font-bold text-muted-foreground w-6 xs:w-8 shrink-0"
+                      className="text-base sm:text-lg font-bold text-muted-foreground w-6 sm:w-8 shrink-0"
                     >
                       {index + 1}.
                     </motion.span>
-                    <div className="w-10 h-10 xs:w-12 xs:h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
                       {question.type === 'video' ? (
-                        <Video className="h-5 w-5 xs:h-6 xs:w-6 text-primary" />
+                        <Video className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       ) : (
-                        <HelpCircle className="h-5 w-5 xs:h-6 xs:w-6 text-primary" />
+                        <HelpCircle className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 xs:gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <Badge variant={question.type === 'video' ? 'secondary' : 'default'} className="text-xs">
                           {question.type === 'video' ? 'סרטון' : 'משימה'}
                         </Badge>
@@ -606,14 +606,14 @@ export default function TopicsManagementPage() {
                           <Badge variant="secondary" className="text-xs">לא פעיל</Badge>
                         )}
                       </div>
-                      <h3 className="text-sm xs:text-base font-medium truncate mt-1">
+                      <h3 className="text-sm sm:text-base font-medium truncate mt-1">
                         {question.title || (question.type === 'video' ? 'סרטון YouTube' : question.text?.substring(0, 50) + (question.text && question.text.length > 50 ? '...' : ''))}
                       </h3>
                     </div>
                   </div>
 
                   {/* Action buttons - separate row on mobile */}
-                  <div className="flex items-center gap-1 justify-end xs:justify-start border-t xs:border-t-0 pt-2 xs:pt-0 mt-1 xs:mt-0">
+                  <div className="flex items-center gap-1 justify-end sm:justify-start border-t sm:border-t-0 pt-2 sm:pt-0 mt-1 sm:mt-0">
                     <Button
                       variant="ghost"
                       size="icon"
