@@ -345,18 +345,17 @@ export function SubmissionForm({
       <div className="space-y-6">
         {/* Instructions */}
         <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
-                <FileText className="h-4 w-4 text-primary" />
+          <CardContent className="p-3 xs:p-4">
+            <div className="flex items-start gap-2 xs:gap-3">
+              <div className="w-7 h-7 xs:w-8 xs:h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+                <FileText className="h-3.5 w-3.5 xs:h-4 xs:w-4 text-primary" />
               </div>
               <div>
-                <h3 className="font-medium text-foreground mb-1">הנחיות להגשה</h3>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• ענה על כל השאלות בצורה מפורטת</li>
-                  <li>• ניתן להעלות קבצים: תמונות (jpg, png, heic, webp), וידאו (mp4, mov), מסמכים (pdf, docx)</li>
-                  <li>• התשובות נשמרות אוטומטית כטיוטה</li>
-                  <li>• לחץ "שלח" כשסיימת להגיש את התשובה</li>
+                <h3 className="font-medium text-foreground text-sm xs:text-base mb-0.5 xs:mb-1">הנחיות</h3>
+                <ul className="text-xs xs:text-sm text-muted-foreground space-y-0.5 xs:space-y-1">
+                  <li>• ענו על השאלות בצורה מפורטת</li>
+                  <li className="hidden xs:list-item">• ניתן להעלות: תמונות, וידאו, מסמכים</li>
+                  <li>• לחצו "שלח" כשסיימתם להגיש</li>
                 </ul>
               </div>
             </div>
@@ -379,18 +378,18 @@ export function SubmissionForm({
                 isLocked && "opacity-80"
               )}
             >
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-4">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+              <CardHeader className="pb-2 xs:pb-3">
+                <div className="flex flex-col xs:flex-row xs:items-start justify-between gap-2 xs:gap-4">
+                  <CardTitle className="text-base xs:text-lg flex items-start gap-2 min-w-0">
+                    <span className="w-7 h-7 xs:w-8 xs:h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-xs xs:text-sm shrink-0">
                       {index + 1}
                     </span>
-                    <MathContent html={question.text} className="flex-1" />
+                    <MathContent html={question.text} className="flex-1 text-sm xs:text-base" />
                   </CardTitle>
                   {existingAnswer && (
-                    <Badge className={cn("gap-1.5", statusInfo.className)}>
+                    <Badge className={cn("gap-1 xs:gap-1.5 text-xs shrink-0 self-start", statusInfo.className)}>
                       {statusInfo.icon}
-                      {statusInfo.label}
+                      <span className="hidden xs:inline">{statusInfo.label}</span>
                     </Badge>
                   )}
                 </div>
