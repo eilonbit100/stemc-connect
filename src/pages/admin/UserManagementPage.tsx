@@ -78,8 +78,10 @@ function TeacherRow({
 }) {
   const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
   const toggleTopicPermission = useToggleTeacherTopicPermission();
+  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
   
   const permittedTopics = topicsWithPermissions?.filter(t => t.hasPermission) || [];
+  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
   
   const handleTopicPermissionToggle = (topicId: string, hasPermission: boolean) => {
     toggleTopicPermission.mutate({
@@ -89,10 +91,6 @@ function TeacherRow({
     });
   };
   
-  const {
-    data: teacherClassIds
-  } = useTeacherClasses(teacher.user_id);
-  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
   return <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
       <TableCell className="font-medium">
         {teacher.full_name || 'ללא שם'}
@@ -215,8 +213,41 @@ function TeacherRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
-      
     </TableRow>;
+}
+
+// Mobile Teacher Card Wrapper - handles hooks properly
+function MobileTeacherCardWrapper({
+  teacher,
+  classes,
+  profile,
+  onToggleActive,
+  onDeleteUser
+}: {
+  teacher: any;
+  classes: any[];
+  profile: any;
+  onToggleActive: (userId: string, currentActive: boolean) => void;
+  onDeleteUser: (userId: string, userName: string) => void;
+}) {
+  const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
+  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
+  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
+  const permittedTopics = topicsWithPermissions?.filter(t => t.hasPermission) || [];
+  
+  return (
+    <MobileTeacherCard
+      teacher={teacher}
+      assignedClasses={assignedClasses}
+      permittedTopicsCount={permittedTopics.length}
+      isSelf={teacher.user_id === profile?.user_id}
+      onToggleActive={onToggleActive}
+      onDelete={onDeleteUser}
+      onOpenClassDropdown={() => {}}
+      onOpenTopicsDropdown={() => {}}
+      onOpenRoleDropdown={() => {}}
+    />
+  );
 }
 export default function UserManagementPage() {
   const {
@@ -505,27 +536,16 @@ export default function UserManagementPage() {
               ) : teachersAndAdmins?.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">לא נמצאו מורים או מנהלים</div>
               ) : (
-                teachersAndAdmins?.map(teacher => {
-                  const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
-                  const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
-                  const assignedClasses = classes?.filter(cls => teacherClassIds?.includes(cls.id)) || [];
-                  const permittedTopics = topicsWithPermissions?.filter(t => t.hasPermission) || [];
-                  
-                  return (
-                    <MobileTeacherCard
-                      key={teacher.id}
-                      teacher={teacher}
-                      assignedClasses={assignedClasses}
-                      permittedTopicsCount={permittedTopics.length}
-                      isSelf={teacher.user_id === profile?.user_id}
-                      onToggleActive={handleToggleActive}
-                      onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
-                      onOpenClassDropdown={() => {}}
-                      onOpenTopicsDropdown={() => {}}
-                      onOpenRoleDropdown={() => {}}
-                    />
-                  );
-                })
+                teachersAndAdmins?.map(teacher => (
+                  <MobileTeacherCardWrapper
+                    key={teacher.id}
+                    teacher={teacher}
+                    classes={classes || []}
+                    profile={profile}
+                    onToggleActive={handleToggleActive}
+                    onDeleteUser={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                  />
+                ))
               )}
             </div>
             
