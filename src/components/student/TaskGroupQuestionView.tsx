@@ -5,6 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { StudentRichTextEditor } from './StudentRichTextEditor';
 import { Progress } from '@/components/ui/progress';
 import { MathContent } from '@/components/shared/MathContent';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { 
   Upload, 
   Loader2, 
@@ -19,6 +24,7 @@ import {
   RotateCcw,
   Play,
   AlertCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -45,6 +51,7 @@ const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode;
   returned: { label: 'הוחזר לתיקון', icon: <RotateCcw className="h-3 w-3" />, className: 'bg-muted text-foreground' },
   approved: { label: 'אושר', icon: <CheckCircle2 className="h-3 w-3" />, className: 'bg-primary/20 text-primary' },
 };
+
 
 // Extract YouTube video ID from URL
 function extractYouTubeId(url: string): string | null {
@@ -299,44 +306,73 @@ export function TaskGroupQuestionView({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Progress Bar */}
-      {totalQuestions > 0 && (
-        <Card className="bg-card">
-          <CardContent className="p-3 xs:p-4">
-            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-1 xs:gap-0 mb-2">
-              <span className="text-xs xs:text-sm font-medium">התקדמות</span>
-              <span className="text-xs xs:text-sm text-muted-foreground">
-                {submittedCount}/{totalQuestions} <span className="hidden xs:inline">משימות</span> הושלמו
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-1.5 xs:h-2" />
-            {progressPercentage === 100 && (
-              <div className="flex items-center gap-1.5 xs:gap-2 mt-2 text-green-600 dark:text-green-400">
-                <CheckCircle2 className="h-3.5 w-3.5 xs:h-4 xs:w-4" />
-                <span className="text-xs xs:text-sm font-medium">הקטגוריה הושלמה!</span>
+    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto">
+      {/* Compact Progress + Instructions Row */}
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+        {/* Progress Bar */}
+        {totalQuestions > 0 && (
+          <Card className="bg-card flex-1">
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs sm:text-sm font-medium">התקדמות</span>
+                <span className="text-xs sm:text-sm text-muted-foreground">
+                  {submittedCount}/{totalQuestions} הושלמו
+                </span>
               </div>
-            )}
+              <Progress value={progressPercentage} className="h-1.5" />
+              {progressPercentage === 100 && (
+                <div className="flex items-center gap-1.5 mt-2 text-green-600 dark:text-green-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span className="text-xs font-medium">הושלם!</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Collapsible Instructions - collapsed by default on mobile */}
+        <Collapsible defaultOpen={false} className="sm:hidden">
+          <Card className="bg-primary/5 border-primary/20">
+            <CollapsibleTrigger asChild>
+              <CardContent className="p-3 cursor-pointer">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-primary shrink-0" />
+                    <span className="text-xs font-medium">הוראות</span>
+                  </div>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
+                </div>
+              </CardContent>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="px-3 pb-3">
+                <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+                  <li>צפו בסרטונים וענו על המשימות</li>
+                  <li>ניתן להעלות קבצים נוספים</li>
+                  <li>לחצו "שלח" להגשת כל תשובה</li>
+                </ul>
+              </div>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+
+        {/* Instructions - always visible on sm+ */}
+        <Card className="bg-primary/5 border-primary/20 hidden sm:block">
+          <CardContent className="p-3">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+              <div className="space-y-0.5 text-xs">
+                <p className="font-medium">הוראות</p>
+                <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
+                  <li>צפו בסרטונים וענו על המשימות</li>
+                  <li>ניתן להעלות קבצים נוספים</li>
+                  <li>לחצו "שלח" להגשת כל תשובה</li>
+                </ul>
+              </div>
+            </div>
           </CardContent>
         </Card>
-      )}
-
-      {/* Instructions */}
-      <Card className="bg-primary/5 border-primary/20">
-        <CardContent className="p-3 xs:p-4">
-          <div className="flex items-start gap-2 xs:gap-3">
-            <AlertCircle className="h-4 w-4 xs:h-5 xs:w-5 text-primary mt-0.5 shrink-0" />
-            <div className="space-y-0.5 xs:space-y-1 text-xs xs:text-sm">
-              <p className="font-medium">הוראות</p>
-              <ul className="list-disc list-inside text-muted-foreground space-y-0.5 xs:space-y-1">
-                <li>צפו בסרטונים וענו על המשימות</li>
-                <li className="hidden xs:list-item">ניתן להעלות קבצים נוספים</li>
-                <li>לחצו "שלח" להגשת כל תשובה</li>
-              </ul>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Questions */}
       {questions.map((question, index) => {
