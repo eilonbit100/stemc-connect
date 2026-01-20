@@ -18,21 +18,21 @@ export default function TopicsPlaylist() {
   return (
     <StudentLayout>
       {/* Welcome Section */}
-      <div className="mb-8 animate-fade-in">
-        <h2 className="text-2xl font-bold mb-2">
+      <div className="mb-6 xs:mb-8 animate-fade-in">
+        <h2 className="text-xl xs:text-2xl font-bold mb-1 xs:mb-2">
           {getTimeBasedGreeting()}, {profile?.full_name || 'תלמיד'}! 👋
         </h2>
-        <p className="text-muted-foreground">בחר נושא כדי להתחיל ללמוד</p>
+        <p className="text-sm xs:text-base text-muted-foreground">בחר נושא כדי להתחיל ללמוד</p>
       </div>
 
       {/* Topics Grid */}
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-4 text-foreground">אתגר המסלול</h3>
+        <h3 className="text-base xs:text-lg font-semibold mb-3 xs:mb-4 text-foreground">אתגר המסלול</h3>
         
         {isLoading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 xs:gap-4">
             {[1, 2, 3, 4].map(i => (
-              <Skeleton key={i} className="h-[180px] rounded-2xl" />
+              <Skeleton key={i} className="h-[140px] xs:h-[180px] rounded-2xl" />
             ))}
           </div>
         )}
@@ -44,7 +44,7 @@ export default function TopicsPlaylist() {
         )}
 
         {topics && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 xs:gap-4">
             {topics.map((topic, index) => (
               <div 
                 key={topic.id} 

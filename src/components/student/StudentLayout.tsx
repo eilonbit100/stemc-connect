@@ -39,21 +39,21 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
       <FloatingIconsBackground />
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 relative">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-          <span className="text-3xl">🎓</span>
+        <div className="container flex h-14 xs:h-16 items-center justify-between px-3 xs:px-4">
+          <div className="flex items-center gap-2 xs:gap-3">
+            <span className="text-2xl xs:text-3xl">🎓</span>
             <div>
-              <h1 className="text-lg font-rubik font-bold text-gradient">StemC</h1>
-              <p className="text-xs text-muted-foreground">בית ספר קיסריה</p>
+              <h1 className="text-base xs:text-lg font-rubik font-bold text-gradient">StemC</h1>
+              <p className="text-xs text-muted-foreground hidden xs:block">בית ספר קיסריה</p>
             </div>
           </div>
           
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 xs:gap-4">
             <NotificationBell />
             <div className="flex flex-col items-end gap-0.5">
-              <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
-                <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                <span className="text-foreground font-medium max-w-[80px] sm:max-w-none truncate">{profile?.full_name || 'תלמיד'}</span>
+              <div className="flex items-center gap-1.5 text-xs xs:text-sm">
+                <User className="h-3.5 w-3.5 xs:h-4 xs:w-4 text-muted-foreground" />
+                <span className="text-foreground font-medium max-w-[60px] xs:max-w-[100px] sm:max-w-none truncate">{profile?.full_name || 'תלמיד'}</span>
               </div>
               {profile?.group_number && (
                 <TooltipProvider>
@@ -82,9 +82,9 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
                 </TooltipProvider>
               )}
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3" onClick={handleSignOut}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 xs:h-9 xs:w-auto xs:px-3" onClick={handleSignOut}>
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline mr-2">התנתק</span>
+              <span className="hidden xs:inline mr-2">התנתק</span>
             </Button>
           </div>
         </div>
@@ -93,22 +93,22 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
       {/* Page Title Bar */}
       {(title || showBackButton) && (
         <div className="border-b bg-card/50">
-          <div className="container flex items-center gap-4 px-4 py-3">
+          <div className="container flex items-center gap-2 xs:gap-4 px-3 xs:px-4 py-2 xs:py-3">
             {showBackButton && (
-              <Button variant="ghost" size="sm" onClick={handleBack}>
-                <ArrowRight className="h-4 w-4 ml-1" />
-                חזרה
+              <Button variant="ghost" size="sm" onClick={handleBack} className="h-8 px-2 xs:px-3 text-xs xs:text-sm">
+                <ArrowRight className="h-3 w-3 xs:h-4 xs:w-4 ml-1" />
+                <span className="hidden xs:inline">חזרה</span>
               </Button>
             )}
             {title && (
-              <h2 className="text-xl font-rubik font-bold text-foreground">{title}</h2>
+              <h2 className="text-lg xs:text-xl font-rubik font-bold text-foreground truncate">{title}</h2>
             )}
           </div>
         </div>
       )}
 
       {/* Main Content */}
-      <main className="container px-4 py-6 relative z-10">
+      <main className="container px-3 xs:px-4 py-4 xs:py-6 relative z-10">
         {children}
       </main>
 

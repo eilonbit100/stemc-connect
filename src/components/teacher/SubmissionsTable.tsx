@@ -144,100 +144,154 @@ export function SubmissionsTable() {
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-card border">
-        <Filter className="h-5 w-5 text-muted-foreground" />
+      <div className="flex flex-wrap items-center gap-2 xs:gap-3 p-3 xs:p-4 rounded-xl bg-card border">
+        <Filter className="h-4 w-4 xs:h-5 xs:w-5 text-muted-foreground shrink-0" />
         
-        <Select
-          value={filters.classId || 'all'}
-          onValueChange={(value) => setFilters(prev => ({ 
-            ...prev, 
-            classId: value === 'all' ? undefined : value,
-            studentId: undefined, // Reset student when class changes
-          }))}
-        >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="כיתה" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">כל הכיתות</SelectItem>
-            {classes?.map(c => (
-              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2 xs:gap-3 flex-1">
+          <Select
+            value={filters.classId || 'all'}
+            onValueChange={(value) => setFilters(prev => ({ 
+              ...prev, 
+              classId: value === 'all' ? undefined : value,
+              studentId: undefined,
+            }))}
+          >
+            <SelectTrigger className="w-[100px] xs:w-[140px] h-8 xs:h-10 text-xs xs:text-sm">
+              <SelectValue placeholder="כיתה" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">כל הכיתות</SelectItem>
+              {classes?.map(c => (
+                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={filters.studentId || 'all'}
-          onValueChange={(value) => setFilters(prev => ({ 
-            ...prev, 
-            studentId: value === 'all' ? undefined : value,
-          }))}
-        >
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="תלמיד" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">כל התלמידים</SelectItem>
-            {students?.map(s => (
-              <SelectItem key={s.user_id} value={s.user_id}>
-                {s.full_name || 'ללא שם'}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={filters.studentId || 'all'}
+            onValueChange={(value) => setFilters(prev => ({ 
+              ...prev, 
+              studentId: value === 'all' ? undefined : value,
+            }))}
+          >
+            <SelectTrigger className="w-[100px] xs:w-[160px] h-8 xs:h-10 text-xs xs:text-sm">
+              <SelectValue placeholder="תלמיד" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">כל התלמידים</SelectItem>
+              {students?.map(s => (
+                <SelectItem key={s.user_id} value={s.user_id}>
+                  {s.full_name || 'ללא שם'}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={filters.status || 'all'}
-          onValueChange={(value) => setFilters(prev => ({ 
-            ...prev, 
-            status: value === 'all' ? undefined : value as AnswerStatus | 'pending',
-          }))}
-        >
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="סטטוס" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="pending">ממתין לבדיקה</SelectItem>
-            <SelectItem value="all">כל הסטטוסים</SelectItem>
-            <SelectItem value="returned">הוחזר לתיקון</SelectItem>
-            <SelectItem value="approved">אושר</SelectItem>
-          </SelectContent>
-        </Select>
+          <Select
+            value={filters.status || 'all'}
+            onValueChange={(value) => setFilters(prev => ({ 
+              ...prev, 
+              status: value === 'all' ? undefined : value as AnswerStatus | 'pending',
+            }))}
+          >
+            <SelectTrigger className="w-[100px] xs:w-[160px] h-8 xs:h-10 text-xs xs:text-sm">
+              <SelectValue placeholder="סטטוס" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pending">ממתין לבדיקה</SelectItem>
+              <SelectItem value="all">כל הסטטוסים</SelectItem>
+              <SelectItem value="returned">הוחזר לתיקון</SelectItem>
+              <SelectItem value="approved">אושר</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={filters.topicId || 'all'}
-          onValueChange={(value) => setFilters(prev => ({ 
-            ...prev, 
-            topicId: value === 'all' ? undefined : value,
-          }))}
-        >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="נושא" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">כל הנושאים</SelectItem>
-            {topics?.map(t => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.icon} {t.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={filters.topicId || 'all'}
+            onValueChange={(value) => setFilters(prev => ({ 
+              ...prev, 
+              topicId: value === 'all' ? undefined : value,
+            }))}
+          >
+            <SelectTrigger className="w-[100px] xs:w-[140px] h-8 xs:h-10 text-xs xs:text-sm">
+              <SelectValue placeholder="נושא" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">כל הנושאים</SelectItem>
+              {topics?.map(t => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.icon} {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="h-4 w-4 ml-1" />
-            נקה מסננים
-          </Button>
-        )}
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 xs:h-10 px-2 xs:px-3 text-xs xs:text-sm">
+              <X className="h-3 w-3 xs:h-4 xs:w-4 ml-1" />
+              <span className="hidden xs:inline">נקה מסננים</span>
+              <span className="xs:hidden">נקה</span>
+            </Button>
+          )}
+        </div>
 
-        <div className="mr-auto text-sm text-muted-foreground">
+        <div className="text-xs xs:text-sm text-muted-foreground whitespace-nowrap">
           {submissions?.length || 0} הגשות
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-xl border bg-card overflow-hidden">
+      {/* Mobile Cards View */}
+      <div className="md:hidden space-y-3">
+        {submissions && submissions.length > 0 ? (
+          submissions.map((submission) => (
+            <div key={submission.id} className="rounded-xl border bg-card p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-sm truncate">{submission.student_name}</p>
+                  <p className="text-xs text-muted-foreground">{submission.class_name || '-'}</p>
+                </div>
+                <Badge className={cn(statusConfig[submission.status].className, "text-xs shrink-0")}>
+                  {statusConfig[submission.status].label}
+                </Badge>
+              </div>
+              
+              <div className="flex flex-wrap gap-1.5">
+                <Badge variant="outline" className="text-xs">{submission.topic_name}</Badge>
+                <Badge variant="secondary" className="text-xs">{submission.task_title}</Badge>
+              </div>
+              
+              <p className="text-xs text-muted-foreground line-clamp-2">{submission.question_summary}</p>
+              
+              <div className="flex items-center justify-between pt-2 border-t">
+                <div className="text-xs text-muted-foreground">
+                  {submission.submitted_at 
+                    ? format(new Date(submission.submitted_at), 'dd/MM HH:mm', { locale: he })
+                    : '-'
+                  }
+                  {submission.grade !== null && (
+                    <span className="mr-2 font-medium text-foreground">ציון: {submission.grade}</span>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleViewSubmission(submission)}
+                  className="h-8 text-xs"
+                >
+                  <Eye className="h-3 w-3 ml-1" />
+                  צפה
+                </Button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="text-center py-8 text-muted-foreground text-sm">
+            אין הגשות להצגה
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-xl border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -302,17 +356,17 @@ export function SubmissionsTable() {
 
       {/* Grade Dialog */}
       <Dialog open={gradeDialogOpen} onOpenChange={setGradeDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl">
+            <DialogTitle className="text-lg xs:text-xl">
               בדיקת הגשה - {selectedSubmission?.student_name}
             </DialogTitle>
           </DialogHeader>
 
           {selectedSubmission && (
-            <div className="space-y-6">
+            <div className="space-y-4 xs:space-y-6">
               {/* Info */}
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 xs:gap-4 text-xs xs:text-sm">
                 <div>
                   <span className="text-muted-foreground">כיתה:</span>
                   <span className="mr-2 font-medium">{selectedSubmission.class_name || '-'}</span>
@@ -415,11 +469,12 @@ export function SubmissionsTable() {
             </div>
           )}
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="flex-col xs:flex-row gap-2">
             <Button
               variant="outline"
               onClick={() => handleGrade('returned')}
               disabled={gradeSubmission.isPending}
+              className="w-full xs:w-auto"
             >
               <RotateCcw className="h-4 w-4 ml-2" />
               החזר לתיקון
@@ -427,7 +482,7 @@ export function SubmissionsTable() {
             <Button
               onClick={() => handleGrade('approved')}
               disabled={gradeSubmission.isPending}
-              className="gradient-primary"
+              className="gradient-primary w-full xs:w-auto"
             >
               <CheckCircle className="h-4 w-4 ml-2" />
               אשר הגשה

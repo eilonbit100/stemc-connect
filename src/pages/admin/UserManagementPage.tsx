@@ -397,52 +397,52 @@ export default function UserManagementPage() {
 
       <main className="container px-4 py-8" dir="rtl">
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <Users className="h-5 w-5 text-primary" />
+        <div className="grid grid-cols-2 xs:grid-cols-4 gap-2 xs:gap-4 mb-6">
+          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
+            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Users className="h-4 w-4 xs:h-5 xs:w-5 text-primary" />
             </div>
-            <div>
-              <p className="text-2xl font-bold">{users?.length || 0}</p>
-              <p className="text-sm text-muted-foreground">סה״כ משתמשים</p>
-            </div>
-          </div>
-          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
-              <span className="text-xl">🎓</span>
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{totalStudents}</p>
-              <p className="text-sm text-muted-foreground">תלמידים</p>
+            <div className="min-w-0">
+              <p className="text-lg xs:text-2xl font-bold">{users?.length || 0}</p>
+              <p className="text-xs xs:text-sm text-muted-foreground truncate">סה״כ</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
-              <BookOpen className="h-5 w-5 text-blue-600" />
+          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
+            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <span className="text-lg xs:text-xl">🎓</span>
             </div>
-            <div>
-              <p className="text-2xl font-bold">{totalTeachers}</p>
-              <p className="text-sm text-muted-foreground">מורים</p>
+            <div className="min-w-0">
+              <p className="text-lg xs:text-2xl font-bold">{totalStudents}</p>
+              <p className="text-xs xs:text-sm text-muted-foreground truncate">תלמידים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
-              <UserCheck className="h-5 w-5 text-blue-600" />
+          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
+            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <BookOpen className="h-4 w-4 xs:h-5 xs:w-5 text-blue-600" />
             </div>
-            <div>
-              <p className="text-2xl font-bold">{totalAdmins}</p>
-              <p className="text-sm text-muted-foreground">מנהלים</p>
+            <div className="min-w-0">
+              <p className="text-lg xs:text-2xl font-bold">{totalTeachers}</p>
+              <p className="text-xs xs:text-sm text-muted-foreground truncate">מורים</p>
+            </div>
+          </div>
+          <div className="bg-card border rounded-lg p-3 xs:p-4 flex items-center gap-2 xs:gap-3">
+            <div className="w-8 h-8 xs:w-10 xs:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+              <UserCheck className="h-4 w-4 xs:h-5 xs:w-5 text-blue-600" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-lg xs:text-2xl font-bold">{totalAdmins}</p>
+              <p className="text-xs xs:text-sm text-muted-foreground truncate">מנהלים</p>
             </div>
           </div>
         </div>
 
         {/* Search and Add User */}
-        <div className="mb-6 flex flex-col sm:flex-row-reverse gap-4 justify-between">
-          <div className="relative max-w-md flex-1">
+        <div className="mb-6 flex flex-col gap-3 xs:gap-4">
+          <div className="relative flex-1">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10" />
           </div>
-          <div className="flex flex-row-reverse gap-2 flex-wrap">
+          <div className="flex flex-wrap gap-2 justify-start">
             <ImportStudentsDialog existingClasses={classes || []} />
             <ExportStudentsDialog classes={classes || []} />
             <CreateUserDialog classes={classes || []} />
@@ -450,18 +450,19 @@ export default function UserManagementPage() {
           </div>
         </div>
 
-        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-6 items-end justify-start flex flex-col">
-          <TabsList className="flex-wrap h-auto gap-1">
-            {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-2">
-                <span className="text-sm">🎓</span>
-                {cls.name}
+        <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-4 xs:space-y-6 items-end justify-start flex flex-col w-full">
+          <TabsList className="flex-wrap h-auto gap-1 max-w-full overflow-x-auto">
+            {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-1 xs:gap-2 text-xs xs:text-sm px-2 xs:px-3">
+                <span className="text-xs xs:text-sm">🎓</span>
+                <span className="truncate max-w-[60px] xs:max-w-none">{cls.name}</span>
                 <Badge variant="secondary" className="mr-1 text-xs">
                   {getStudentsByClass(cls.id)?.length || 0}
                 </Badge>
               </TabsTrigger>)}
-            <TabsTrigger value="teachers" className="gap-2">
-              <Users className="h-4 w-4" />
-              מורים ומנהלים
+            <TabsTrigger value="teachers" className="gap-1 xs:gap-2 text-xs xs:text-sm px-2 xs:px-3">
+              <Users className="h-3 w-3 xs:h-4 xs:w-4" />
+              <span className="hidden xs:inline">מורים ומנהלים</span>
+              <span className="xs:hidden">מורים</span>
             </TabsTrigger>
           </TabsList>
 
