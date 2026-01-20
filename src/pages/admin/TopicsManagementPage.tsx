@@ -516,24 +516,24 @@ export default function TopicsManagementPage() {
             {taskGroups?.map((group, index) => (
               <div
                 key={group.id}
-                className="flex flex-col xs:flex-row xs:items-center gap-2 xs:gap-4 rounded-xl border bg-card p-3 xs:p-4 transition-all duration-200 hover:shadow-md cursor-pointer hover:border-primary/30"
+                className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-xl border bg-card p-3 sm:p-4 transition-all duration-200 hover:shadow-md cursor-pointer hover:border-primary/30"
                 onClick={() => openTaskGroup(group)}
               >
                 {/* Main content row */}
-                <div className="flex items-center gap-2 xs:gap-4 flex-1 min-w-0">
-                  <span className="text-base xs:text-lg font-bold text-muted-foreground w-6 xs:w-8 shrink-0">{index + 1}.</span>
-                  <div className="w-10 h-10 xs:w-12 xs:h-12 rounded-lg bg-primary/10 flex items-center justify-center text-lg xs:text-xl flex-shrink-0">
+                <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+                  <span className="text-base sm:text-lg font-bold text-muted-foreground w-6 sm:w-8 shrink-0">{index + 1}.</span>
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/10 flex items-center justify-center text-lg sm:text-xl flex-shrink-0">
                     {group.icon || '📋'}
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm xs:text-lg font-bold truncate">{group.name}</h3>
-                    <p className="text-xs xs:text-sm text-muted-foreground">לחץ לניהול משימות וסרטונים</p>
+                    <h3 className="text-sm sm:text-lg font-bold truncate">{group.name}</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground">לחץ לניהול משימות וסרטונים</p>
                   </div>
                 </div>
 
                 {/* Action buttons - separate row on mobile */}
-                <div className="flex items-center gap-1 justify-end xs:justify-start border-t xs:border-t-0 pt-2 xs:pt-0 mt-1 xs:mt-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1 justify-end sm:justify-start border-t sm:border-t-0 pt-2 sm:pt-0 mt-1 sm:mt-0" onClick={(e) => e.stopPropagation()}>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditGroupDialog(group)}>
                     <Pencil className="h-4 w-4" />
                   </Button>

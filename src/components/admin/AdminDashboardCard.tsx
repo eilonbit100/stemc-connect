@@ -24,7 +24,7 @@ export function AdminDashboardCard({
   const content = (
     <div
       className={`
-        relative overflow-hidden rounded-2xl p-5 xs:p-6 sm:p-8 h-full
+        relative overflow-hidden rounded-2xl p-4 sm:p-6 md:p-8 h-full
         bg-card border border-border
         transition-all duration-300
         ${disabled 
@@ -38,30 +38,30 @@ export function AdminDashboardCard({
       
       {/* Coming soon badge */}
       {disabled && (
-        <div className="absolute top-3 left-3 xs:top-4 xs:left-4 px-2 xs:px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs xs:text-sm font-medium">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 px-2 sm:px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs sm:text-sm font-medium">
           {comingSoonText}
         </div>
       )}
 
       {/* Notification badge */}
       {badge !== undefined && badge > 0 && (
-        <Badge variant="destructive" className="absolute top-3 left-3 xs:top-4 xs:left-4">
+        <Badge variant="destructive" className="absolute top-3 left-3 sm:top-4 sm:left-4">
           {badge}
         </Badge>
       )}
 
       {/* Icon */}
       <div className={`
-        w-12 h-12 xs:w-14 xs:h-14 sm:w-16 sm:h-16 rounded-xl mb-4 xs:mb-5 sm:mb-6 flex items-center justify-center
+        w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-xl mb-4 sm:mb-5 md:mb-6 flex items-center justify-center
         ${disabled ? 'bg-muted' : 'bg-primary/10'}
         transition-colors duration-300
       `}>
-        <Icon className={`w-6 h-6 xs:w-7 xs:h-7 sm:w-8 sm:h-8 ${disabled ? 'text-muted-foreground' : 'text-primary'}`} />
+        <Icon className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 ${disabled ? 'text-muted-foreground' : 'text-primary'}`} />
       </div>
 
       {/* Content */}
-      <h3 className="text-lg xs:text-xl font-bold text-foreground mb-1 xs:mb-2">{title}</h3>
-      <p className="text-muted-foreground text-xs xs:text-sm leading-relaxed line-clamp-2">{description}</p>
+      <h3 className="text-base sm:text-lg md:text-xl font-bold text-foreground mb-1 sm:mb-2">{title}</h3>
+      <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed line-clamp-2">{description}</p>
     </div>
   );
 
