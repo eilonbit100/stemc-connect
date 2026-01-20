@@ -144,98 +144,119 @@ export function SubmissionsTable() {
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 xs:gap-3 p-3 xs:p-4 rounded-xl bg-card border">
-        <Filter className="h-4 w-4 xs:h-5 xs:w-5 text-muted-foreground shrink-0" />
-        
-        <div className="flex flex-wrap items-center gap-2 xs:gap-3 flex-1">
-          <Select
-            value={filters.classId || 'all'}
-            onValueChange={(value) => setFilters(prev => ({ 
-              ...prev, 
-              classId: value === 'all' ? undefined : value,
-              studentId: undefined,
-            }))}
-          >
-            <SelectTrigger className="w-[100px] xs:w-[140px] h-8 xs:h-10 text-xs xs:text-sm">
-              <SelectValue placeholder="כיתה" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">כל הכיתות</SelectItem>
-              {classes?.map(c => (
-                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <div className="rounded-xl bg-card border p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          {/* Mobile: Submissions count at top */}
+          <div className="flex items-center justify-between sm:hidden">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium">סינון</span>
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {submissions?.length || 0} הגשות
+            </span>
+          </div>
 
-          <Select
-            value={filters.studentId || 'all'}
-            onValueChange={(value) => setFilters(prev => ({ 
-              ...prev, 
-              studentId: value === 'all' ? undefined : value,
-            }))}
-          >
-            <SelectTrigger className="w-[100px] xs:w-[160px] h-8 xs:h-10 text-xs xs:text-sm">
-              <SelectValue placeholder="תלמיד" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">כל התלמידים</SelectItem>
-              {students?.map(s => (
-                <SelectItem key={s.user_id} value={s.user_id}>
-                  {s.full_name || 'ללא שם'}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {/* Desktop: Filter icon */}
+          <Filter className="hidden sm:block h-5 w-5 text-muted-foreground shrink-0" />
+          
+          {/* Filter dropdowns - stack on mobile, row on desktop */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 flex-1">
+            <Select
+              value={filters.classId || 'all'}
+              onValueChange={(value) => setFilters(prev => ({ 
+                ...prev, 
+                classId: value === 'all' ? undefined : value,
+                studentId: undefined,
+              }))}
+            >
+              <SelectTrigger className="w-full sm:w-[140px] h-9 sm:h-10 text-sm bg-background">
+                <SelectValue placeholder="כיתה" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border shadow-lg z-50">
+                <SelectItem value="all">כל הכיתות</SelectItem>
+                {classes?.map(c => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={filters.status || 'all'}
-            onValueChange={(value) => setFilters(prev => ({ 
-              ...prev, 
-              status: value === 'all' ? undefined : value as AnswerStatus | 'pending',
-            }))}
-          >
-            <SelectTrigger className="w-[100px] xs:w-[160px] h-8 xs:h-10 text-xs xs:text-sm">
-              <SelectValue placeholder="סטטוס" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pending">ממתין לבדיקה</SelectItem>
-              <SelectItem value="all">כל הסטטוסים</SelectItem>
-              <SelectItem value="returned">הוחזר לתיקון</SelectItem>
-              <SelectItem value="approved">אושר</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={filters.studentId || 'all'}
+              onValueChange={(value) => setFilters(prev => ({ 
+                ...prev, 
+                studentId: value === 'all' ? undefined : value,
+              }))}
+            >
+              <SelectTrigger className="w-full sm:w-[160px] h-9 sm:h-10 text-sm bg-background">
+                <SelectValue placeholder="תלמיד" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border shadow-lg z-50">
+                <SelectItem value="all">כל התלמידים</SelectItem>
+                {students?.map(s => (
+                  <SelectItem key={s.user_id} value={s.user_id}>
+                    {s.full_name || 'ללא שם'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={filters.topicId || 'all'}
-            onValueChange={(value) => setFilters(prev => ({ 
-              ...prev, 
-              topicId: value === 'all' ? undefined : value,
-            }))}
-          >
-            <SelectTrigger className="w-[100px] xs:w-[140px] h-8 xs:h-10 text-xs xs:text-sm">
-              <SelectValue placeholder="נושא" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">כל הנושאים</SelectItem>
-              {topics?.map(t => (
-                <SelectItem key={t.id} value={t.id}>
-                  {t.icon} {t.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={filters.status || 'all'}
+              onValueChange={(value) => setFilters(prev => ({ 
+                ...prev, 
+                status: value === 'all' ? undefined : value as AnswerStatus | 'pending',
+              }))}
+            >
+              <SelectTrigger className="w-full sm:w-[160px] h-9 sm:h-10 text-sm bg-background">
+                <SelectValue placeholder="סטטוס" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border shadow-lg z-50">
+                <SelectItem value="pending">ממתין לבדיקה</SelectItem>
+                <SelectItem value="all">כל הסטטוסים</SelectItem>
+                <SelectItem value="returned">הוחזר לתיקון</SelectItem>
+                <SelectItem value="approved">אושר</SelectItem>
+              </SelectContent>
+            </Select>
 
-          {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 xs:h-10 px-2 xs:px-3 text-xs xs:text-sm">
-              <X className="h-3 w-3 xs:h-4 xs:w-4 ml-1" />
-              <span className="hidden xs:inline">נקה מסננים</span>
-              <span className="xs:hidden">נקה</span>
-            </Button>
-          )}
-        </div>
+            <Select
+              value={filters.topicId || 'all'}
+              onValueChange={(value) => setFilters(prev => ({ 
+                ...prev, 
+                topicId: value === 'all' ? undefined : value,
+              }))}
+            >
+              <SelectTrigger className="w-full sm:w-[140px] h-9 sm:h-10 text-sm bg-background">
+                <SelectValue placeholder="נושא" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border shadow-lg z-50">
+                <SelectItem value="all">כל הנושאים</SelectItem>
+                {topics?.map(t => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.icon} {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="text-xs xs:text-sm text-muted-foreground whitespace-nowrap">
-          {submissions?.length || 0} הגשות
+          {/* Clear filters + count (desktop) */}
+          <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0">
+            {hasActiveFilters && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={clearFilters} 
+                className="h-9 sm:h-10 px-3 text-sm gap-1"
+              >
+                <X className="h-4 w-4" />
+                נקה מסננים
+              </Button>
+            )}
+            <span className="hidden sm:inline text-sm text-muted-foreground whitespace-nowrap">
+              {submissions?.length || 0} הגשות
+            </span>
+          </div>
         </div>
       </div>
 
