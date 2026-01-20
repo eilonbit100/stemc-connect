@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2, Lock, User } from 'lucide-react';
+import { Loader2, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
@@ -29,6 +29,7 @@ export default function Auth() {
     username?: string;
     password?: string;
   }>({});
+  const [showPassword, setShowPassword] = useState(false);
   const [preparingAccount, setPreparingAccount] = useState(false);
   const [noAdminExists, setNoAdminExists] = useState(false);
 
@@ -203,13 +204,34 @@ export default function Auth() {
               <Label htmlFor="password">סיסמה</Label>
               <div className="relative">
                 <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="password" type="password" placeholder="הכנס סיסמה" value={password} onChange={e => {
-                setPassword(e.target.value);
-                setErrors({
-                  ...errors,
-                  password: undefined
-                });
-              }} className="pr-10" dir="ltr" />
+                <Input 
+                  id="password" 
+                  type={showPassword ? "text" : "password"} 
+                  placeholder="הכנס סיסמה" 
+                  value={password} 
+                  onChange={e => {
+                    setPassword(e.target.value);
+                    setErrors({
+                      ...errors,
+                      password: undefined
+                    });
+                  }} 
+                  className="pr-10 pl-10" 
+                  dir="ltr" 
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  tabIndex={-1}
+                  aria-label={showPassword ? "הסתר סיסמה" : "הצג סיסמה"}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
               {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
             </div>
