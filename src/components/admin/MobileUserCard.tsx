@@ -107,7 +107,7 @@ export function MobileStudentCard({
       {/* Row 2: Username */}
       <div className="flex items-center gap-2 text-xs">
         <span className="text-muted-foreground w-14 shrink-0">שם משתמש:</span>
-        <code className="bg-muted px-2 py-0.5 rounded font-mono flex-1 truncate" dir="ltr">
+        <code className="bg-muted px-2 py-0.5 rounded font-mono truncate max-w-[180px]" dir="ltr">
           {student.username || '-'}
         </code>
       </div>
@@ -255,7 +255,7 @@ export function MobileTeacherCard({
       {/* Row 2: Username */}
       <div className="flex items-center gap-2 text-xs">
         <span className="text-muted-foreground w-14 shrink-0">שם משתמש:</span>
-        <code className="bg-muted px-2 py-0.5 rounded font-mono flex-1 truncate" dir="ltr">
+        <code className="bg-muted px-2 py-0.5 rounded font-mono truncate max-w-[180px]" dir="ltr">
           {teacher.username || '-'}
         </code>
       </div>

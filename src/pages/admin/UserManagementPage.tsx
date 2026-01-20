@@ -222,13 +222,19 @@ function MobileTeacherCardWrapper({
   classes,
   profile,
   onToggleActive,
-  onDeleteUser
+  onDeleteUser,
+  onOpenClassDialog,
+  onOpenTopicsDialog,
+  onOpenRoleDialog
 }: {
   teacher: any;
   classes: any[];
   profile: any;
   onToggleActive: (userId: string, currentActive: boolean) => void;
   onDeleteUser: (userId: string, userName: string) => void;
+  onOpenClassDialog: (teacherId: string, teacherName: string) => void;
+  onOpenTopicsDialog: (teacherId: string, teacherName: string) => void;
+  onOpenRoleDialog: (teacherId: string, teacherName: string, currentRole: AppRole) => void;
 }) {
   const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
   const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
@@ -243,12 +249,113 @@ function MobileTeacherCardWrapper({
       isSelf={teacher.user_id === profile?.user_id}
       onToggleActive={onToggleActive}
       onDelete={onDeleteUser}
-      onOpenClassDropdown={() => {}}
-      onOpenTopicsDropdown={() => {}}
-      onOpenRoleDropdown={() => {}}
+      onOpenClassDropdown={() => onOpenClassDialog(teacher.user_id, teacher.full_name || 'ללא שם')}
+      onOpenTopicsDropdown={() => onOpenTopicsDialog(teacher.user_id, teacher.full_name || 'ללא שם')}
+      onOpenRoleDropdown={() => onOpenRoleDialog(teacher.user_id, teacher.full_name || 'ללא שם', teacher.role)}
     />
   );
 }
+// Mobile Teacher Classes Dialog - needs hooks at component level
+function MobileTeacherClassesDialog({
+  open,
+  onOpenChange,
+  teacherId,
+  teacherName,
+  classes,
+  onClassToggle
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  teacherId: string;
+  teacherName: string;
+  classes: any[];
+  onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
+}) {
+  const { data: teacherClassIds } = useTeacherClasses(teacherId);
+  
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>ניהול כיתות - {teacherName}</DialogTitle>
+          <DialogDescription>סמן את הכיתות שברצונך להקצות למורה</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2 py-4 max-h-[50vh] overflow-y-auto">
+          {classes?.length === 0 ? (
+            <p className="text-muted-foreground text-center py-4">אין כיתות במערכת</p>
+          ) : (
+            classes?.map(cls => {
+              const isAssigned = teacherClassIds?.includes(cls.id);
+              return (
+                <div 
+                  key={cls.id} 
+                  className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-muted/50"
+                  onClick={() => onClassToggle(teacherId, cls.id, isAssigned ? 'remove' : 'add')}
+                >
+                  <Checkbox checked={isAssigned} className="pointer-events-none" />
+                  <span className="flex-1">{cls.name}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Mobile Teacher Topics Dialog - needs hooks at component level
+function MobileTeacherTopicsDialog({
+  open,
+  onOpenChange,
+  teacherId,
+  teacherName
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  teacherId: string;
+  teacherName: string;
+}) {
+  const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacherId);
+  const toggleTopicPermission = useToggleTeacherTopicPermission();
+  
+  const handleTopicPermissionToggle = (topicId: string, hasPermission: boolean) => {
+    toggleTopicPermission.mutate({
+      teacherId,
+      topicId,
+      action: hasPermission ? 'remove' : 'add',
+    });
+  };
+  
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>ניהול הרשאות - {teacherName}</DialogTitle>
+          <DialogDescription>סמן את הנושאים שהמורה יכול לנהל</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2 py-4 max-h-[50vh] overflow-y-auto">
+          {!topicsWithPermissions || topicsWithPermissions.length === 0 ? (
+            <p className="text-muted-foreground text-center py-4">אין נושאים במערכת</p>
+          ) : (
+            topicsWithPermissions.map(topic => (
+              <div 
+                key={topic.id} 
+                className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-muted/50"
+                onClick={() => handleTopicPermissionToggle(topic.id, topic.hasPermission)}
+              >
+                <Checkbox checked={topic.hasPermission} className="pointer-events-none" />
+                <span>{topic.icon}</span>
+                <span className="flex-1">{topic.name}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function UserManagementPage() {
   const {
     profile,
@@ -318,6 +425,21 @@ export default function UserManagementPage() {
     userId: '',
     studentName: '',
     currentClassId: null
+  });
+  
+  // State for mobile teacher dialogs
+  const [mobileTeacherDialog, setMobileTeacherDialog] = useState<{
+    open: boolean;
+    type: 'classes' | 'topics' | 'role' | null;
+    teacherId: string;
+    teacherName: string;
+    currentRole?: AppRole;
+  }>({
+    open: false,
+    type: null,
+    teacherId: '',
+    teacherName: '',
+    currentRole: undefined
   });
   const handleSignOut = async () => {
     await signOut();
@@ -544,6 +666,15 @@ export default function UserManagementPage() {
                     profile={profile}
                     onToggleActive={handleToggleActive}
                     onDeleteUser={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                    onOpenClassDialog={(teacherId, teacherName) => setMobileTeacherDialog({
+                      open: true, type: 'classes', teacherId, teacherName
+                    })}
+                    onOpenTopicsDialog={(teacherId, teacherName) => setMobileTeacherDialog({
+                      open: true, type: 'topics', teacherId, teacherName
+                    })}
+                    onOpenRoleDialog={(teacherId, teacherName, currentRole) => setMobileTeacherDialog({
+                      open: true, type: 'role', teacherId, teacherName, currentRole
+                    })}
                   />
                 ))
               )}
@@ -866,6 +997,61 @@ export default function UserManagementPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Mobile Teacher Classes Dialog */}
+        <MobileTeacherClassesDialog 
+          open={mobileTeacherDialog.open && mobileTeacherDialog.type === 'classes'}
+          onOpenChange={(open) => !open && setMobileTeacherDialog({ ...mobileTeacherDialog, open: false })}
+          teacherId={mobileTeacherDialog.teacherId}
+          teacherName={mobileTeacherDialog.teacherName}
+          classes={classes || []}
+          onClassToggle={handleTeacherClassToggle}
+        />
+
+        {/* Mobile Teacher Topics Dialog */}
+        <MobileTeacherTopicsDialog 
+          open={mobileTeacherDialog.open && mobileTeacherDialog.type === 'topics'}
+          onOpenChange={(open) => !open && setMobileTeacherDialog({ ...mobileTeacherDialog, open: false })}
+          teacherId={mobileTeacherDialog.teacherId}
+          teacherName={mobileTeacherDialog.teacherName}
+        />
+
+        {/* Mobile Teacher Role Dialog */}
+        <Dialog 
+          open={mobileTeacherDialog.open && mobileTeacherDialog.type === 'role'} 
+          onOpenChange={(open) => !open && setMobileTeacherDialog({ ...mobileTeacherDialog, open: false })}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>שינוי תפקיד - {mobileTeacherDialog.teacherName}</DialogTitle>
+              <DialogDescription>בחר תפקיד חדש</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 py-4">
+              <Button 
+                variant={mobileTeacherDialog.currentRole === 'admin' ? 'default' : 'outline'}
+                className="w-full justify-start gap-2"
+                onClick={() => {
+                  handleRoleChange(mobileTeacherDialog.teacherId, 'admin');
+                  setMobileTeacherDialog({ ...mobileTeacherDialog, open: false });
+                }}
+              >
+                <Badge variant="default">מנהל</Badge>
+                הרשאות מלאות לכל המערכת
+              </Button>
+              <Button 
+                variant={mobileTeacherDialog.currentRole === 'teacher' ? 'default' : 'outline'}
+                className="w-full justify-start gap-2"
+                onClick={() => {
+                  handleRoleChange(mobileTeacherDialog.teacherId, 'teacher');
+                  setMobileTeacherDialog({ ...mobileTeacherDialog, open: false });
+                }}
+              >
+                <Badge variant="secondary">מורה</Badge>
+                הרשאות לפי כיתות ונושאים
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
