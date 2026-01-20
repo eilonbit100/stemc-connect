@@ -334,106 +334,102 @@ export default function TopicsManagementPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container px-4 py-8">
-        {/* Header */}
-        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 xs:gap-4 mb-6 xs:mb-8">
-          <div className="flex items-center gap-2 xs:gap-4">
-            {viewMode === 'topics' ? (
-              <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
-                <ArrowRight className="h-4 w-4 ml-1 xs:ml-2" />
-                <span className="text-sm">חזרה</span>
-              </Button>
-            ) : (
-              <Button variant="ghost" size="sm" onClick={goBack}>
-                <ArrowRight className="h-4 w-4 ml-1 xs:ml-2" />
-                <span className="text-sm">חזרה</span>
-              </Button>
-            )}
-            <div className="min-w-0">
-              {viewMode === 'topics' && (
-                <>
-                  <h1 className="text-xl xs:text-2xl font-bold">משימות</h1>
-                  <p className="text-sm text-muted-foreground">בחר תחום להמשך</p>
-                </>
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b">
+        <div className="container px-3 sm:px-4 py-2 sm:py-3">
+          {/* Main header row - always visible */}
+          <div className="flex items-center justify-between gap-2">
+            {/* Left side: Back + Title */}
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {viewMode === 'topics' ? (
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate('/dashboard')}>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : (
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={goBack}>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
               )}
-              {viewMode === 'taskGroups' && selectedTopic && (
-                <>
-                  <h1 className="text-xl xs:text-2xl font-bold flex items-center gap-2">
-                    <span>{selectedTopic.icon}</span>
+              <div className="min-w-0">
+                {viewMode === 'topics' && (
+                  <h1 className="text-lg sm:text-xl font-bold truncate">משימות</h1>
+                )}
+                {viewMode === 'taskGroups' && selectedTopic && (
+                  <h1 className="text-lg sm:text-xl font-bold flex items-center gap-1.5 truncate">
+                    <span className="shrink-0">{selectedTopic.icon}</span>
                     <span className="truncate">{selectedTopic.name}</span>
                   </h1>
-                  <p className="text-sm text-muted-foreground">נושאי STEM</p>
-                </>
-              )}
-              {viewMode === 'questions' && selectedTaskGroup && (
-                <>
-                  <h1 className="text-xl xs:text-2xl font-bold flex items-center gap-2">
-                    <span>{selectedTaskGroup.icon}</span>
-                    <span className="truncate max-w-[180px] xs:max-w-none">{selectedTaskGroup.name}</span>
+                )}
+                {viewMode === 'questions' && selectedTaskGroup && (
+                  <h1 className="text-lg sm:text-xl font-bold flex items-center gap-1.5 truncate">
+                    <span className="shrink-0">{selectedTaskGroup.icon}</span>
+                    <span className="truncate max-w-[140px] sm:max-w-none">{selectedTaskGroup.name}</span>
                   </h1>
-                  <p className="text-sm text-muted-foreground">משימות וסרטונים</p>
+                )}
+              </div>
+            </div>
+          
+            {/* Right side: Action buttons - always visible */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {viewMode === 'topics' && isAdmin && (
+                <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }} size="sm" className="gap-1.5 h-8">
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">תחום חדש</span>
+                </Button>
+              )}
+              {viewMode === 'taskGroups' && (
+                <Button onClick={() => { resetForm(); setCreateGroupOpen(true); }} size="sm" className="gap-1.5 h-8">
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">נושא STEM</span>
+                </Button>
+              )}
+              {viewMode === 'questions' && (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} className="gap-1.5 h-8">
+                    <Eye className="h-4 w-4" />
+                    <span className="hidden sm:inline">תצוגה</span>
+                  </Button>
+                  <Button size="sm" onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-1.5 h-8">
+                    <Plus className="h-4 w-4" />
+                    <span className="hidden sm:inline">הוסף</span>
+                  </Button>
                 </>
               )}
             </div>
           </div>
-          
-          {viewMode === 'topics' && isAdmin && (
-            <Button onClick={() => { resetForm(); setCreateTopicOpen(true); }} className="gap-2 self-end xs:self-auto" size="sm">
-              <Plus className="h-4 w-4" />
-              <span className="hidden xs:inline">תחום חדש</span>
-              <span className="xs:hidden">הוסף</span>
-            </Button>
-          )}
-          {viewMode === 'taskGroups' && (
-            <Button onClick={() => { resetForm(); setCreateGroupOpen(true); }} className="gap-2 self-end xs:self-auto" size="sm">
-              <Plus className="h-4 w-4" />
-              <span className="hidden xs:inline">נושא STEM חדש</span>
-              <span className="xs:hidden">הוסף</span>
-            </Button>
-          )}
-          {viewMode === 'questions' && (
-            <div className="flex items-center gap-2 self-end xs:self-auto">
-              <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} className="gap-1 xs:gap-2">
-                <Eye className="h-4 w-4" />
-                <span className="hidden xs:inline">צפייה בתור תלמיד</span>
-                <span className="xs:hidden">תצוגה</span>
-              </Button>
-              <Button size="sm" onClick={() => { resetQuestionForm(); setCreateQuestionOpen(true); }} className="gap-1 xs:gap-2">
-                <Plus className="h-4 w-4" />
-                <span className="hidden xs:inline">הוסף משימה</span>
-                <span className="xs:hidden">הוסף</span>
-              </Button>
+
+          {/* Breadcrumb - hidden on mobile, shown on sm+ */}
+          {viewMode !== 'topics' && (
+            <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground mt-2">
+              <button onClick={() => { setViewMode('topics'); setSelectedTopic(null); setSelectedTaskGroup(null); }} className="hover:text-foreground">
+                משימות
+              </button>
+              {selectedTopic && (
+                <>
+                  <ChevronLeft className="h-4 w-4" />
+                  <button 
+                    onClick={() => { setViewMode('taskGroups'); setSelectedTaskGroup(null); }} 
+                    className={viewMode === 'taskGroups' ? 'text-foreground font-medium' : 'hover:text-foreground'}
+                  >
+                    {selectedTopic.icon} {selectedTopic.name}
+                  </button>
+                </>
+              )}
+              {selectedTaskGroup && (
+                <>
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="text-foreground font-medium truncate max-w-[200px]">
+                    {selectedTaskGroup.icon} {selectedTaskGroup.name}
+                  </span>
+                </>
+              )}
             </div>
           )}
         </div>
+      </div>
 
-        {/* Breadcrumb */}
-        {viewMode !== 'topics' && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-            <button onClick={() => { setViewMode('topics'); setSelectedTopic(null); setSelectedTaskGroup(null); }} className="hover:text-foreground">
-              משימות
-            </button>
-            {selectedTopic && (
-              <>
-                <ChevronLeft className="h-4 w-4" />
-                <button 
-                  onClick={() => { setViewMode('taskGroups'); setSelectedTaskGroup(null); }} 
-                  className={viewMode === 'taskGroups' ? 'text-foreground font-medium' : 'hover:text-foreground'}
-                >
-                  {selectedTopic.icon} {selectedTopic.name}
-                </button>
-              </>
-            )}
-            {selectedTaskGroup && (
-              <>
-                <ChevronLeft className="h-4 w-4" />
-                <span className="text-foreground font-medium">
-                  {selectedTaskGroup.icon} {selectedTaskGroup.name}
-                </span>
-              </>
-            )}
-          </div>
-        )}
+      {/* Main Content */}
+      <div className="container px-3 sm:px-4 py-4 sm:py-6">
 
         {/* Topics Grid */}
         {viewMode === 'topics' && (
