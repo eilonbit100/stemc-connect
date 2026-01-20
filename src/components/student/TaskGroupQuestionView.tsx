@@ -21,6 +21,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 import { SUBMISSION_ACCEPT, isSubmissionFileAllowed } from '@/lib/submissionFiles';
 import { 
   useSaveAnswer, 
@@ -302,18 +303,18 @@ export function TaskGroupQuestionView({
       {/* Progress Bar */}
       {totalQuestions > 0 && (
         <Card className="bg-card">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium">התקדמות</span>
-              <span className="text-sm text-muted-foreground">
-                {submittedCount}/{totalQuestions} משימות הושלמו
+          <CardContent className="p-3 xs:p-4">
+            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-1 xs:gap-0 mb-2">
+              <span className="text-xs xs:text-sm font-medium">התקדמות</span>
+              <span className="text-xs xs:text-sm text-muted-foreground">
+                {submittedCount}/{totalQuestions} <span className="hidden xs:inline">משימות</span> הושלמו
               </span>
             </div>
-            <Progress value={progressPercentage} className="h-2" />
+            <Progress value={progressPercentage} className="h-1.5 xs:h-2" />
             {progressPercentage === 100 && (
-              <div className="flex items-center gap-2 mt-2 text-green-600 dark:text-green-400">
-                <CheckCircle2 className="h-4 w-4" />
-                <span className="text-sm font-medium">הקטגוריה הושלמה! הקטגוריה הבאה נפתחה.</span>
+              <div className="flex items-center gap-1.5 xs:gap-2 mt-2 text-green-600 dark:text-green-400">
+                <CheckCircle2 className="h-3.5 w-3.5 xs:h-4 xs:w-4" />
+                <span className="text-xs xs:text-sm font-medium">הקטגוריה הושלמה!</span>
               </div>
             )}
           </CardContent>
@@ -322,17 +323,15 @@ export function TaskGroupQuestionView({
 
       {/* Instructions */}
       <Card className="bg-primary/5 border-primary/20">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-primary mt-0.5" />
-            <div className="space-y-1 text-sm">
+        <CardContent className="p-3 xs:p-4">
+          <div className="flex items-start gap-2 xs:gap-3">
+            <AlertCircle className="h-4 w-4 xs:h-5 xs:w-5 text-primary mt-0.5 shrink-0" />
+            <div className="space-y-0.5 xs:space-y-1 text-xs xs:text-sm">
               <p className="font-medium">הוראות</p>
-              <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li>צפו בסרטונים וקראו את המשימות בעיון</li>
-                <li>ענו על כל משימה בשדה הטקסט המתאים</li>
-                <li>ניתן להעלות קבצים נוספים (תמונות, מסמכים)</li>
-                <li>לחצו "שלח" כדי להגיש כל תשובה</li>
-                <li>לאחר השלמת כל המשימות, הקטגוריה הבאה תיפתח</li>
+              <ul className="list-disc list-inside text-muted-foreground space-y-0.5 xs:space-y-1">
+                <li>צפו בסרטונים וענו על המשימות</li>
+                <li className="hidden xs:list-item">ניתן להעלות קבצים נוספים</li>
+                <li>לחצו "שלח" להגשת כל תשובה</li>
               </ul>
             </div>
           </div>
@@ -355,31 +354,31 @@ export function TaskGroupQuestionView({
             className="animate-slide-up"
             style={{ animationDelay: `${index * 0.1}s` }}
           >
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+            <CardHeader className="pb-2 sm:pb-3">
+              <div className="flex flex-col xs:flex-row xs:items-start justify-between gap-2 xs:gap-3">
+                <div className="flex items-center gap-2 xs:gap-3 min-w-0">
                   {isVideo ? (
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Play className="h-5 w-5 text-primary" />
+                    <div className="h-8 w-8 xs:h-10 xs:w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <Play className="h-4 w-4 xs:h-5 xs:w-5 text-primary" />
                     </div>
                   ) : (
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-lg font-bold text-primary">{questionNumber}</span>
+                    <div className="h-8 w-8 xs:h-10 xs:w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="text-base xs:text-lg font-bold text-primary">{questionNumber}</span>
                     </div>
                   )}
-                  <div>
-                    <CardTitle className="text-lg">
+                  <div className="min-w-0">
+                    <CardTitle className="text-base xs:text-lg leading-tight">
                       {question.title || (isVideo ? 'סרטון' : `משימה ${questionNumber}`)}
                     </CardTitle>
                     {isVideo && (
-                      <p className="text-sm text-muted-foreground">צפו בסרטון</p>
+                      <p className="text-xs xs:text-sm text-muted-foreground">צפו בסרטון</p>
                     )}
                   </div>
                 </div>
                 {statusInfo && !isVideo && (
-                  <Badge className={statusInfo.className}>
+                  <Badge className={cn(statusInfo.className, "text-xs self-start xs:self-auto shrink-0")}>
                     {statusInfo.icon}
-                    <span className="mr-1">{statusInfo.label}</span>
+                    <span className="mr-1 hidden xs:inline">{statusInfo.label}</span>
                   </Badge>
                 )}
               </div>
