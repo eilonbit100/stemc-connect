@@ -28,12 +28,12 @@ function MobilePasswordDisplay({ password }: { password: string | null }) {
   if (!password) return <span className="text-muted-foreground text-xs">-</span>;
   
   return (
-    <div className="flex items-center gap-1">
-      <code className="text-xs bg-muted px-1.5 py-0.5 rounded" dir="ltr">
+    <div className="flex items-center gap-1.5" dir="ltr">
+      <code className="text-xs bg-muted px-2 py-0.5 rounded font-mono">
         {showPassword ? password : '••••••'}
       </code>
-      <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setShowPassword(!showPassword)}>
-        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowPassword(!showPassword)}>
+        {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
       </Button>
     </div>
   );
@@ -104,29 +104,31 @@ export function MobileStudentCard({
         </div>
       </div>
 
-      {/* Row 2: Username + Password */}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="text-muted-foreground shrink-0">משתמש:</span>
-          <code className="bg-muted px-1.5 py-0.5 rounded truncate" dir="ltr">
-            {student.username || '-'}
-          </code>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-muted-foreground">סיסמה:</span>
-          <MobilePasswordDisplay password={student.initial_password} />
-        </div>
+      {/* Row 2: Username */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground w-14 shrink-0">שם משתמש:</span>
+        <code className="bg-muted px-2 py-0.5 rounded font-mono flex-1 truncate" dir="ltr">
+          {student.username || '-'}
+        </code>
       </div>
 
-      {/* Row 3: Group + Open Mode */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t">
+      {/* Row 3: Password */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground w-14 shrink-0">סיסמה:</span>
+        <MobilePasswordDisplay password={student.initial_password} />
+      </div>
+
+      {/* Row 4: Group + Open Mode - as grid */}
+      <div className="grid grid-cols-2 gap-3 pt-2 border-t">
+        {/* Group Number */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">קבוצה:</span>
+          <span className="text-xs text-muted-foreground shrink-0">קבוצה:</span>
           <Input
             type="number"
             min={100}
             max={999}
             placeholder="מס׳"
+            dir="ltr"
             value={student.group_number || ''}
             onChange={e => {
               const val = e.target.value;
@@ -139,10 +141,12 @@ export function MobileStudentCard({
                 }
               }
             }}
-            className="w-16 h-7 text-xs text-center px-1"
+            className="w-16 h-7 text-xs text-center font-mono"
           />
         </div>
-        <div className="flex items-center gap-2">
+        
+        {/* Open Mode */}
+        <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground">מצב:</span>
           <Switch
             checked={student.is_open_mode}
@@ -248,37 +252,39 @@ export function MobileTeacherCard({
         </div>
       </div>
 
-      {/* Row 2: Username + Password */}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="text-muted-foreground shrink-0">משתמש:</span>
-          <code className="bg-muted px-1.5 py-0.5 rounded truncate" dir="ltr">
-            {teacher.username || '-'}
-          </code>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-muted-foreground">סיסמה:</span>
-          <MobilePasswordDisplay password={teacher.initial_password} />
-        </div>
+      {/* Row 2: Username */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground w-14 shrink-0">שם משתמש:</span>
+        <code className="bg-muted px-2 py-0.5 rounded font-mono flex-1 truncate" dir="ltr">
+          {teacher.username || '-'}
+        </code>
       </div>
 
-      {/* Row 3: Classes + Permissions */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
-        <div className="flex items-center gap-1 min-w-0">
+      {/* Row 3: Password */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground w-14 shrink-0">סיסמה:</span>
+        <MobilePasswordDisplay password={teacher.initial_password} />
+      </div>
+
+      {/* Row 4: Classes + Permissions - as grid */}
+      <div className="grid grid-cols-2 gap-3 pt-2 border-t text-xs">
+        <div className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0">כיתות:</span>
           <Button variant="outline" size="sm" className="h-6 text-xs gap-1 px-2" onClick={onOpenClassDropdown}>
-            {assignedClasses.length === 0 ? 'ללא' : 
-              assignedClasses.length === 1 ? assignedClasses[0].name : 
-              `${assignedClasses.length} כיתות`}
+            <span dir="ltr">
+              {assignedClasses.length === 0 ? 'ללא' : 
+                assignedClasses.length === 1 ? assignedClasses[0].name : 
+                `${assignedClasses.length} כיתות`}
+            </span>
           </Button>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center justify-end gap-2">
           <span className="text-muted-foreground">הרשאות:</span>
           {teacher.role === 'admin' ? (
             <Badge variant="default" className="text-xs">מלאות</Badge>
           ) : (
             <Button variant="outline" size="sm" className="h-6 text-xs gap-1 px-2" onClick={onOpenTopicsDropdown}>
-              {permittedTopicsCount === 0 ? 'ללא' : `${permittedTopicsCount} נושאים`}
+              <span dir="ltr">{permittedTopicsCount === 0 ? 'ללא' : `${permittedTopicsCount} נושאים`}</span>
             </Button>
           )}
         </div>
