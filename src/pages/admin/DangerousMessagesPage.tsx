@@ -135,7 +135,7 @@ export default function DangerousMessagesPage() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <ScrollArea className="max-h-96">
+                      <div className="max-h-96 overflow-y-auto pr-2">
                         <div className="space-y-3">
                           {classMessages.map((msg) => (
                             <div 
@@ -220,7 +220,7 @@ export default function DangerousMessagesPage() {
                             </div>
                           ))}
                         </div>
-                      </ScrollArea>
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
