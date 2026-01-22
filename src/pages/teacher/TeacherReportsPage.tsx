@@ -128,7 +128,7 @@ export default function TeacherReportsPage() {
         </div>
 
         {/* Quick Insights */}
-        <InsightsCards topClass={topClass} topGroup={topGroup} />
+        <InsightsCards topClass={topClass} />
 
         {/* Questions Analysis */}
         <QuestionsSection topQuestions={topQuestions} lowQuestions={lowQuestions} />
