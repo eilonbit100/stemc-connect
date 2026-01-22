@@ -6,11 +6,25 @@ import { useTeacherClasses } from '@/hooks/useAdminData';
 import { useTeacherSubmissions } from '@/hooks/useTeacherSubmissions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { useTeacherReportsData } from '@/hooks/useTeacherReportsData';
+import { InsightsCards } from '@/components/teacher/reports/InsightsCards';
+import { QuestionsSection } from '@/components/teacher/reports/QuestionsSection';
+import { ClassComparisonChart } from '@/components/teacher/reports/ClassComparisonChart';
+import { GroupsRanking } from '@/components/teacher/reports/GroupsRanking';
 
 export default function TeacherReportsPage() {
   const navigate = useNavigate();
   const { data: classes, isLoading: classesLoading } = useTeacherClasses();
   const { data: submissions, isLoading: submissionsLoading } = useTeacherSubmissions();
+
+  const {
+    topQuestions,
+    lowQuestions,
+    classStats,
+    groupStats,
+    topClass,
+    topGroup,
+  } = useTeacherReportsData(submissions, classes);
 
   const isLoading = classesLoading || submissionsLoading;
 
@@ -21,6 +35,10 @@ export default function TeacherReportsPage() {
           <Skeleton className="h-10 w-40 mb-8" />
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
             {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-24" />)}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
           </div>
           <Skeleton className="h-96 w-full" />
         </div>
@@ -34,7 +52,6 @@ export default function TeacherReportsPage() {
     s.status === 'submitted' || s.status === 'waiting_review'
   ).length || 0;
   const approvedSubmissions = submissions?.filter(s => s.status === 'approved').length || 0;
-  const returnedSubmissions = submissions?.filter(s => s.status === 'returned').length || 0;
   
   const avgGrade = submissions?.filter(s => s.grade !== null).length 
     ? Math.round(
@@ -63,8 +80,9 @@ export default function TeacherReportsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
+      <div className="container px-4 py-8 space-y-8">
+        {/* Header */}
+        <div className="flex items-center gap-4">
           <Button variant="ghost" onClick={() => navigate('/dashboard')}>
             <ArrowRight className="h-4 w-4 ml-2" />
             חזרה
@@ -76,7 +94,7 @@ export default function TeacherReportsPage() {
         </div>
 
         {/* Overall Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard 
             icon={FileText} 
             label="סה״כ הגשות" 
@@ -88,29 +106,41 @@ export default function TeacherReportsPage() {
             icon={Clock} 
             label="ממתינות לבדיקה" 
             value={pendingSubmissions}
-            iconColor="text-blue-600"
-            bgColor="bg-blue-500/10"
+            iconColor="text-orange-600"
+            bgColor="bg-orange-500/10"
           />
           <StatCard 
             icon={CheckCircle} 
             label="הגשות שאושרו" 
             value={approvedSubmissions}
-            iconColor="text-blue-600"
-            bgColor="bg-blue-500/10"
+            iconColor="text-green-600"
+            bgColor="bg-green-500/10"
           />
           <StatCard 
             icon={TrendingUp} 
             label="ציון ממוצע" 
             value={avgGrade || '-'}
-            iconColor="text-blue-600"
-            bgColor="bg-blue-500/10"
+            iconColor="text-purple-600"
+            bgColor="bg-purple-500/10"
           />
         </div>
+
+        {/* Quick Insights */}
+        <InsightsCards topClass={topClass} topGroup={topGroup} />
+
+        {/* Questions Analysis */}
+        <QuestionsSection topQuestions={topQuestions} lowQuestions={lowQuestions} />
+
+        {/* Class Comparison Chart */}
+        <ClassComparisonChart classStats={classStats} />
+
+        {/* Groups/Classes Ranking */}
+        <GroupsRanking groupStats={groupStats} />
 
         {/* Per Class Stats */}
         {classes && classes.length > 0 && (
           <div className="space-y-6">
-            <h2 className="text-xl font-bold">נתונים לפי כיתה</h2>
+            <h2 className="text-xl font-bold">נתונים מפורטים לפי כיתה</h2>
             
             {classes.length === 1 ? (
               <ClassStatsCard 
