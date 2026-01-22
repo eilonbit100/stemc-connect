@@ -32,10 +32,10 @@ export function InsightsCards({ topClass, topGroup }: InsightsCardsProps) {
             <Users className="h-7 w-7 text-blue-600" />
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">הכיתה עם הכי הרבה הגשות</p>
-            <p className="text-xl font-bold">{topGroup.className}</p>
+            <p className="text-sm text-muted-foreground">הקבוצה המובילה</p>
+            <p className="text-xl font-bold">קבוצה {topGroup.groupNumber} - {topGroup.className}</p>
             <p className="text-sm text-muted-foreground">
-              {topGroup.totalSubmissions} הגשות
+              ציון ממוצע: <span className="font-semibold text-blue-600">{topGroup.avgGrade}</span>
             </p>
           </div>
         </div>

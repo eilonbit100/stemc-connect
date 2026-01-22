@@ -7,6 +7,7 @@ import { useTeacherSubmissions } from '@/hooks/useTeacherSubmissions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { useTeacherReportsData } from '@/hooks/useTeacherReportsData';
+import { useTeacherStudentsWithGroups } from '@/hooks/useTeacherGroupStats';
 import { InsightsCards } from '@/components/teacher/reports/InsightsCards';
 import { QuestionsSection } from '@/components/teacher/reports/QuestionsSection';
 import { ClassComparisonChart } from '@/components/teacher/reports/ClassComparisonChart';
@@ -16,6 +17,7 @@ export default function TeacherReportsPage() {
   const navigate = useNavigate();
   const { data: classes, isLoading: classesLoading } = useTeacherClasses();
   const { data: submissions, isLoading: submissionsLoading } = useTeacherSubmissions();
+  const { data: studentsWithGroups, isLoading: groupsLoading } = useTeacherStudentsWithGroups();
 
   const {
     topQuestions,
@@ -24,9 +26,9 @@ export default function TeacherReportsPage() {
     groupStats,
     topClass,
     topGroup,
-  } = useTeacherReportsData(submissions, classes);
+  } = useTeacherReportsData(submissions, classes, studentsWithGroups);
 
-  const isLoading = classesLoading || submissionsLoading;
+  const isLoading = classesLoading || submissionsLoading || groupsLoading;
 
   if (isLoading) {
     return (
@@ -134,7 +136,7 @@ export default function TeacherReportsPage() {
         {/* Class Comparison Chart */}
         <ClassComparisonChart classStats={classStats} />
 
-        {/* Groups/Classes Ranking */}
+        {/* Groups Ranking */}
         <GroupsRanking groupStats={groupStats} />
 
         {/* Per Class Stats */}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { SubmissionView } from './useTeacherSubmissions';
+import { StudentWithGroup } from './useTeacherGroupStats';
 
 export interface QuestionStat {
   id: string;
@@ -26,6 +27,7 @@ export interface GroupStat {
   avgGrade: number;
   totalSubmissions: number;
   approvedCount: number;
+  studentsCount: number;
 }
 
 export interface TeacherClass {
@@ -36,7 +38,8 @@ export interface TeacherClass {
 
 export function useTeacherReportsData(
   submissions: SubmissionView[] | undefined,
-  classes: TeacherClass[] | undefined
+  classes: TeacherClass[] | undefined,
+  studentsWithGroups?: StudentWithGroup[]
 ) {
   return useMemo(() => {
     if (!submissions || submissions.length === 0) {
@@ -49,6 +52,21 @@ export function useTeacherReportsData(
         topGroup: null,
       };
     }
+
+    // Build student -> group mapping
+    const studentGroupMap = new Map<string, { classId: string; groupNumber: number }>();
+    studentsWithGroups?.forEach(s => {
+      if (s.class_id && s.group_number) {
+        studentGroupMap.set(s.user_id, {
+          classId: s.class_id,
+          groupNumber: s.group_number,
+        });
+      }
+    });
+
+    // Build class name map
+    const classNameMap = new Map<string, string>();
+    classes?.forEach(c => classNameMap.set(c.id, c.name));
 
     // Calculate question stats
     const questionMap = new Map<string, {
@@ -75,7 +93,7 @@ export function useTeacherReportsData(
     });
 
     const questionStats: QuestionStat[] = Array.from(questionMap.values())
-      .filter(q => q.grades.length >= 1) // At least 1 graded answer
+      .filter(q => q.grades.length >= 1)
       .map(q => ({
         id: q.id,
         title: q.title,
@@ -85,12 +103,10 @@ export function useTeacherReportsData(
         count: q.grades.length,
       }));
 
-    // Top questions (highest grades)
     const topQuestions = [...questionStats]
       .sort((a, b) => b.avgGrade - a.avgGrade)
       .slice(0, 5);
 
-    // Low questions (needs attention - below 70)
     const lowQuestions = questionStats
       .filter(q => q.avgGrade < 70)
       .sort((a, b) => a.avgGrade - b.avgGrade)
@@ -142,7 +158,7 @@ export function useTeacherReportsData(
       }))
       .sort((a, b) => b.avgGrade - a.avgGrade);
 
-    // Calculate group stats
+    // Calculate actual group stats based on student group numbers
     const groupMap = new Map<string, {
       classId: string;
       className: string;
@@ -150,57 +166,64 @@ export function useTeacherReportsData(
       grades: number[];
       total: number;
       approved: number;
+      studentIds: Set<string>;
     }>();
 
-    submissions.forEach(s => {
-      // We need to get group info from student - but we don't have it directly
-      // We'll use class_id + student_id combination for now
-      // For proper group stats, we'd need to join with profiles
-    });
-
-    // For now, we'll create group stats based on available data
-    // Group by class and simulate groups based on student distribution
-    const studentClassGroups = new Map<string, {
-      classId: string;
-      className: string;
-      studentId: string;
-      grades: number[];
-      submissions: number;
-    }>();
-
-    submissions.forEach(s => {
-      if (s.class_id && s.student_id) {
-        const key = `${s.class_id}-${s.student_id}`;
-        if (!studentClassGroups.has(key)) {
-          studentClassGroups.set(key, {
-            classId: s.class_id,
-            className: s.class_name || 'לא ידוע',
-            studentId: s.student_id,
+    // Initialize groups from students data
+    studentsWithGroups?.forEach(student => {
+      if (student.class_id && student.group_number) {
+        const key = `${student.class_id}-${student.group_number}`;
+        if (!groupMap.has(key)) {
+          groupMap.set(key, {
+            classId: student.class_id,
+            className: classNameMap.get(student.class_id) || 'לא ידוע',
+            groupNumber: student.group_number,
             grades: [],
-            submissions: 0,
+            total: 0,
+            approved: 0,
+            studentIds: new Set(),
           });
         }
-        const group = studentClassGroups.get(key)!;
-        group.submissions++;
-        if (s.grade !== null) {
-          group.grades.push(s.grade);
+        groupMap.get(key)!.studentIds.add(student.user_id);
+      }
+    });
+
+    // Add submission stats to groups
+    submissions.forEach(s => {
+      const studentGroup = studentGroupMap.get(s.student_id);
+      if (studentGroup) {
+        const key = `${studentGroup.classId}-${studentGroup.groupNumber}`;
+        const group = groupMap.get(key);
+        if (group) {
+          group.total++;
+          if (s.status === 'approved') {
+            group.approved++;
+          }
+          if (s.grade !== null) {
+            group.grades.push(s.grade);
+          }
         }
       }
     });
 
-    // Aggregate by class for group-like stats (top performers per class)
-    const groupStats: GroupStat[] = classStats.map((cls, index) => ({
-      classId: cls.id,
-      className: cls.name,
-      groupNumber: index + 1,
-      avgGrade: cls.avgGrade,
-      totalSubmissions: cls.totalSubmissions,
-      approvedCount: cls.approvedCount,
-    }));
+    const groupStats: GroupStat[] = Array.from(groupMap.values())
+      .filter(g => g.total > 0 || g.studentIds.size > 0)
+      .map(g => ({
+        classId: g.classId,
+        className: g.className,
+        groupNumber: g.groupNumber,
+        avgGrade: g.grades.length > 0 
+          ? Math.round(g.grades.reduce((a, b) => a + b, 0) / g.grades.length)
+          : 0,
+        totalSubmissions: g.total,
+        approvedCount: g.approved,
+        studentsCount: g.studentIds.size,
+      }))
+      .sort((a, b) => b.avgGrade - a.avgGrade);
 
     // Find top class and top group
     const topClass = classStats.length > 0 ? classStats[0] : null;
-    const topGroup = groupStats.length > 0 ? groupStats[0] : null;
+    const topGroup = groupStats.length > 0 && groupStats[0].avgGrade > 0 ? groupStats[0] : null;
 
     return {
       topQuestions,
@@ -210,7 +233,7 @@ export function useTeacherReportsData(
       topClass,
       topGroup,
     };
-  }, [submissions, classes]);
+  }, [submissions, classes, studentsWithGroups]);
 }
 
 export function getMedalEmoji(position: number): string {
