@@ -101,7 +101,7 @@ export function MaxAvatar() {
         whileTap={{ scale: 0.95 }}
         onClick={togglePanel}
         className={cn(
-          "relative w-16 h-16 rounded-full overflow-hidden",
+          "relative w-20 h-20 rounded-full overflow-hidden",
           "shadow-lg border-2",
           "bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 p-[2px]",
           "transition-all duration-300",
