@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { cn } from '@/lib/utils';
+import { RTLText } from '@/components/shared/RTLText';
 
 // Import all mood images
 import maxGentle from '@/assets/max-moods/gentle.png';
@@ -81,9 +82,9 @@ export function MaxAvatar() {
                        backdrop-blur-sm cursor-pointer hover:border-primary/50 transition-colors"
             onClick={hideBubble}
           >
-            <p className="text-xs sm:text-sm text-foreground leading-relaxed font-medium">
+            <RTLText className="text-xs sm:text-sm text-foreground leading-relaxed font-medium" as="p">
               {bubbleMessage}
-            </p>
+            </RTLText>
             {/* Decorative gradient overlay */}
             <div className="absolute inset-0 rounded-2xl rounded-tl-sm bg-gradient-to-br from-primary/10 to-transparent pointer-events-none" />
             {/* Arrow pointing to avatar */}

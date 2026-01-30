@@ -408,7 +408,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
             </div>
             <div className="space-y-1">
               <p className="font-medium text-slate-300">אין הודעות עדיין</p>
-              <p className="text-xs text-slate-500">היו הראשונים לכתוב! 💬</p>
+              <p className="text-xs text-slate-500">היו הראשונים לכתוב! <span className="unicode-bidi-isolate">💬</span></p>
             </div>
           </div>
         ) : (
