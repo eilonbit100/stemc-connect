@@ -1,44 +1,70 @@
 
 
-## תיקון: הסתרת כפתור נגישות בשיחה עם מקס
+## עיצוב פאנל מקס ב-Dark Mode
 
-### הבעיה
+### המצב הנוכחי
 
-כפתור הנגישות מסתיר את חלק התחתון של פאנל השיחה עם מקס:
+פאנל השיחה של מקס משתמש בצבעים רגילים של האפליקציה:
+- `bg-card` - רקע לבן
+- `bg-muted/30` - כותרת אפורה בהירה
+- `border-border` - גבולות רגילים
+- `text-foreground` / `text-muted-foreground` - טקסט כהה
 
-- הקוד הנוכחי בודק רק אם ה-GroupChat פתוח (`isChatOpen`)
-- אבל לא בודק אם פאנל מקס פתוח (`isPanelOpen`)
-- לכן כפתור הנגישות נשאר על המסך ומפריע
+### השינויים המוצעים
 
-### פתרון
+עדכון הפאנל לעיצוב כהה קבוע (תמיד dark) ללא תלות ב-theme של האפליקציה:
 
-עדכון `AccessibilityFloatingButton.tsx` להסתיר את הכפתור גם כשפאנל מקס פתוח:
-
-```typescript
-// לפני - בודק רק GroupChat
-import { useChatState } from '@/contexts/ChatContext';
-const { isChatOpen } = useChatState();
-if (isChatOpen) return null;
-
-// אחרי - בודק גם את פאנל מקס
-import { useChatState } from '@/contexts/ChatContext';
-import { useMax } from '@/contexts/MaxContext';
-
-const { isChatOpen } = useChatState();
-const { isPanelOpen: isMaxPanelOpen } = useMax();
-
-if (isChatOpen || isMaxPanelOpen) return null;
-```
+| אלמנט | לפני | אחרי |
+|-------|------|------|
+| פאנל ראשי | `bg-card` | `bg-slate-900` |
+| כותרת | `bg-muted/30` | `bg-slate-800` |
+| גבולות | `border-border` | `border-slate-700` |
+| טקסט כותרת | `text-foreground` | `text-white` |
+| טקסט משני | `text-muted-foreground` | `text-slate-400` |
+| הודעת מקס | `bg-muted` | `bg-slate-800` |
+| קונטקסט שאלה | `bg-primary/5` | `bg-slate-800/50` |
+| שטח כפתורים | `bg-muted/20` | `bg-slate-800/30` |
+| שדה קלט | default | `bg-slate-800 border-slate-700 text-white` |
 
 ### קובץ לעדכון
 
-| קובץ | שינוי |
-|------|-------|
-| `src/components/accessibility/AccessibilityFloatingButton.tsx` | הוספת בדיקה ל-isPanelOpen ממקס |
+`src/components/max/MaxChatPanel.tsx`
+
+### שינויי קוד עיקריים
+
+```typescript
+// פאנל ראשי - שורה 124
+className="... bg-slate-900 border-r border-slate-700 ..."
+
+// כותרת - שורה 127
+className="... bg-slate-800 border-b border-slate-700"
+
+// טקסט כותרת - שורה 133
+className="font-bold text-white"
+
+// טקסט משני - שורה 134
+className="text-xs text-slate-400"
+
+// קונטקסט שאלה - שורה 160
+className="p-3 bg-slate-800/50 border-b border-slate-700"
+
+// הודעת מקס - שורה 204
+className="bg-slate-800 text-slate-100 rounded-tl-sm"
+
+// אזור כפתורים - שורה 252
+className="... bg-slate-800/30 border-t border-slate-700"
+
+// אזור קלט - שורה 277
+className="p-4 border-t border-slate-700"
+
+// שדה הקלט - שורה 279-287
+className="flex-1 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+```
 
 ### תוצאה צפויה
 
-- כשמשתמש פותח את השיחה עם מקס - כפתור הנגישות נעלם
-- כשסוגר את השיחה - כפתור הנגישות חוזר
-- אותו דבר כמו שכבר קורה עם ה-GroupChat
+- פאנל מקס יופיע תמיד בעיצוב כהה
+- ייראה מודרני ונעים לעיניים
+- יבלוט מהרקע הבהיר של האפליקציה
+- הודעות יהיו קריאות עם ניגודיות טובה
 
