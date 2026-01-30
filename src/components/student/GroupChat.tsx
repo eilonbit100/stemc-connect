@@ -64,7 +64,7 @@ function formatMessageDate(dateStr: string): string {
 const DateSeparator = React.forwardRef<HTMLDivElement, { date: string }>(
   ({ date }, ref) => (
     <div ref={ref} className="flex items-center justify-center my-5">
-      <div className="bg-background/80 backdrop-blur-sm border px-4 py-1.5 rounded-full text-[11px] font-medium text-muted-foreground shadow-sm">
+      <div className="bg-slate-700/80 backdrop-blur-sm border border-slate-600/50 px-4 py-1.5 rounded-full text-[11px] font-medium text-slate-300 shadow-sm">
         {formatMessageDate(date)}
       </div>
     </div>
@@ -197,19 +197,19 @@ const ChatMessageItem = React.forwardRef<HTMLDivElement, {
           isOwn ? "items-end" : "items-start"
         )}>
           {!isOwn && showSender && (
-            <span className="text-[11px] font-semibold text-foreground/70 mb-1 px-1">
+            <span className="text-[11px] font-semibold text-slate-400 mb-1 px-1">
               {message.sender_name}
             </span>
           )}
           <div className={cn(
             "rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed",
             isOwn 
-              ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-md shadow-md shadow-primary/20" 
-              : "bg-card border border-border/50 rounded-tl-md shadow-sm"
+              ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground rounded-tr-md shadow-lg shadow-primary/25" 
+              : "bg-slate-700/80 text-slate-100 border border-slate-600/40 rounded-tl-md shadow-md"
           )}>
             {message.message}
           </div>
-          <span className="text-[10px] text-muted-foreground/70 mt-1 px-1 font-medium">
+          <span className="text-[10px] text-slate-500 mt-1 px-1 font-medium">
             {new Date(message.created_at).toLocaleTimeString('he-IL', { 
               hour: '2-digit', 
               minute: '2-digit' 
@@ -342,37 +342,37 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 w-80 sm:w-[380px] bg-background/95 backdrop-blur-xl border border-border/50 rounded-3xl shadow-2xl shadow-black/10 flex flex-col max-h-[75vh] overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-4 left-4 z-50 w-80 sm:w-[380px] bg-slate-900 border border-slate-700/50 rounded-3xl shadow-2xl shadow-black/30 flex flex-col max-h-[75vh] overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-border/50 bg-gradient-to-l from-primary/5 via-primary/10 to-transparent">
+      <div className="flex items-center justify-between p-4 border-b border-slate-700/50 bg-gradient-to-l from-primary/20 via-primary/10 to-slate-800">
         <div className="flex items-center gap-3">
-          <div className="relative p-2 bg-primary/10 rounded-xl">
+          <div className="relative p-2.5 bg-primary/20 rounded-xl border border-primary/30">
             <MessageCircle className="h-5 w-5 text-primary" />
             {onlineCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background animate-pulse" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-slate-900 animate-pulse" />
             )}
           </div>
           <div>
-            <h3 className="font-bold text-[15px]">צ'אט קבוצתי</h3>
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
+            <h3 className="font-bold text-[15px] text-white">צ'אט קבוצתי</h3>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
               <span>קבוצה {profile?.group_number}</span>
-              <span className="text-muted-foreground/50">•</span>
-              <span className="flex items-center gap-1 text-green-600">
+              <span className="text-slate-600">•</span>
+              <span className="flex items-center gap-1 text-green-400">
                 <Circle className="h-1.5 w-1.5 fill-current" />
                 {onlineCount} מחוברים
               </span>
             </div>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-xl hover:bg-muted/80">
+        <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-xl hover:bg-slate-700/80 text-slate-400 hover:text-white">
           <X className="h-4 w-4" />
         </Button>
       </div>
 
       {/* Members bar */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-border/30 bg-muted/20">
-        <div className="p-1.5 bg-muted/50 rounded-lg">
-          <Users className="h-3.5 w-3.5 text-muted-foreground" />
+      <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-700/30 bg-slate-800/50">
+        <div className="p-1.5 bg-slate-700/50 rounded-lg">
+          <Users className="h-3.5 w-3.5 text-slate-400" />
         </div>
         <div className="flex-1 overflow-x-auto scrollbar-hide px-1 py-1.5">
           <div className="flex items-center gap-2">
@@ -389,12 +389,12 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
 
       {/* Messages */}
       <div 
-        className="flex-1 overflow-y-auto p-4 bg-gradient-to-b from-muted/10 to-muted/30" 
+        className="flex-1 overflow-y-auto p-4 bg-gradient-to-b from-slate-800/50 to-slate-800/80" 
         ref={scrollRef}
         style={{ minHeight: 0 }}
       >
         {!isEnabled ? (
-          <div className="flex items-center justify-center h-32 text-muted-foreground text-sm text-center">
+          <div className="flex items-center justify-center h-32 text-slate-400 text-sm text-center">
             הצ'אט זמין רק לתלמידים בקבוצה
           </div>
         ) : isLoading || isCheckingBan ? (
@@ -402,13 +402,13 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
             <Loader2 className="h-6 w-6 animate-spin text-primary/50" />
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-sm text-center gap-3">
-            <div className="p-4 bg-primary/5 rounded-2xl">
-              <MessageCircle className="h-10 w-10 text-primary/30" />
+          <div className="flex flex-col items-center justify-center h-40 text-slate-400 text-sm text-center gap-3">
+            <div className="p-4 bg-slate-700/30 rounded-2xl border border-slate-600/30">
+              <MessageCircle className="h-10 w-10 text-primary/40" />
             </div>
             <div className="space-y-1">
-              <p className="font-medium text-foreground/70">אין הודעות עדיין</p>
-              <p className="text-xs">היו הראשונים לכתוב! 💬</p>
+              <p className="font-medium text-slate-300">אין הודעות עדיין</p>
+              <p className="text-xs text-slate-500">היו הראשונים לכתוב! 💬</p>
             </div>
           </div>
         ) : (
@@ -427,13 +427,13 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
 
         {/* Typing indicator */}
         {typingUsers.length > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 mt-2 bg-muted/50 rounded-xl mx-1 animate-fade-in">
+          <div className="flex items-center gap-2 px-3 py-2 mt-2 bg-slate-700/50 rounded-xl mx-1 animate-fade-in border border-slate-600/30">
             <div className="flex gap-1">
-              <span className="w-1.5 h-1.5 bg-primary/70 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-1.5 h-1.5 bg-primary/70 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-1.5 h-1.5 bg-primary/70 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
-            <span className="text-[11px] text-muted-foreground font-medium">
+            <span className="text-[11px] text-slate-400 font-medium">
               {typingUsers.length === 1 
                 ? `${typingUsers[0].user_name} מקליד/ה...`
                 : `${typingUsers.length} אנשים מקלידים...`
@@ -455,7 +455,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
 
       {/* Input */}
       {isEnabled && (
-        <div className="p-3 border-t border-border/50 bg-background/80 backdrop-blur-sm">
+        <div className="p-3 border-t border-slate-700/50 bg-slate-800/80">
           <div className="flex gap-2 items-center">
             <EmojiPicker onEmojiSelect={handleEmojiSelect} disabled={isBanned} />
             <div className="flex-1 relative">
@@ -468,7 +468,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
                 placeholder={isBanned ? "אין אפשרות לשלוח הודעות" : "כתבו הודעה..."}
                 disabled={isSending || isBanned}
                 className={cn(
-                  "w-full rounded-xl bg-muted/50 border-transparent focus:border-primary/30 focus:bg-background transition-colors",
+                  "w-full rounded-xl bg-slate-700/50 border-slate-600/50 text-white placeholder:text-slate-500 focus:border-primary/50 focus:bg-slate-700 transition-colors",
                   isOverLimit && "border-destructive focus-visible:ring-destructive"
                 )}
                 dir="rtl"
@@ -477,7 +477,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
               {showCharCount && (
                 <span className={cn(
                   "absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold",
-                  isOverLimit ? "text-destructive" : remainingChars < 50 ? "text-amber-500" : "text-muted-foreground/70"
+                  isOverLimit ? "text-destructive" : remainingChars < 50 ? "text-amber-400" : "text-slate-500"
                 )}>
                   {remainingChars}
                 </span>
@@ -487,7 +487,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
               onClick={handleSend} 
               disabled={!inputValue.trim() || isSending || isBanned || isOverLimit}
               size="icon"
-              className="rounded-xl shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 transition-shadow"
+              className="rounded-xl shadow-md shadow-primary/30 hover:shadow-lg hover:shadow-primary/40 transition-shadow"
             >
               {isSending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -497,7 +497,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
             </Button>
           </div>
           {!isBanned && (
-            <p className="text-[9px] text-muted-foreground/60 mt-2 text-center font-medium">
+            <p className="text-[9px] text-slate-500 mt-2 text-center font-medium">
               ההודעות נבדקות אוטומטית • מקסימום {MAX_MESSAGE_LENGTH} תווים
             </p>
           )}
