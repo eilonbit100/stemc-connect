@@ -1,122 +1,144 @@
 
 
-## שיפור מקס - תגובות חכמות לפי הקשר
+## שיפור מקס - יותר תקשורתי ומעודד שיח קבוצתי
 
-### הבעיה
-מקס לא יודע מה לעשות כשאין שאלה ספציפית או כששואלים אותו משהו לא רלוונטי.
+### המצב הנוכחי
 
-### הפתרון - 3 מצבים
+מקס מציג הודעות בבועה אבל:
+1. **הודעות הברכה** - קצרות ולא ממש מעודדות שיח קבוצתי
+2. **הבועה** - מוצגת לזמן קצר (5 שניות) ונעלמת
+3. **אין הודעות ספונטניות** - מקס לא יוזם שיחה לעודד שיתוף פעולה
 
-| מצב | תנאי | תגובת מקס |
-|-----|------|-----------|
-| **שאלה ספציפית** | יש `currentQuestion` | עוזר עם השאלה (כמו היום) |
-| **שיחה כללית** | אין `currentQuestion` + בקשת עזרה | מבקש הכוונה לאיזה נושא/שאלה |
-| **שאלה לא רלוונטית** | תוכן לא קשור ללמידה | עונה בצורה יצירתית שהוא מומחה רק בשאלות הלימוד |
+### השינויים המוצעים
 
-### שינויים נדרשים
+#### 1. הודעות ברכה מעודדות שיח קבוצתי (`src/lib/maxGreetings.ts`)
 
-**1. עדכון ה-Edge Function (`max-hint/index.ts`)**
+הוספת הודעות חדשות שמעודדות שיח קבוצתי:
 
-הוספת מצב חדש לשיחה כללית:
+| סוג | לפני | אחרי |
+|-----|------|------|
+| ברכה ראשונה | "בוא נתחיל! בחר נושא מהרשימה" | "זכור - אתם קבוצה! כשתקועים, דברו ביניכם 💬" |
+| ברכה חוזרת | "מוכן להמשיך ללמוד?" | "מה דעתכם לעבוד יחד על המשימות היום? 🤝" |
+| כניסה לנושא | "אני כאן אם תצטרך רמז" | "עבדו יחד עם הקבוצה - יחד מפצחים כל שאלה! 💪" |
+
+#### 2. הודעות עידוד ספונטניות חדשות (`src/lib/maxGreetings.ts`)
+
+הוספת פונקציות חדשות:
 
 ```typescript
-// הוספת type חדש לסוג הבקשה
-type RequestType = 'question_help' | 'general_chat' | 'off_topic';
+// הודעות עידוד לשיח קבוצתי
+export function getGroupEncouragementMessage(): MaxGreeting {
+  const messages = [
+    { message: "היי, חשבתם לשתף את הקבוצה בשאלה הזו? 🤔", mood: "wink" },
+    { message: "יש לכם חברים מדהימים בקבוצה - נסו לעבוד יחד! 👥", mood: "excited" },
+    { message: "טיפ שלי: דברו עם הקבוצה, ביחד אתם חזקים יותר! 💪", mood: "cool" },
+    { message: "הצ'אט הקבוצתי פתוח - שווה להציץ! 💬", mood: "wink" },
+    { message: "למידה היא ספורט קבוצתי! מי עוד עובד על זה? 🏆", mood: "laughing" },
+  ];
+  const idx = Math.floor(Math.random() * messages.length);
+  return { 
+    message: messages[idx].message, 
+    mood: messages[idx].mood as MaxGreetingMood 
+  };
+}
 
-// בדיקה אם יש קונטקסט של שאלה
-if (!question_text || question_text === 'general') {
-  // מצב שיחה כללית - מקס שואל לאיזו שאלה צריך עזרה
-  return generalChatResponse();
+// הודעות אקטיביות יותר
+export function getProactiveMessages(): MaxGreeting[] {
+  return [
+    { message: "פסס... יש עוד תלמידים מהקבוצה שלכם שעובדים עכשיו! 👀", mood: "surprised" },
+    { message: "ידעתם? קבוצות שעובדות יחד מצליחות יותר! 🌟", mood: "cool" },
+  ];
 }
 ```
 
-עדכון ה-System Prompt להתמודד עם שאלות לא רלוונטיות:
+#### 3. Hook חדש להודעות ספונטניות (`src/hooks/useMaxGreetings.ts`)
 
-```
-כשהתלמיד שואל משהו לא קשור ללמידה (כמו מזג אוויר, בדיחות, וכו'):
-- ענה בצורה יצירתית וחמודה שאתה מומחה רק בשאלות הלימוד
-- הצע לחזור לנושא הלמידה
-- דוגמה: "אני מומחה גדול בלימודים, אבל במזג האוויר? פחות 😅 בוא נחזור לשאלה שלנו!"
-```
-
-**2. עדכון `useMaxChat.ts`**
-
-הוספת פונקציה לשיחה כללית:
+הוספת hook שמציג הודעות עידוד באופן אקראי:
 
 ```typescript
-const generalChat = useCallback(async (userMessage: string) => {
-  // שיחה ללא קונטקסט שאלה - מקס יבקש הכוונה או יענה יצירתית
-  const response = await supabase.functions.invoke('max-hint', {
-    body: {
-      question_text: 'general',
-      topic_name: '',
-      student_answer: userMessage,
-      student_name: studentName,
-      interaction_count: 0,
-      is_general_chat: true, // דגל חדש
-    },
-  });
-});
+export function useMaxGroupEncouragement() {
+  const { showBubble, setMood } = useMax();
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    // הצג הודעת עידוד לשיח קבוצתי אחרי 2 דקות של פעילות
+    timerRef.current = setTimeout(() => {
+      const encouragement = getGroupEncouragementMessage();
+      if (encouragement.mood) setMood(encouragement.mood as MaxMood);
+      showBubble(encouragement.message);
+    }, 120000); // 2 דקות
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [showBubble, setMood]);
+}
 ```
 
-**3. עדכון `MaxChatPanel.tsx`**
+#### 4. הארכת זמן תצוגת הבועה (`src/contexts/MaxContext.tsx`)
 
-שינוי ההתנהגות כשאין שאלה נוכחית:
+שינוי מ-5 שניות ל-8 שניות:
 
 ```typescript
-// במקום להיות מוגבל, מקס יכול לדבר תמיד
-const handleSend = async () => {
-  if (!inputValue.trim() || isLoading) return;
-  const message = inputValue.trim();
-  setInputValue('');
-  
-  if (currentQuestion) {
-    // יש שאלה ספציפית - עזרה ממוקדת
-    await chat(message);
-  } else {
-    // שיחה כללית - מקס יבקש הכוונה או יסביר מה הוא יכול לעשות
-    await generalChat(message);
-  }
-};
+const showBubble = useCallback((message: string) => {
+  setBubbleMessage(message);
+  // הארכה מ-5 ל-8 שניות כדי שהמשתמש יספיק לקרוא
+  setTimeout(() => {
+    setBubbleMessage(null);
+  }, 8000);
+}, []);
 ```
 
-עדכון ההודעה הראשונית:
+#### 5. עיצוב בועה משודרג (`src/components/max/MaxAvatar.tsx`)
+
+בועה יותר בולטת שמעודדת לחיצה:
 
 ```typescript
-// כשאין שאלה נוכחית
-<p className="text-slate-400 text-sm max-w-[250px]">
-  היי! אני כאן לעזור עם שאלות הלימוד. 
-  <br />
-  לך לאחת המשימות ובקש ממני עזרה, 
-  <br />
-  או ספר לי במה אתה צריך עזרה!
-</p>
+// הוספת אנימציית pulse לבועה
+<motion.div
+  initial={{ opacity: 0, scale: 0.8, x: -20 }}
+  animate={{ 
+    opacity: 1, 
+    scale: [1, 1.02, 1], 
+    x: 0 
+  }}
+  transition={{ 
+    scale: { duration: 2, repeat: Infinity },
+    ...
+  }}
+  className="relative max-w-[300px] bg-gradient-to-br from-primary/10 via-card to-card/95 
+             shadow-xl rounded-2xl rounded-tl-sm p-4 border-2 border-primary/30
+             backdrop-blur-sm cursor-pointer hover:border-primary/50"
+>
 ```
 
 ### קבצים לעדכון
 
 | קובץ | שינוי |
 |------|-------|
-| `supabase/functions/max-hint/index.ts` | הוספת לוגיקה לשיחה כללית ותגובות יצירתיות לשאלות לא רלוונטיות |
-| `src/hooks/useMaxChat.ts` | הוספת פונקציית `generalChat` |
-| `src/components/max/MaxChatPanel.tsx` | עדכון לתמוך בשיחה גם בלי שאלה ספציפית |
+| `src/lib/maxGreetings.ts` | הודעות ברכה חדשות + פונקציות עידוד |
+| `src/hooks/useMaxGreetings.ts` | hook להודעות ספונטניות |
+| `src/contexts/MaxContext.tsx` | הארכת זמן תצוגת הבועה |
+| `src/components/max/MaxAvatar.tsx` | עיצוב בועה משודרג |
+| `src/pages/student/TaskGroupPage.tsx` | הפעלת hook העידוד |
 
-### דוגמאות לתגובות מקס
+### דוגמאות להודעות החדשות
 
-**שיחה כללית (אין שאלה נוכחית):**
-> "היי! 👋 אני כאן לעזור בשאלות הלימוד. באיזה נושא אתה צריך עזרה? יש לך שאלה מסוימת שמסבכת אותך?"
+**ברכה ראשונה:**
+> "אני כאן כדי לעזור לך לפתור בעיות ולחשוב נכון 💡"
+> → "זכור - אתם קבוצה! כשתקועים, דברו ביניכם 💬"
 
-**שאלה לא רלוונטית (שואלים על מזג אוויר):**
-> "אני מומחה גדול בלימודים, אבל במזג האוויר? זה לא בדיוק התחום שלי 😄 בוא נדבר על השאלות - יש משהו שמסבך אותך?"
+**אחרי 2 דקות בנושא:**
+> "היי, חשבתם לשתף את הקבוצה בשאלה הזו? 🤔"
 
-**בקשת בדיחה:**
-> "בדיחות? אני יודע רק כאלה עם חומר הלימוד! 😅 אבל ברצינות, אני כאן כדי לעזור לכם להצליח במשימות. מה השאלה?"
+**כניסה לנושא חדש:**
+> "נושא מעניין! 📖 עבדו יחד עם הקבוצה - יחד מפצחים כל שאלה! 💪"
 
 ### תוצאה צפויה
 
-- מקס תמיד מגיב - לא נשאר שקט
-- עוזר ממוקד כשיש שאלה ספציפית
-- מכוון את התלמיד לנושאים כשאין קונטקסט
-- עונה בחמימות ויצירתיות לשאלות לא רלוונטיות
-- שומר על אופי עקבי ומזמין
+- מקס מופיע יותר תקשורתי ואקטיבי
+- הודעות מעודדות שיתוף פעולה בקבוצה
+- הבועה נשארת יותר זמן (8 שניות)
+- עיצוב בולט יותר שמזמין אינטראקציה
+- תזכורות ספונטניות לשימוש בצ'אט הקבוצתי
 
