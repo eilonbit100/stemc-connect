@@ -110,19 +110,19 @@ function MemberAvatar({ member, isOnline }: MemberAvatarProps) {
       <PopoverTrigger asChild>
         <div className="relative cursor-pointer">
           <Avatar className={cn(
-            "h-8 w-8 border-2 transition-all hover:scale-105",
+            "h-6 w-6 border transition-all hover:scale-105",
             member.isSelf ? "border-primary" : "border-transparent",
-            isOnline && "ring-2 ring-green-500 ring-offset-2 ring-offset-background"
+            isOnline && "ring-1 ring-green-500 ring-offset-1 ring-offset-background"
           )}>
             <AvatarFallback className={cn(
-              "text-xs text-white font-medium",
+              "text-[10px] text-white font-medium",
               getAvatarColor(member.full_name)
             )}>
               {member.full_name?.charAt(0) || '?'}
             </AvatarFallback>
           </Avatar>
           {isOnline && (
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+            <span className="absolute -bottom-0 -right-0 w-2 h-2 bg-green-500 rounded-full border border-background" />
           )}
         </div>
       </PopoverTrigger>
