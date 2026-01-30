@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 
+export type MaxMood = 'default' | 'laughing' | 'excited' | 'cool' | 'wink' | 
+               'thinking' | 'sad' | 'surprised' | 'gentle' | 'sleepy';
+
 export interface MaxMessage {
   id: string;
   role: 'user' | 'max';
@@ -24,6 +27,7 @@ interface MaxContextValue {
   currentQuestion: QuestionContext | null;
   bubbleMessage: string | null;
   hasStopped: boolean;
+  currentMood: MaxMood;
   
   // Actions
   openChat: () => void;
@@ -38,6 +42,7 @@ interface MaxContextValue {
   setIsLoading: (loading: boolean) => void;
   addMessage: (message: Omit<MaxMessage, 'id' | 'timestamp'>) => void;
   setHasStopped: (stopped: boolean) => void;
+  setMood: (mood: MaxMood) => void;
 }
 
 const MaxContext = createContext<MaxContextValue | undefined>(undefined);
@@ -54,6 +59,11 @@ export function MaxProvider({ children }: MaxProviderProps) {
   const [currentQuestion, setCurrentQuestion] = useState<QuestionContext | null>(null);
   const [bubbleMessage, setBubbleMessage] = useState<string | null>(null);
   const [hasStopped, setHasStopped] = useState(false);
+  const [currentMood, setCurrentMood] = useState<MaxMood>('default');
+
+  const setMood = useCallback((mood: MaxMood) => {
+    setCurrentMood(mood);
+  }, []);
 
   const openChat = useCallback(() => {
     setIsOpen(true);
@@ -116,6 +126,7 @@ export function MaxProvider({ children }: MaxProviderProps) {
     currentQuestion,
     bubbleMessage,
     hasStopped,
+    currentMood,
     openChat,
     closeChat,
     togglePanel,
@@ -128,6 +139,7 @@ export function MaxProvider({ children }: MaxProviderProps) {
     setIsLoading,
     addMessage,
     setHasStopped,
+    setMood,
   };
 
   return (

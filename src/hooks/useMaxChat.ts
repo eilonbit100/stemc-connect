@@ -25,6 +25,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     showBubble,
     setCurrentQuestion,
     setHasStopped,
+    setMood,
   } = useMax();
   
   const { profile } = useAuth();
@@ -37,6 +38,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     
     setError(null);
     setIsLoading(true);
+    setMood('thinking'); // Set thinking mood while loading
 
     try {
       // Build conversation history from messages (only last 2 for efficiency)
@@ -83,6 +85,11 @@ export function useMaxChat(options?: UseMaxChatOptions) {
       // Update stopped state if Max suggests stopping
       if (data.should_stop) {
         setHasStopped(true);
+        setMood('cool');
+        setTimeout(() => setMood('default'), 3000);
+      } else {
+        setMood('excited');
+        setTimeout(() => setMood('default'), 3000);
       }
 
       // Show bubble with a short version
@@ -95,12 +102,14 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'שגיאה בקבלת עזרה ממקס';
       setError(message);
+      setMood('sad');
+      setTimeout(() => setMood('default'), 3000);
       toast.error(message);
       return null;
     } finally {
       setIsLoading(false);
     }
-  }, [options, messages, addMessage, setIsLoading, showBubble, studentName, setHasStopped]);
+  }, [options, messages, addMessage, setIsLoading, showBubble, studentName, setHasStopped, setMood]);
 
   const chat = useCallback(async (userMessage: string, studentAnswer?: string) => {
     if (!options) return null;

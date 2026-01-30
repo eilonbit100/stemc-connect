@@ -1,8 +1,24 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useMax } from '@/contexts/MaxContext';
-import maxAvatarImage from '@/assets/max-avatar.png';
+import { useMax, MaxMood } from '@/contexts/MaxContext';
+import maxAvatarDefault from '@/assets/max-avatar.png';
+import maxExcited from '@/assets/max-moods/excited.png';
+import maxThinking from '@/assets/max-moods/thinking.png';
 import { cn } from '@/lib/utils';
+
+// Map moods to their images - using available images
+const moodImages: Record<MaxMood, string> = {
+  default: maxAvatarDefault,
+  gentle: maxAvatarDefault,
+  laughing: maxExcited,
+  excited: maxExcited,
+  cool: maxExcited,
+  wink: maxExcited,
+  thinking: maxThinking,
+  sad: maxThinking,
+  surprised: maxExcited,
+  sleepy: maxThinking,
+};
 
 export function MaxAvatar() {
   const { 
@@ -11,9 +27,13 @@ export function MaxAvatar() {
     bubbleMessage, 
     hideBubble,
     isLoading,
+    currentMood,
   } = useMax();
 
   const [hasAnimatedIn, setHasAnimatedIn] = useState(false);
+
+  // Get the current mood image
+  const avatarImage = moodImages[currentMood] || maxAvatarDefault;
 
   // Initial entrance animation
   useEffect(() => {
@@ -69,8 +89,12 @@ export function MaxAvatar() {
         aria-label="פתח צ'אט עם מקס"
       >
         <div className="w-full h-full rounded-full overflow-hidden bg-background">
-          <img 
-            src={maxAvatarImage} 
+          <motion.img 
+            key={currentMood}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.2 }}
+            src={avatarImage} 
             alt="מקס - מלווה הלמידה" 
             className="w-full h-full object-cover"
           />
@@ -107,9 +131,6 @@ export function MaxAvatar() {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Online status indicator - positioned inside the border */}
-        <div className="absolute bottom-1 right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
       </motion.button>
     </div>
   );

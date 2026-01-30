@@ -13,17 +13,21 @@ import {
 } from '@/lib/maxGreetings';
 
 export function useMaxWelcome() {
-  const { showBubble } = useMax();
+  const { showBubble, setMood } = useMax();
   const { profile } = useAuth();
   const hasShownWelcome = useRef(false);
 
-  const showGreetingSequence = useCallback((greetings: MaxGreeting[]) => {
+  const showGreetingSequence = useCallback((greetings: MaxGreeting[], useMood: boolean = false) => {
+    if (useMood) {
+      setMood('wink');
+      setTimeout(() => setMood('default'), 3000);
+    }
     greetings.forEach(({ message, delay = 0 }) => {
       setTimeout(() => {
         showBubble(message);
       }, delay);
     });
-  }, [showBubble]);
+  }, [showBubble, setMood]);
 
   useEffect(() => {
     if (hasShownWelcome.current || !profile) return;
@@ -33,12 +37,12 @@ export function useMaxWelcome() {
       const studentName = profile.full_name?.split(' ')[0] || 'חבר';
       
       if (isFirstVisit()) {
-        // First time user
-        showGreetingSequence(getFirstTimeGreeting(studentName));
+        // First time user - show wink mood
+        showGreetingSequence(getFirstTimeGreeting(studentName), true);
         markFirstVisitComplete();
       } else {
         // Returning user
-        showGreetingSequence(getReturningGreeting(studentName));
+        showGreetingSequence(getReturningGreeting(studentName), true);
       }
       
       hasShownWelcome.current = true;
