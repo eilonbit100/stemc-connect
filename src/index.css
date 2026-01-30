@@ -464,6 +464,12 @@ html.a11y-pause-animations *::after {
   direction: ltr !important;
 }
 
+/* Unicode bidi isolation for emojis and special characters in RTL */
+.unicode-bidi-isolate {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
 /* Hide scrollbar utility */
 .scrollbar-hide {
   -ms-overflow-style: none;  /* IE and Edge */

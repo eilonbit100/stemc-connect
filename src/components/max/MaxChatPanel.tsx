@@ -180,7 +180,9 @@ export function MaxChatPanel() {
                   <div className="w-20 h-20 rounded-full overflow-hidden mb-4 border-2 border-primary/20">
                     <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                   </div>
-                  <h3 className="font-bold text-lg mb-2 text-white">היי! אני מקס 👋</h3>
+                  <h3 className="font-bold text-lg mb-2 text-white">
+                    <span className="unicode-bidi-isolate">👋</span> היי! אני מקס
+                  </h3>
                   {currentQuestion ? (
                     <p className="text-slate-400 text-sm max-w-[250px]">
                       אני כאן כדי לעזור לכם לחשוב ולהתקדם יחד כקבוצה.
@@ -188,7 +190,7 @@ export function MaxChatPanel() {
                     </p>
                   ) : (
                     <p className="text-slate-400 text-sm max-w-[250px]">
-                      אני כאן לעזור עם שאלות הלימוד! 📚
+                      <span className="unicode-bidi-isolate">📚</span> אני כאן לעזור עם שאלות הלימוד!
                       <br />
                       לכו לאחת המשימות ובקשו ממני עזרה,
                       <br />
