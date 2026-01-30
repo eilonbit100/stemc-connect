@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +21,59 @@ interface MaxHintResponse {
   should_stop: boolean;
   suggest_group_chat: boolean;
   language: string;
+}
+
+// Notify all admins about AI limit issues
+async function notifyAdmins(errorType: number) {
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error("Missing Supabase credentials for admin notification");
+      return;
+    }
+    
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Find all admins
+    const { data: admins, error: adminsError } = await supabase
+      .from('profiles')
+      .select('user_id')
+      .eq('role', 'admin')
+      .eq('is_active', true);
+    
+    if (adminsError || !admins?.length) {
+      console.error("Failed to fetch admins:", adminsError);
+      return;
+    }
+    
+    const title = errorType === 429 
+      ? "⚠️ מקס הגיע למגבלת קריאות"
+      : "🚨 נגמרו הקרדיטים של מקס!";
+      
+    const message = errorType === 429
+      ? "יש הרבה פניות למקס. התלמידים מקבלים הודעה ידידותית."
+      : "צריך להוסיף טוקנים! התלמידים מקבלים הודעה ידידותית בינתיים.";
+    
+    // Send notification to all admins
+    const notifications = admins.map(admin => ({
+      user_id: admin.user_id,
+      type: 'ai_limit',
+      title,
+      message,
+    }));
+    
+    const { error: insertError } = await supabase.from('notifications').insert(notifications);
+    
+    if (insertError) {
+      console.error("Failed to insert admin notifications:", insertError);
+    } else {
+      console.log(`Notified ${admins.length} admins about AI limit (${errorType})`);
+    }
+  } catch (error) {
+    console.error("Error notifying admins:", error);
+  }
 }
 
 // System prompt for specific question help - optimized for 10-11 year olds
@@ -152,19 +206,28 @@ serve(async (req) => {
       }),
     });
 
+    // Handle rate limit and payment errors with friendly responses
+    if (response.status === 429 || response.status === 402) {
+      // Notify admins about the issue (don't await to not block response)
+      notifyAdmins(response.status);
+      
+      // Return friendly response to student
+      const friendlyResponse: MaxHintResponse = {
+        message: response.status === 429 
+          ? "אופס, יש לי הרבה עבודה עכשיו! 😅 נסו שוב בעוד כמה דקות, או דברו עם החברים בקבוצה!"
+          : "אני לוקח הפסקה קצרה 😴 בינתיים, למה לא לנסות לחפש בגוגל יחד?",
+        should_stop: false,
+        suggest_group_chat: true,
+        language: "he"
+      };
+      
+      return new Response(JSON.stringify(friendlyResponse), {
+        status: 200, // Return 200 so frontend doesn't show error
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Payment required, please add funds." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
       const errorText = await response.text();
       console.error("AI gateway error:", response.status, errorText);
       throw new Error(`AI gateway error: ${response.status}`);
