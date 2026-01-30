@@ -59,19 +59,26 @@ export function MaxAvatar() {
 
   return (
     <div className="fixed top-20 left-4 z-50 flex items-start gap-2">
-      {/* Chat Bubble */}
+      {/* Chat Bubble - Enhanced */}
       <AnimatePresence>
         {bubbleMessage && !isPanelOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.8, x: -20 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.8, x: -20 }}
-            className="relative max-w-[200px] bg-card shadow-lg rounded-2xl rounded-tl-sm p-3 border border-border"
+            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+            className="relative max-w-[280px] bg-gradient-to-br from-card via-card to-card/95 
+                       shadow-xl rounded-2xl rounded-tl-sm p-4 border border-border/50
+                       backdrop-blur-sm"
             onClick={hideBubble}
           >
-            <p className="text-sm text-foreground leading-relaxed">{bubbleMessage}</p>
+            <p className="text-sm text-foreground leading-relaxed font-medium">
+              {bubbleMessage}
+            </p>
+            {/* Decorative gradient overlay */}
+            <div className="absolute inset-0 rounded-2xl rounded-tl-sm bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
             {/* Arrow pointing to avatar */}
-            <div className="absolute -left-2 top-3 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-card" />
+            <div className="absolute -left-2 top-4 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[10px] border-r-card" />
           </motion.div>
         )}
       </AnimatePresence>

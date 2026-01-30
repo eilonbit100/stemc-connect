@@ -5,11 +5,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { useMax } from '@/contexts/MaxContext';
+import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { useMaxChat } from '@/hooks/useMaxChat';
 import { useChatState } from '@/contexts/ChatContext';
 import { cn } from '@/lib/utils';
-import maxAvatarImage from '@/assets/max-avatar.png';
+
+// Import all mood images for dynamic avatar
+import maxGentle from '@/assets/max-moods/gentle.png';
+import maxExcited from '@/assets/max-moods/excited.png';
+import maxThinking from '@/assets/max-moods/thinking.png';
+import maxWink from '@/assets/max-moods/wink.png';
+import maxCool from '@/assets/max-moods/cool.png';
+import maxSad from '@/assets/max-moods/sad.png';
+import maxSurprised from '@/assets/max-moods/surprised.png';
+import maxSleepy from '@/assets/max-moods/sleepy.png';
+import maxLaughing from '@/assets/max-moods/laughing.png';
+
+// Map moods to their images
+const moodImages: Record<MaxMood, string> = {
+  default: maxGentle,
+  gentle: maxGentle,
+  laughing: maxLaughing,
+  excited: maxExcited,
+  cool: maxCool,
+  wink: maxWink,
+  thinking: maxThinking,
+  sad: maxSad,
+  surprised: maxSurprised,
+  sleepy: maxSleepy,
+};
 
 export function MaxChatPanel() {
   const { 
@@ -20,7 +44,11 @@ export function MaxChatPanel() {
     currentQuestion,
     clearMessages,
     hasStopped,
+    currentMood,
   } = useMax();
+  
+  // Get current mood image
+  const avatarImage = moodImages[currentMood] || maxGentle;
   
   const { setIsChatOpen } = useChatState();
   
@@ -99,7 +127,7 @@ export function MaxChatPanel() {
             <div className="flex items-center justify-between p-4 border-b border-border bg-muted/30">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/30">
-                  <img src={maxAvatarImage} alt="מקס" className="w-full h-full object-cover" />
+                  <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                 </div>
                 <div>
                   <h2 className="font-bold text-foreground">מקס</h2>
@@ -143,7 +171,7 @@ export function MaxChatPanel() {
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-8">
                   <div className="w-20 h-20 rounded-full overflow-hidden mb-4 border-2 border-primary/20">
-                    <img src={maxAvatarImage} alt="מקס" className="w-full h-full object-cover" />
+                    <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                   </div>
                   <h3 className="font-bold text-lg mb-2">היי! אני מקס 👋</h3>
                   <p className="text-muted-foreground text-sm max-w-[250px]">
@@ -165,7 +193,7 @@ export function MaxChatPanel() {
                     >
                       {message.role === 'max' && (
                         <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-primary/20">
-                          <img src={maxAvatarImage} alt="מקס" className="w-full h-full object-cover" />
+                          <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                         </div>
                       )}
                       <div
@@ -192,7 +220,7 @@ export function MaxChatPanel() {
                       className="flex gap-2"
                     >
                       <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-primary/20">
-                        <img src={maxAvatarImage} alt="מקס" className="w-full h-full object-cover" />
+                        <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                       </div>
                       <div className="bg-muted rounded-2xl rounded-tl-sm px-4 py-3">
                         <div className="flex gap-1">
