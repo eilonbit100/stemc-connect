@@ -1,70 +1,122 @@
 
 
-## עיצוב פאנל מקס ב-Dark Mode
+## שיפור מקס - תגובות חכמות לפי הקשר
 
-### המצב הנוכחי
+### הבעיה
+מקס לא יודע מה לעשות כשאין שאלה ספציפית או כששואלים אותו משהו לא רלוונטי.
 
-פאנל השיחה של מקס משתמש בצבעים רגילים של האפליקציה:
-- `bg-card` - רקע לבן
-- `bg-muted/30` - כותרת אפורה בהירה
-- `border-border` - גבולות רגילים
-- `text-foreground` / `text-muted-foreground` - טקסט כהה
+### הפתרון - 3 מצבים
 
-### השינויים המוצעים
+| מצב | תנאי | תגובת מקס |
+|-----|------|-----------|
+| **שאלה ספציפית** | יש `currentQuestion` | עוזר עם השאלה (כמו היום) |
+| **שיחה כללית** | אין `currentQuestion` + בקשת עזרה | מבקש הכוונה לאיזה נושא/שאלה |
+| **שאלה לא רלוונטית** | תוכן לא קשור ללמידה | עונה בצורה יצירתית שהוא מומחה רק בשאלות הלימוד |
 
-עדכון הפאנל לעיצוב כהה קבוע (תמיד dark) ללא תלות ב-theme של האפליקציה:
+### שינויים נדרשים
 
-| אלמנט | לפני | אחרי |
-|-------|------|------|
-| פאנל ראשי | `bg-card` | `bg-slate-900` |
-| כותרת | `bg-muted/30` | `bg-slate-800` |
-| גבולות | `border-border` | `border-slate-700` |
-| טקסט כותרת | `text-foreground` | `text-white` |
-| טקסט משני | `text-muted-foreground` | `text-slate-400` |
-| הודעת מקס | `bg-muted` | `bg-slate-800` |
-| קונטקסט שאלה | `bg-primary/5` | `bg-slate-800/50` |
-| שטח כפתורים | `bg-muted/20` | `bg-slate-800/30` |
-| שדה קלט | default | `bg-slate-800 border-slate-700 text-white` |
+**1. עדכון ה-Edge Function (`max-hint/index.ts`)**
 
-### קובץ לעדכון
-
-`src/components/max/MaxChatPanel.tsx`
-
-### שינויי קוד עיקריים
+הוספת מצב חדש לשיחה כללית:
 
 ```typescript
-// פאנל ראשי - שורה 124
-className="... bg-slate-900 border-r border-slate-700 ..."
+// הוספת type חדש לסוג הבקשה
+type RequestType = 'question_help' | 'general_chat' | 'off_topic';
 
-// כותרת - שורה 127
-className="... bg-slate-800 border-b border-slate-700"
-
-// טקסט כותרת - שורה 133
-className="font-bold text-white"
-
-// טקסט משני - שורה 134
-className="text-xs text-slate-400"
-
-// קונטקסט שאלה - שורה 160
-className="p-3 bg-slate-800/50 border-b border-slate-700"
-
-// הודעת מקס - שורה 204
-className="bg-slate-800 text-slate-100 rounded-tl-sm"
-
-// אזור כפתורים - שורה 252
-className="... bg-slate-800/30 border-t border-slate-700"
-
-// אזור קלט - שורה 277
-className="p-4 border-t border-slate-700"
-
-// שדה הקלט - שורה 279-287
-className="flex-1 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+// בדיקה אם יש קונטקסט של שאלה
+if (!question_text || question_text === 'general') {
+  // מצב שיחה כללית - מקס שואל לאיזו שאלה צריך עזרה
+  return generalChatResponse();
+}
 ```
+
+עדכון ה-System Prompt להתמודד עם שאלות לא רלוונטיות:
+
+```
+כשהתלמיד שואל משהו לא קשור ללמידה (כמו מזג אוויר, בדיחות, וכו'):
+- ענה בצורה יצירתית וחמודה שאתה מומחה רק בשאלות הלימוד
+- הצע לחזור לנושא הלמידה
+- דוגמה: "אני מומחה גדול בלימודים, אבל במזג האוויר? פחות 😅 בוא נחזור לשאלה שלנו!"
+```
+
+**2. עדכון `useMaxChat.ts`**
+
+הוספת פונקציה לשיחה כללית:
+
+```typescript
+const generalChat = useCallback(async (userMessage: string) => {
+  // שיחה ללא קונטקסט שאלה - מקס יבקש הכוונה או יענה יצירתית
+  const response = await supabase.functions.invoke('max-hint', {
+    body: {
+      question_text: 'general',
+      topic_name: '',
+      student_answer: userMessage,
+      student_name: studentName,
+      interaction_count: 0,
+      is_general_chat: true, // דגל חדש
+    },
+  });
+});
+```
+
+**3. עדכון `MaxChatPanel.tsx`**
+
+שינוי ההתנהגות כשאין שאלה נוכחית:
+
+```typescript
+// במקום להיות מוגבל, מקס יכול לדבר תמיד
+const handleSend = async () => {
+  if (!inputValue.trim() || isLoading) return;
+  const message = inputValue.trim();
+  setInputValue('');
+  
+  if (currentQuestion) {
+    // יש שאלה ספציפית - עזרה ממוקדת
+    await chat(message);
+  } else {
+    // שיחה כללית - מקס יבקש הכוונה או יסביר מה הוא יכול לעשות
+    await generalChat(message);
+  }
+};
+```
+
+עדכון ההודעה הראשונית:
+
+```typescript
+// כשאין שאלה נוכחית
+<p className="text-slate-400 text-sm max-w-[250px]">
+  היי! אני כאן לעזור עם שאלות הלימוד. 
+  <br />
+  לך לאחת המשימות ובקש ממני עזרה, 
+  <br />
+  או ספר לי במה אתה צריך עזרה!
+</p>
+```
+
+### קבצים לעדכון
+
+| קובץ | שינוי |
+|------|-------|
+| `supabase/functions/max-hint/index.ts` | הוספת לוגיקה לשיחה כללית ותגובות יצירתיות לשאלות לא רלוונטיות |
+| `src/hooks/useMaxChat.ts` | הוספת פונקציית `generalChat` |
+| `src/components/max/MaxChatPanel.tsx` | עדכון לתמוך בשיחה גם בלי שאלה ספציפית |
+
+### דוגמאות לתגובות מקס
+
+**שיחה כללית (אין שאלה נוכחית):**
+> "היי! 👋 אני כאן לעזור בשאלות הלימוד. באיזה נושא אתה צריך עזרה? יש לך שאלה מסוימת שמסבכת אותך?"
+
+**שאלה לא רלוונטית (שואלים על מזג אוויר):**
+> "אני מומחה גדול בלימודים, אבל במזג האוויר? זה לא בדיוק התחום שלי 😄 בוא נדבר על השאלות - יש משהו שמסבך אותך?"
+
+**בקשת בדיחה:**
+> "בדיחות? אני יודע רק כאלה עם חומר הלימוד! 😅 אבל ברצינות, אני כאן כדי לעזור לכם להצליח במשימות. מה השאלה?"
 
 ### תוצאה צפויה
 
-- פאנל מקס יופיע תמיד בעיצוב כהה
-- ייראה מודרני ונעים לעיניים
-- יבלוט מהרקע הבהיר של האפליקציה
-- הודעות יהיו קריאות עם ניגודיות טובה
+- מקס תמיד מגיב - לא נשאר שקט
+- עוזר ממוקד כשיש שאלה ספציפית
+- מכוון את התלמיד לנושאים כשאין קונטקסט
+- עונה בחמימות ויצירתיות לשאלות לא רלוונטיות
+- שומר על אופי עקבי ומזמין
 
