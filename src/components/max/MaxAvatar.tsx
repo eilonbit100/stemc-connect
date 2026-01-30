@@ -134,7 +134,7 @@ export function MaxAvatar() {
               }}
               src={avatarImage} 
               alt="מקס - מלווה הלמידה" 
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain object-bottom"
             />
           </AnimatePresence>
         </div>
