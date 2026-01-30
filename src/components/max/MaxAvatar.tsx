@@ -121,7 +121,7 @@ export function MaxAvatar() {
         )}
         aria-label="פתח צ'אט עם מקס"
       >
-        <div className="w-full h-full rounded-full overflow-hidden bg-background">
+        <div className="w-full h-full rounded-full overflow-hidden bg-slate-800">
           <AnimatePresence mode="wait">
             <motion.img 
               key={currentMood}
@@ -134,7 +134,7 @@ export function MaxAvatar() {
               }}
               src={avatarImage} 
               alt="מקס - מלווה הלמידה" 
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top scale-110"
             />
           </AnimatePresence>
         </div>
