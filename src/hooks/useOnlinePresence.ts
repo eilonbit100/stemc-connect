@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
@@ -14,6 +14,18 @@ export function useOnlinePresence() {
 
   const classId = profile?.class_id;
   const groupNumber = profile?.group_number;
+
+  // Update last_seen_at when user leaves
+  const updateLastSeen = useCallback(async (userId: string) => {
+    try {
+      await supabase
+        .from('profiles')
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq('user_id', userId);
+    } catch (error) {
+      console.error('Error updating last_seen_at:', error);
+    }
+  }, []);
 
   useEffect(() => {
     if (!user?.id || !classId || groupNumber === undefined) return;
@@ -48,6 +60,8 @@ export function useOnlinePresence() {
           next.delete(key);
           return next;
         });
+        // Update last_seen_at in database
+        updateLastSeen(key);
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
@@ -62,7 +76,7 @@ export function useOnlinePresence() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, classId, groupNumber, profile?.full_name]);
+  }, [user?.id, classId, groupNumber, profile?.full_name, updateLastSeen]);
 
   const isUserOnline = (userId: string) => onlineUsers.has(userId);
 

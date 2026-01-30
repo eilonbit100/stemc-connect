@@ -3,7 +3,7 @@ import { Send, MessageCircle, X, Loader2, Users, Ban, Circle } from 'lucide-reac
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useGroupChat, ChatMessage } from '@/hooks/useGroupChat';
-import { useGroupMembers } from '@/hooks/useGroupMembers';
+import { useGroupMembers, GroupMember } from '@/hooks/useGroupMembers';
 import { useOnlinePresence } from '@/hooks/useOnlinePresence';
 import { useChatBans } from '@/hooks/useChatBans';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
@@ -11,10 +11,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const MAX_MESSAGE_LENGTH = 500;
@@ -67,6 +67,99 @@ function DateSeparator({ date }: { date: string }) {
         {formatMessageDate(date)}
       </div>
     </div>
+  );
+}
+
+// Format last seen time
+function formatLastSeen(dateStr: string | null): string {
+  if (!dateStr) return 'לא זמין';
+  
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMinutes = Math.floor((now.getTime() - date.getTime()) / 60000);
+  
+  if (diffMinutes < 1) return 'הרגע';
+  if (diffMinutes < 60) return `לפני ${diffMinutes} דקות`;
+  
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `לפני ${diffHours} שעות`;
+  
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'אתמול';
+  if (diffDays < 7) return `לפני ${diffDays} ימים`;
+  
+  return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'short' });
+}
+
+// Member avatar with popover
+interface MemberAvatarProps {
+  member: {
+    user_id: string;
+    full_name: string | null;
+    last_seen_at?: string | null;
+    isSelf: boolean;
+  };
+  isOnline: boolean;
+}
+
+function MemberAvatar({ member, isOnline }: MemberAvatarProps) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <div className="relative cursor-pointer">
+          <Avatar className={cn(
+            "h-8 w-8 border-2 transition-all hover:scale-105",
+            member.isSelf ? "border-primary" : "border-transparent",
+            isOnline && "ring-2 ring-green-500 ring-offset-2 ring-offset-background"
+          )}>
+            <AvatarFallback className={cn(
+              "text-xs text-white font-medium",
+              getAvatarColor(member.full_name)
+            )}>
+              {member.full_name?.charAt(0) || '?'}
+            </AvatarFallback>
+          </Avatar>
+          {isOnline && (
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+          )}
+        </div>
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-3" side="bottom" align="center">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar className={cn(
+              "h-10 w-10",
+              isOnline && "ring-2 ring-green-500 ring-offset-2"
+            )}>
+              <AvatarFallback className={cn(
+                "text-sm text-white font-medium",
+                getAvatarColor(member.full_name)
+              )}>
+                {member.full_name?.charAt(0) || '?'}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col">
+              <p className="font-medium text-sm">
+                {member.full_name || 'משתמש'}
+                {member.isSelf && <span className="text-muted-foreground mr-1">(את/ה)</span>}
+              </p>
+            </div>
+          </div>
+          <div className="text-sm border-t pt-2">
+            {isOnline ? (
+              <span className="flex items-center gap-2 text-green-600">
+                <Circle className="h-2 w-2 fill-current" />
+                מחובר/ת עכשיו
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                נראה לאחרונה: {formatLastSeen(member.last_seen_at || null)}
+              </span>
+            )}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -147,7 +240,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
 
   // All group members including current user
   const allMembers = [
-    { user_id: user?.id || '', full_name: profile?.full_name || null, isSelf: true },
+    { user_id: user?.id || '', full_name: profile?.full_name || null, last_seen_at: null as string | null, isSelf: true },
     ...groupMembers.map(m => ({ ...m, isSelf: false }))
   ];
 
@@ -271,38 +364,13 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       {/* Members bar */}
       <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/30 overflow-x-auto">
         <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           {allMembers.map((member) => (
-            <Tooltip key={member.user_id}>
-              <TooltipTrigger asChild>
-                <div className="relative">
-                  <Avatar className={cn(
-                    "h-7 w-7 border-2 cursor-pointer transition-all",
-                    member.isSelf ? "border-primary" : "border-background",
-                    isUserOnline(member.user_id) && "ring-2 ring-green-500 ring-offset-1"
-                  )}>
-                    <AvatarFallback className={cn(
-                      "text-xs text-white font-medium",
-                      getAvatarColor(member.full_name)
-                    )}>
-                      {member.full_name?.charAt(0) || '?'}
-                    </AvatarFallback>
-                  </Avatar>
-                  {isUserOnline(member.user_id) && (
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
-                  )}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="flex items-center gap-2">
-                  {member.full_name || 'משתמש'}
-                  {member.isSelf && <span className="text-muted-foreground">(את/ה)</span>}
-                  {isUserOnline(member.user_id) && (
-                    <span className="text-green-500 text-xs">● מחובר</span>
-                  )}
-                </p>
-              </TooltipContent>
-            </Tooltip>
+            <MemberAvatar
+              key={member.user_id}
+              member={member}
+              isOnline={isUserOnline(member.user_id)}
+            />
           ))}
         </div>
       </div>
