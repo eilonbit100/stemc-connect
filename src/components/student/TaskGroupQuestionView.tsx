@@ -26,6 +26,7 @@ import {
   Play,
   AlertCircle,
   ChevronDown,
+  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -45,12 +46,37 @@ interface TaskGroupQuestionViewProps {
   existingAnswers: AnswerWithFiles[];
 }
 
-const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode; className: string }> = {
-  draft: { label: 'טיוטה', icon: <Save className="h-3 w-3" />, className: 'bg-muted text-muted-foreground' },
-  submitted: { label: 'נשלח', icon: <Clock className="h-3 w-3" />, className: 'bg-primary/10 text-primary' },
-  waiting_review: { label: 'ממתין לבדיקה', icon: <Clock className="h-3 w-3" />, className: 'bg-muted text-muted-foreground' },
-  returned: { label: 'הוחזר לתיקון', icon: <RotateCcw className="h-3 w-3" />, className: 'bg-muted text-foreground' },
-  approved: { label: 'אושר', icon: <CheckCircle2 className="h-3 w-3" />, className: 'bg-primary/20 text-primary' },
+const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode; className: string; cardClassName: string }> = {
+  draft: { 
+    label: 'טיוטה', 
+    icon: <Save className="h-3 w-3" />, 
+    className: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+    cardClassName: '',
+  },
+  submitted: { 
+    label: 'נשלח לבדיקה', 
+    icon: <Clock className="h-3 w-3" />, 
+    className: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-400',
+    cardClassName: 'border-amber-300 dark:border-amber-700 bg-amber-50/30 dark:bg-amber-900/5',
+  },
+  waiting_review: { 
+    label: 'ממתין לבדיקה', 
+    icon: <Clock className="h-3 w-3" />, 
+    className: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-400',
+    cardClassName: 'border-amber-300 dark:border-amber-700 bg-amber-50/30 dark:bg-amber-900/5',
+  },
+  returned: { 
+    label: 'הוחזר לתיקון', 
+    icon: <RotateCcw className="h-3 w-3" />, 
+    className: 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-400',
+    cardClassName: 'border-orange-300 dark:border-orange-700 bg-orange-50/30 dark:bg-orange-900/5',
+  },
+  approved: { 
+    label: 'אושר', 
+    icon: <CheckCircle2 className="h-3 w-3" />, 
+    className: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-400',
+    cardClassName: 'border-green-400 dark:border-green-600 bg-green-50/50 dark:bg-green-900/10',
+  },
 };
 
 
@@ -394,7 +420,10 @@ export function TaskGroupQuestionView({
         return (
           <Card 
             key={question.id} 
-            className="animate-slide-up"
+            className={cn(
+              "animate-slide-up border-2",
+              statusInfo?.cardClassName
+            )}
             style={{ animationDelay: `${index * 0.1}s` }}
           >
             <CardHeader className="pb-2 sm:pb-3">
@@ -465,10 +494,12 @@ export function TaskGroupQuestionView({
 
                   {/* Grade */}
                   {existingAnswer?.grade !== null && existingAnswer?.grade !== undefined && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-green-600 border-green-300">
+                    <div className="flex items-center justify-center gap-3 p-4 bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 rounded-xl border-2 border-green-400 dark:border-green-600">
+                      <Star className="h-6 w-6 text-yellow-500 fill-yellow-400" />
+                      <span className="text-xl font-bold text-green-700 dark:text-green-300">
                         ציון: {existingAnswer.grade}
-                      </Badge>
+                      </span>
+                      <Star className="h-6 w-6 text-yellow-500 fill-yellow-400" />
                     </div>
                   )}
 
