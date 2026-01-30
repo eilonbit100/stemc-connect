@@ -110,6 +110,7 @@ export default function TaskGroupPage() {
           taskGroupId={groupId!}
           questions={directQuestions}
           existingAnswers={existingAnswers || []}
+          topicName={topic.name}
         />
       )}
 
