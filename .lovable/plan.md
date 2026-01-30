@@ -1,116 +1,166 @@
 
 
-## ייעול מקס לחיסכון בטוקנים
+## דיוק התנהגות מקס - מלווה למידה קבוצתי
 
-### הבעיות הנוכחיות
+### סקירת השינויים הנדרשים
 
-1. **System Prompt ארוך** - כ-60 שורות שנשלחות בכל קריאה
-2. **היסטוריית שיחה ארוכה** - שולחים עד 6 הודעות קודמות
-3. **טקסט השאלה המלא** - נשלח בכל פעם כולל HTML
-4. **אין הגבלת אורך תגובה** - מקס יכול לכתוב תשובות ארוכות
+מקס צריך להשתנות מ"מלווה למידה אישי עם רמות רמז קבועות" ל"מלווה למידה קבוצתי דינמי".
 
-### אופטימיזציות מוצעות
+### שינויים עיקריים
 
-#### 1. קיצור System Prompt
+#### 1. עדכון System Prompt (Backend)
 
-**מקור:** `supabase/functions/max-hint/index.ts`
+**קובץ:** `supabase/functions/max-hint/index.ts`
 
-הפחתה מ-60 שורות ל-25 שורות תוך שמירה על כל ההוראות החשובות:
+ה-Prompt החדש יכלול:
 
 ```text
-אתה מקס, מלווה למידה. כללים: 1) רמזים בלבד, אסור תשובות מלאות 2) חזק מאמץ 3) סיים בשאלה מנחה אחת
+אתה מקס, מלווה למידה קבוצתי. שם התלמיד: {student_name}
 
-רמות: 1=שאלה כללית 2=כיוון ספציפי 3=דוגמה/אנלוגיה
+כללים קריטיים:
+1. עוזר עד ~75% מהפתרון - אסור תשובה סופית או צעד אחרון!
+2. רמזים דינמיים מותאמים אישית - אין רמות קבועות
+3. מתקדם בהדרגה, לא חוזר על רמזים
+4. מעודד שימוש בצ'אט הקבוצתי
+5. מציע להיעזר בחבר קבוצה שחזק בנושא
+6. פונה לתלמיד בשמו בצורה טבעית (לא בכל משפט)
 
-מקצועות: מדעים=עקרונות,יחידות | שפות=דבר באנגלית,הצבע על טעות
+גבול עזרה:
+כשהקבוצה קרובה לפתרון, עצור והגד:
+"נראה שיש לכם כבר את רוב המידע הדרוש. שווה להשלים את זה יחד ולהתייעץ בצ'אט הקבוצתי."
 
-JSON: {"praise":"","hint":"","question":"","lang":"he/en"}
+סגנון: רגוע, מעודד, לא שיפוטי, גובה עיניים.
+סיים בשאלה אחת שמקדמת לצעד הבא.
+
+JSON: {"message":"תגובה מלאה","should_stop":false/true}
 ```
 
-**חיסכון משוער:** ~50% בטוקני קלט
+#### 2. הוספת מידע קבוצתי לבקשה
 
-#### 2. הגבלת היסטוריית שיחה
+**קובץ:** `src/hooks/useMaxChat.ts`
 
-**מקור:** `src/hooks/useMaxChat.ts` שורה 43
-
-שינוי מ-6 הודעות ל-2 הודעות אחרונות בלבד:
+הוספת פרמטרים חדשים לבקשה:
+- `student_name` - שם התלמיד הנוכחי
+- `group_members` - שמות חברי הקבוצה (אופציונלי)
+- `interaction_count` - מספר האינטראקציות עד כה
 
 ```typescript
-.slice(-2) // Last 2 messages instead of 6
-```
+// שליפת שם התלמיד מ-useAuth
+const { profile } = useAuth();
+const studentName = profile?.full_name || 'תלמיד';
 
-**חיסכון משוער:** ~60% בהיסטוריה
-
-#### 3. ניקוי טקסט השאלה
-
-**מקור:** `src/hooks/useMaxChat.ts`
-
-הסרת HTML וקיצור ל-300 תווים מקסימום:
-
-```typescript
-const cleanQuestion = options.questionText
-  .replace(/<[^>]*>/g, '')
-  .substring(0, 300);
-```
-
-#### 4. הגבלת אורך תגובה
-
-**מקור:** `supabase/functions/max-hint/index.ts`
-
-הוספת `max_tokens: 150` לבקשת API:
-
-```typescript
-body: JSON.stringify({
-  model: "google/gemini-3-flash-preview",
-  messages: [...],
-  temperature: 0.7,
-  max_tokens: 150, // הגבלת תגובה
-  response_format: { type: "json_object" },
-}),
-```
-
-#### 5. שימוש במודל קטן יותר
-
-**אופציה:** החלפה ל-`google/gemini-2.5-flash-lite`
-
-זה המודל הזול והמהיר ביותר - מתאים מאוד לרמזים קצרים.
-
-```typescript
-model: "google/gemini-2.5-flash-lite", // הכי זול
-```
-
-#### 6. פישוט מבנה JSON
-
-**מקור:** `supabase/functions/max-hint/index.ts`
-
-במקום 5 שדות, נצמצם ל-3:
-
-```json
-{
-  "hint": "חיזוק + רמז + שאלה באותו טקסט",
-  "lang": "he",
-  "level": 1
+// שליחה ל-Edge Function
+body: {
+  question_text: cleanQuestionText,
+  topic_name: options.topicName,
+  student_answer: studentAnswer,
+  student_name: studentName,
+  interaction_count: messages.length,
+  conversation_history: conversationHistory,
 }
 ```
 
+#### 3. הסרת רמות רמז קבועות
+
+**קבצים:** 
+- `src/contexts/MaxContext.tsx` - הסרת `hintLevel`, `incrementHintLevel`
+- `src/hooks/useMaxChat.ts` - הסרת שימוש ב-`hint_level`
+- `src/components/max/MaxHintButton.tsx` - עדכון טקסט הכפתור
+- `src/components/max/MaxChatPanel.tsx` - הסרת מחוון רמות הרמז
+
+#### 4. הוספת מנגנון "עצירה"
+
+**קובץ:** `supabase/functions/max-hint/index.ts`
+
+כאשר `should_stop: true` בתגובה, מקס מראה הודעה סופית ומציע לעבור לצ'אט הקבוצתי.
+
+#### 5. עדכון UI
+
+**קובץ:** `src/components/max/MaxChatPanel.tsx`
+
+- הסרת מחוון "רמת רמז: 1/2/3"
+- עדכון הודעת הפתיחה לרוח קבוצתית
+- הוספת כפתור מהיר "פתח צ'אט קבוצתי"
+
+**קובץ:** `src/components/max/MaxHintButton.tsx`
+
+- שינוי טקסט מ-"רמז 1/3" ל-"בקש עזרה ממקס"
+
 ---
 
-## סיכום שינויים
+## פירוט טכני
+
+### שינויים ב-Edge Function
+
+```typescript
+interface MaxHintRequest {
+  question_text: string;
+  topic_name: string;
+  student_answer: string;
+  student_name: string;           // חדש
+  interaction_count: number;       // חדש
+  conversation_history?: Array<{ role: string; content: string }>;
+}
+
+interface MaxHintResponse {
+  message: string;                 // תגובה מלאה (כולל חיזוק ורמז)
+  should_stop: boolean;            // האם הגיע הזמן לעצור
+  suggest_group_chat: boolean;     // האם להציע צ'אט קבוצתי
+  language: string;
+}
+```
+
+### System Prompt מעודכן (מקוצר לחיסכון)
+
+```text
+אתה מקס, מלווה למידה קבוצתי. התלמיד: {name}
+
+כללים:
+- עזור עד 75% בלבד, אסור תשובה סופית!
+- רמזים דינמיים, לא חוזר על עצמך
+- עודד צ'אט קבוצתי והיעזרות בחברים
+- פנה בשם באופן טבעי
+- סגנון רגוע ומעודד
+
+כשקרובים לפתרון: {"message":"נראה שיש לכם רוב המידע. שווה להשלים יחד בצ'אט הקבוצתי.","should_stop":true}
+
+JSON: {"message":"...","should_stop":false}
+```
+
+### שינויים ב-Context
+
+הסרת:
+- `hintLevel` state
+- `incrementHintLevel` function
+- `resetHintLevel` function
+
+### שינויים ב-MaxChatPanel
+
+- הסרת אזור "רמת רמז: 1 2 3"
+- שינוי כפתורי "קבל רמז" / "עוד רמז" לכפתור אחד "בקש עזרה"
+- הוספת כפתור "עבור לצ'אט קבוצתי" כשמקס מציע
+
+---
+
+## קבצים לעדכון
 
 | קובץ | שינוי |
 |------|-------|
-| `supabase/functions/max-hint/index.ts` | System Prompt מקוצר, max_tokens, מודל זול יותר |
-| `src/hooks/useMaxChat.ts` | היסטוריה ל-2 הודעות, ניקוי HTML, קיצור טקסט |
+| `supabase/functions/max-hint/index.ts` | Prompt חדש, מבנה JSON חדש, הסרת hint_level |
+| `src/contexts/MaxContext.tsx` | הסרת hintLevel ופונקציות קשורות |
+| `src/hooks/useMaxChat.ts` | הוספת student_name, הסרת hint_level |
+| `src/components/max/MaxHintButton.tsx` | עדכון טקסט, הסרת מחוון רמות |
+| `src/components/max/MaxChatPanel.tsx` | הסרת UI של רמות, הוספת קישור לצ'אט קבוצתי |
 
-## חיסכון צפוי
+---
 
-| מקור | חיסכון |
-|------|--------|
-| System Prompt | ~50% |
-| היסטוריית שיחה | ~60% |
-| טקסט שאלה | ~30% |
-| תגובה קצרה יותר | ~40% |
-| מודל זול יותר | עלות נמוכה יותר לטוקן |
+## סיכום ההבדלים
 
-**סה"כ: חיסכון של ~40-50% בטוקנים לכל קריאה**
+| לפני | אחרי |
+|------|------|
+| רמות 1-2-3 קבועות | רמזים דינמיים |
+| מלווה אישי | מלווה קבוצתי |
+| נותן רמזים עד הסוף | עוצר ב-75% |
+| לא מזכיר קבוצה | מעודד צ'אט קבוצתי |
+| "תלמיד" גנרי | פנייה בשם |
 
