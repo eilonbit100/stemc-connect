@@ -60,19 +60,21 @@ function formatMessageDate(dateStr: string): string {
   }
 }
 
-function DateSeparator({ date }: { date: string }) {
-  return (
-    <div className="flex items-center justify-center my-4">
+const DateSeparator = React.forwardRef<HTMLDivElement, { date: string }>(
+  ({ date }, ref) => (
+    <div ref={ref} className="flex items-center justify-center my-4">
       <div className="bg-muted px-3 py-1 rounded-full text-xs text-muted-foreground">
         {formatMessageDate(date)}
       </div>
     </div>
-  );
-}
+  )
+);
+DateSeparator.displayName = 'DateSeparator';
 
 // Format last seen time
-function formatLastSeen(dateStr: string | null): string {
-  if (!dateStr) return 'לא זמין';
+function formatLastSeen(dateStr: string | null, isOnline: boolean): string {
+  if (isOnline) return 'מחובר/ת עכשיו';
+  if (!dateStr) return 'טרם התחבר/ה';
   
   const date = new Date(dateStr);
   const now = new Date();
@@ -153,7 +155,7 @@ function MemberAvatar({ member, isOnline }: MemberAvatarProps) {
               </span>
             ) : (
               <span className="text-muted-foreground">
-                נראה לאחרונה: {formatLastSeen(member.last_seen_at || null)}
+                נראה לאחרונה: {formatLastSeen(member.last_seen_at || null, false)}
               </span>
             )}
           </div>
@@ -163,19 +165,14 @@ function MemberAvatar({ member, isOnline }: MemberAvatarProps) {
   );
 }
 
-function ChatMessageItem({ 
-  message, 
-  isOwn,
-  showDate,
-  showSender,
-}: { 
+const ChatMessageItem = React.forwardRef<HTMLDivElement, { 
   message: ChatMessage; 
   isOwn: boolean;
   showDate?: boolean;
   showSender?: boolean;
-}) {
+}>(({ message, isOwn, showDate, showSender }, ref) => {
   return (
-    <>
+    <div ref={ref}>
       {showDate && <DateSeparator date={message.created_at} />}
       <div className={cn(
         "flex gap-2 mb-2",
@@ -198,11 +195,11 @@ function ChatMessageItem({
           "flex flex-col max-w-[75%]",
           isOwn ? "items-end" : "items-start"
         )}>
-        {!isOwn && (
-          <span className="text-xs font-medium text-muted-foreground mb-0.5 px-1">
-            {message.sender_name}
-          </span>
-        )}
+          {!isOwn && showSender && (
+            <span className="text-xs font-medium text-muted-foreground mb-0.5 px-1">
+              {message.sender_name}
+            </span>
+          )}
           <div className={cn(
             "rounded-2xl px-4 py-2 text-sm shadow-sm",
             isOwn 
@@ -219,9 +216,10 @@ function ChatMessageItem({
           </span>
         </div>
       </div>
-    </>
+    </div>
   );
-}
+});
+ChatMessageItem.displayName = 'ChatMessageItem';
 
 export function GroupChat({ isOpen, onClose }: GroupChatProps) {
   const { user, profile } = useAuth();
@@ -362,16 +360,18 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       </div>
 
       {/* Members bar */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/30 overflow-x-auto">
+      <div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/30">
         <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-        <div className="flex items-center gap-2">
-          {allMembers.map((member) => (
-            <MemberAvatar
-              key={member.user_id}
-              member={member}
-              isOnline={isUserOnline(member.user_id)}
-            />
-          ))}
+        <div className="flex-1 overflow-x-auto scrollbar-hide">
+          <div className="flex items-center gap-3">
+            {allMembers.map((member) => (
+              <MemberAvatar
+                key={member.user_id}
+                member={member}
+                isOnline={isUserOnline(member.user_id)}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
