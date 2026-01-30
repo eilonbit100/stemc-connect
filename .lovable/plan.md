@@ -1,149 +1,185 @@
 
 
-## הרחבת מסנן קללות לאנגלית וספרדית
+## הוספת אישור לפני התנתקות
 
-### מצב נוכחי
+### סקירה
 
-הקוד הקיים ב-`supabase/functions/moderate-chat/index.ts` כולל שני שכבות הגנה:
+כרגע כפתור ההתנתקות מתנתק מיד בלי לשאול את המשתמש. נוסיף חלון אישור שישאל "האם אתה בטוח שברצונך להתנתק?" לפני ביצוע ההתנתקות.
 
-1. **AI Moderation (ראשי)**: משתמש ב-Gemini AI לבדוק הודעות
-2. **Fallback Filter (גיבוי)**: רשימת מילים חסומות כשה-AI לא זמין
+### מיקומי כפתור ההתנתקות
 
-רשימת המילים הנוכחית כוללת:
-- **עברית**: כוס, זין, זונה, שרמוטה, בן זונה, וכו'
-- **אנגלית בסיסית**: fuck, shit, bitch, ass, dick, pussy, whore, slut, bastard, idiot, stupid, retard, moron, dumb
+כפתור ההתנתקות קיים ב-4 קבצים:
+1. **StudentLayout.tsx** - כל דפי התלמידים
+2. **TeacherDashboard.tsx** - דשבורד מורים ומנהלים
+3. **AdminDashboard.tsx** - דשבורד מנהל ישן
+4. **UserManagementPage.tsx** - דף ניהול משתמשים
 
-### מה חסר
+### פתרון מומלץ: קומפוננטת LogoutButton
 
-1. **אנגלית מורחבת**: וריאציות נפוצות, קיצורים, טקסט ספאם
-2. **ספרדית**: מילים פוגעניות בספרדית
-3. **וריאציות טקסט**: החלפות אותיות (a→@, e→3, i→1)
+ליצור קומפוננטה נפרדת `LogoutConfirmDialog` שתכלול את כל הלוגיקה, ולהשתמש בה בכל המקומות.
 
 ---
 
-## הפתרון המוצע
+## שינויים נדרשים
 
-### הרחבת רשימת המילים החסומות
+### 1. יצירת קומפוננטה חדשה
 
-```typescript
-const BLOCKED_WORDS = [
-  // Hebrew (עברית)
-  'כוס', 'זין', 'זונה', 'שרמוטה', 'מזדיין', 'חרא', 'תחתך', 'בן זונה', 'בת זונה',
-  'אמאשך', 'מניאק', 'דפוק', 'מפגר', 'אידיוט', 'טמבל', 'חמור', 'מטומטם',
-  'זיין', 'תזדיין', 'כוסית', 'זונות', 'מזדיינת',
-  
-  // English - Common profanity
-  'fuck', 'fucking', 'fucked', 'fucker', 'fck', 'fuk', 'f*ck',
-  'shit', 'shitting', 'bullshit', 'sh1t', 'sht',
-  'bitch', 'bitches', 'b1tch',
-  'ass', 'asshole', 'a$$', '@ss',
-  'dick', 'dickhead', 'd1ck',
-  'pussy', 'puss',
-  'whore', 'slut', 'skank',
-  'bastard', 'cunt', 'c*nt',
-  'damn', 'dammit', 'goddamn',
-  'crap', 'piss',
-  
-  // English - Slurs & offensive terms
-  'idiot', 'stupid', 'retard', 'retarded', 'moron', 'dumb', 'dumbass',
-  'loser', 'pathetic', 'worthless',
-  'faggot', 'fag', 'gay' (כהעלבה),
-  'nigger', 'nigga', 'n1gga',
-  'kike', 'spic', 'chink', 'wetback',
-  
-  // English - Harassment
-  'kill yourself', 'kys', 'die', 'suicide',
-  'hate you', 'ugly', 'fat', 'fatty',
-  
-  // Spanish - Profanity (ספרדית)
-  'puta', 'puto', 'hijo de puta', 'hijueputa',
-  'mierda', 'cagada', 'coño',
-  'verga', 'polla', 'chingar', 'chingada',
-  'pendejo', 'pendeja', 'cabron', 'cabrón',
-  'joder', 'jodido', 'jodida',
-  'culo', 'cagar',
-  'marica', 'maricón', 'maricon',
-  'gilipollas', 'imbécil', 'imbecil',
-  'estúpido', 'estupido', 'idiota',
-  'zorra', 'perra',
-  'maldito', 'maldita',
-  'carajo', 'cojones',
-  'chinga tu madre', 'ctm',
-  'concha', 'conchatumadre',
-  'boludo', 'pelotudo',
-  'culero', 'culera',
-  'mamón', 'mamon',
-  'pinche', 'güey', 'guey'
-];
-```
-
-### פונקציית נרמול טקסט
-
-כדי לתפוס וריאציות כמו `f*ck`, `sh1t`, `@ss`:
+**קובץ חדש: `src/components/shared/LogoutConfirmDialog.tsx`**
 
 ```typescript
-function normalizeText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[@4]/g, 'a')
-    .replace(/[3€]/g, 'e')
-    .replace(/[1!|]/g, 'i')
-    .replace(/[0]/g, 'o')
-    .replace(/[5\$]/g, 's')
-    .replace(/[7]/g, 't')
-    .replace(/[*]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useAuth } from '@/hooks/useAuth';
+
+interface LogoutConfirmDialogProps {
+  variant?: 'icon' | 'button' | 'full';
+  className?: string;
+  redirectTo?: string;
+}
+
+export function LogoutConfirmDialog({ 
+  variant = 'button', 
+  className,
+  redirectTo = '/auth'
+}: LogoutConfirmDialogProps) {
+  const [open, setOpen] = useState(false);
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate(redirectTo, { replace: true });
+  };
+
+  return (
+    <>
+      {/* כפתור לפי סוג */}
+      {variant === 'icon' && (
+        <Button variant="ghost" size="icon" className={className} onClick={() => setOpen(true)}>
+          <LogOut className="h-5 w-5" />
+        </Button>
+      )}
+      
+      {variant === 'button' && (
+        <Button variant="ghost" size="sm" className={className} onClick={() => setOpen(true)}>
+          <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline mr-2">התנתק</span>
+        </Button>
+      )}
+
+      {variant === 'full' && (
+        <Button variant="ghost" size="icon" className={className} onClick={() => setOpen(true)}>
+          <LogOut className="h-4 w-4" />
+          <span className="hidden xs:inline mr-2">התנתק</span>
+        </Button>
+      )}
+
+      {/* דיאלוג אישור */}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <LogOut className="h-5 w-5" />
+              התנתקות מהמערכת
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-right">
+              האם אתה בטוח שברצונך להתנתק?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2">
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSignOut}>
+              התנתק
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 ```
 
-### עדכון לוגיקת הבדיקה
+### 2. עדכון StudentLayout.tsx
+
+החלפת כפתור ההתנתקות בקומפוננטה החדשה:
 
 ```typescript
-// Fallback: basic word filter when AI is unavailable
-const normalizedMessage = normalizeText(message);
-const foundBlockedWord = BLOCKED_WORDS.find(word => {
-  const normalizedWord = normalizeText(word);
-  // Check for exact word match or as part of the message
-  const regex = new RegExp(`(^|\\s|[^a-zא-ת])${normalizedWord}([^a-zא-ת]|\\s|$)`, 'i');
-  return regex.test(normalizedMessage) || normalizedMessage.includes(normalizedWord);
-});
+// הוספת import
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
+
+// החלפת הכפתור (שורה 85-88)
+// לפני:
+<Button variant="ghost" size="icon" className="..." onClick={handleSignOut}>
+  <LogOut className="h-4 w-4" />
+  <span className="hidden xs:inline mr-2">התנתק</span>
+</Button>
+
+// אחרי:
+<LogoutConfirmDialog 
+  variant="full" 
+  className="h-8 w-8 xs:h-9 xs:w-auto xs:px-3" 
+/>
+```
+
+### 3. עדכון TeacherDashboard.tsx
+
+```typescript
+// הוספת import
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
+
+// החלפת הכפתור (שורה 152-155)
+<LogoutConfirmDialog 
+  variant="button" 
+  className="h-8 xs:h-9 px-2 xs:px-3" 
+/>
+```
+
+### 4. עדכון AdminDashboard.tsx
+
+```typescript
+// הוספת import
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
+
+// החלפת הכפתור (שורה 78-85)
+<LogoutConfirmDialog 
+  variant="icon" 
+  className="text-muted-foreground hover:text-foreground"
+  redirectTo="/"
+/>
+```
+
+### 5. עדכון UserManagementPage.tsx
+
+```typescript
+// הוספת import
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
+
+// החלפת הכפתור (שורה 546-548)
+<LogoutConfirmDialog 
+  variant="icon" 
+  className="h-8 w-8 sm:h-10 sm:w-10" 
+/>
 ```
 
 ---
 
-## פרטים טכניים
+## תוצאה צפויה
 
-### קובץ לעדכון
-`supabase/functions/moderate-chat/index.ts`
-
-### שינויים נדרשים
-
-1. **הרחבת מערך `BLOCKED_WORDS`** (שורות 10-15):
-   - הוספת מילים באנגלית מורחבת
-   - הוספת מילים בספרדית
-   - הוספת וריאציות נפוצות
-
-2. **הוספת פונקציית `normalizeText`** (לפני שורה 17):
-   - נרמול אותיות לתפיסת החלפות (a→@, e→3, וכו')
-
-3. **עדכון לוגיקת הבדיקה** (שורות 138-149 ו-165-173):
-   - שימוש בנרמול לפני בדיקה
-   - שימוש ב-regex לתפיסה מדויקת יותר
-
-### הערה על ה-AI
-
-ה-AI Moderation (Gemini) כבר אמור לתפוס קללות בכל שפה, כי ההוראה שלו היא גנרית:
-> "קללות או שפה פוגענית"
-
-אבל רשימת ה-Fallback חשובה למקרים שה-AI לא זמין או נכשל.
-
----
-
-## בדיקות מומלצות
-
-לאחר יישום:
-1. שלח הודעות עם מילים מהרשימה בכל שפה
-2. בדוק וריאציות כמו `f*ck`, `sh1t`, `@ss`
-3. וודא שמילים לגיטימיות לא נחסמות בטעות (למשל "class" מכילה "ass")
+1. לחיצה על "התנתק" תפתח חלון אישור
+2. החלון יציג: "האם אתה בטוח שברצונך להתנתק?"
+3. שני כפתורים: "התנתק" ו"ביטול"
+4. לחיצה על "ביטול" סוגרת את החלון בלי לעשות כלום
+5. לחיצה על "התנתק" מבצעת התנתקות ומעבירה לדף ההתחברות
 
