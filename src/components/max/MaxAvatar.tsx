@@ -121,15 +121,21 @@ export function MaxAvatar() {
         aria-label="פתח צ'אט עם מקס"
       >
         <div className="w-full h-full rounded-full overflow-hidden bg-background">
-          <motion.img 
-            key={currentMood}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            src={avatarImage} 
-            alt="מקס - מלווה הלמידה" 
-            className="w-full h-full object-cover"
-          />
+          <AnimatePresence mode="wait">
+            <motion.img 
+              key={currentMood}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ 
+                duration: 0.4,
+                ease: "easeInOut"
+              }}
+              src={avatarImage} 
+              alt="מקס - מלווה הלמידה" 
+              className="w-full h-full object-cover"
+            />
+          </AnimatePresence>
         </div>
         
         {/* Breathing animation ring */}
