@@ -121,17 +121,17 @@ export function MaxChatPanel() {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '-100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed top-0 left-0 h-full w-full sm:w-96 bg-card border-r border-border shadow-xl z-50 flex flex-col"
+            className="fixed top-0 left-0 h-full w-full sm:w-96 bg-slate-900 border-r border-slate-700 shadow-xl z-50 flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-border bg-muted/30">
+            <div className="flex items-center justify-between p-4 border-b border-slate-700 bg-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/30">
                   <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-foreground">מקס</h2>
-                  <p className="text-xs text-muted-foreground">מלווה הלמידה הקבוצתי</p>
+                  <h2 className="font-bold text-white">מקס</h2>
+                  <p className="text-xs text-slate-400">מלווה הלמידה הקבוצתי</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -157,9 +157,9 @@ export function MaxChatPanel() {
 
             {/* Current Question Context */}
             {currentQuestion && (
-              <div className="p-3 bg-primary/5 border-b border-border">
-                <p className="text-xs text-muted-foreground mb-1">שאלה נוכחית:</p>
-                <p className="text-sm line-clamp-2">{currentQuestion.questionText.replace(/<[^>]*>/g, '').substring(0, 100)}...</p>
+              <div className="p-3 bg-slate-800/50 border-b border-slate-700">
+                <p className="text-xs text-slate-400 mb-1">שאלה נוכחית:</p>
+                <p className="text-sm text-slate-200 line-clamp-2">{currentQuestion.questionText.replace(/<[^>]*>/g, '').substring(0, 100)}...</p>
                 <Badge variant="secondary" className="mt-2 text-xs">
                   {currentQuestion.topicName}
                 </Badge>
@@ -173,8 +173,8 @@ export function MaxChatPanel() {
                   <div className="w-20 h-20 rounded-full overflow-hidden mb-4 border-2 border-primary/20">
                     <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                   </div>
-                  <h3 className="font-bold text-lg mb-2">היי! אני מקס 👋</h3>
-                  <p className="text-muted-foreground text-sm max-w-[250px]">
+                  <h3 className="font-bold text-lg mb-2 text-white">היי! אני מקס 👋</h3>
+                  <p className="text-slate-400 text-sm max-w-[250px]">
                     אני כאן כדי לעזור לכם לחשוב ולהתקדם יחד כקבוצה.
                     לחצו על "בקש עזרה" או שאלו אותי שאלה!
                   </p>
@@ -201,11 +201,11 @@ export function MaxChatPanel() {
                           "max-w-[80%] rounded-2xl px-4 py-2",
                           message.role === 'user'
                             ? "bg-primary text-primary-foreground rounded-tr-sm"
-                            : "bg-muted rounded-tl-sm"
+                            : "bg-slate-800 text-slate-100 rounded-tl-sm"
                         )}
                       >
                         <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                        <span className="text-[10px] opacity-60 mt-1 block">
+                        <span className="text-[10px] opacity-60 mt-1 block text-slate-400">
                           {message.timestamp.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -249,7 +249,7 @@ export function MaxChatPanel() {
 
             {/* Action Buttons */}
             {currentQuestion && (
-              <div className="flex gap-2 p-3 border-t border-border bg-muted/20">
+              <div className="flex gap-2 p-3 border-t border-slate-700 bg-slate-800/30">
                 {!hasStopped ? (
                   <Button
                     onClick={handleGetHint}
@@ -274,7 +274,7 @@ export function MaxChatPanel() {
             )}
 
             {/* Input */}
-            <div className="p-4 border-t border-border">
+            <div className="p-4 border-t border-slate-700">
               <div className="flex gap-2">
                 <Input
                   ref={inputRef}
@@ -283,7 +283,7 @@ export function MaxChatPanel() {
                   onKeyDown={handleKeyDown}
                   placeholder="שאל את מקס..."
                   disabled={isLoading}
-                  className="flex-1"
+                  className="flex-1 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                 />
                 <Button
                   onClick={handleSend}
