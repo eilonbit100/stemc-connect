@@ -30,7 +30,7 @@ export function useGroupChat() {
     queryFn: async (): Promise<ChatMessage[]> => {
       if (!classId || groupNumber === undefined) return [];
 
-      // Get messages
+      // Get messages - sender_name is now stored directly in the table
       const { data, error } = await supabase
         .from('group_chat_messages')
         .select('*')
@@ -44,25 +44,10 @@ export function useGroupChat() {
         return [];
       }
 
-      // Get all group members (including current user) for name mapping
-      // Use the same query as useGroupMembers but include current user
-      const { data: allGroupProfiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name')
-        .eq('class_id', classId)
-        .eq('group_number', groupNumber)
-        .eq('is_active', true);
-
-      const profileMap = new Map(allGroupProfiles?.map(p => [p.user_id, p.full_name]) || []);
-      
-      // Also add current user's name
-      if (user?.id && profile?.full_name) {
-        profileMap.set(user.id, profile.full_name);
-      }
-
+      // sender_name comes from the database directly (set by trigger)
       return data.map(msg => ({
         ...msg,
-        sender_name: profileMap.get(msg.sender_id) || 'משתמש לא ידוע',
+        sender_name: (msg as any).sender_name || 'משתמש לא ידוע',
       }));
     },
     enabled: !!classId && groupNumber !== undefined,

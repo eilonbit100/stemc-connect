@@ -125,6 +125,59 @@ export type Database = {
           },
         ]
       }
+      chat_bans: {
+        Row: {
+          ban_reason: string | null
+          banned_at: string
+          banned_by: string | null
+          banned_until: string | null
+          class_id: string
+          created_at: string
+          group_number: number
+          id: string
+          is_auto_ban: boolean
+          unbanned_at: string | null
+          unbanned_by: string | null
+          user_id: string
+        }
+        Insert: {
+          ban_reason?: string | null
+          banned_at?: string
+          banned_by?: string | null
+          banned_until?: string | null
+          class_id: string
+          created_at?: string
+          group_number: number
+          id?: string
+          is_auto_ban?: boolean
+          unbanned_at?: string | null
+          unbanned_by?: string | null
+          user_id: string
+        }
+        Update: {
+          ban_reason?: string | null
+          banned_at?: string
+          banned_by?: string | null
+          banned_until?: string | null
+          class_id?: string
+          created_at?: string
+          group_number?: number
+          id?: string
+          is_auto_ban?: boolean
+          unbanned_at?: string | null
+          unbanned_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_bans_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           created_at: string
@@ -162,6 +215,7 @@ export type Database = {
           is_blocked: boolean
           message: string
           sender_id: string
+          sender_name: string | null
         }
         Insert: {
           block_reason?: string | null
@@ -172,6 +226,7 @@ export type Database = {
           is_blocked?: boolean
           message: string
           sender_id: string
+          sender_name?: string | null
         }
         Update: {
           block_reason?: string | null
@@ -182,6 +237,7 @@ export type Database = {
           is_blocked?: boolean
           message?: string
           sender_id?: string
+          sender_name?: string | null
         }
         Relationships: [
           {
