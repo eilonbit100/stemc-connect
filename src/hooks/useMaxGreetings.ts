@@ -5,6 +5,7 @@ import {
   getFirstTimeGreeting,
   getReturningGreeting,
   getQuestionContextGreeting,
+  getGroupEncouragementMessage,
   isFirstVisit,
   markFirstVisitComplete,
   isFirstQuestionVisit,
@@ -32,7 +33,7 @@ export function useMaxWelcome() {
     const lastDelay = greetings[greetings.length - 1]?.delay || 0;
     setTimeout(() => {
       setMood('default');
-    }, lastDelay + 5000);
+    }, lastDelay + 8000);
   }, [showBubble, setMood]);
 
   useEffect(() => {
@@ -97,16 +98,19 @@ export function useMaxTaskGroupGreeting(
   taskGroupId: string | undefined,
   topicName: string | undefined
 ) {
-  const { showBubble } = useMax();
+  const { showBubble, setMood } = useMax();
   const lastGroupRef = useRef<string | null>(null);
 
   const showGreetingSequence = useCallback((greetings: MaxGreeting[]) => {
-    greetings.forEach(({ message, delay = 0 }) => {
+    greetings.forEach(({ message, delay = 0, mood }) => {
       setTimeout(() => {
+        if (mood) {
+          setMood(mood as MaxMood);
+        }
         showBubble(message);
       }, delay);
     });
-  }, [showBubble]);
+  }, [showBubble, setMood]);
 
   useEffect(() => {
     if (!taskGroupId || !topicName) return;
@@ -126,4 +130,37 @@ export function useMaxTaskGroupGreeting(
     
     lastGroupRef.current = taskGroupId;
   }, [taskGroupId, topicName, showGreetingSequence]);
+}
+
+// Hook for spontaneous group encouragement messages
+export function useMaxGroupEncouragement() {
+  const { showBubble, setMood } = useMax();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasShownRef = useRef(false);
+
+  useEffect(() => {
+    // Only show once per session
+    if (hasShownRef.current) return;
+
+    // Show group encouragement after 2 minutes of activity
+    timerRef.current = setTimeout(() => {
+      const encouragement = getGroupEncouragementMessage();
+      if (encouragement.mood) {
+        setMood(encouragement.mood as MaxMood);
+      }
+      showBubble(encouragement.message);
+      hasShownRef.current = true;
+      
+      // Reset mood after message
+      setTimeout(() => {
+        setMood('default');
+      }, 8000);
+    }, 120000); // 2 minutes
+
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, [showBubble, setMood]);
 }

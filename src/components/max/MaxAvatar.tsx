@@ -59,26 +59,35 @@ export function MaxAvatar() {
 
   return (
     <div className="fixed top-20 left-4 z-50 flex items-start gap-2">
-      {/* Chat Bubble - Enhanced */}
+      {/* Chat Bubble - Enhanced with pulse animation */}
       <AnimatePresence>
         {bubbleMessage && !isPanelOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.8, x: -20 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
+            animate={{ 
+              opacity: 1, 
+              scale: [1, 1.02, 1], 
+              x: 0 
+            }}
             exit={{ opacity: 0, scale: 0.8, x: -20 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="relative max-w-[280px] bg-gradient-to-br from-card via-card to-card/95 
-                       shadow-xl rounded-2xl rounded-tl-sm p-4 border border-border/50
-                       backdrop-blur-sm"
+            transition={{ 
+              type: 'spring', 
+              damping: 20, 
+              stiffness: 300,
+              scale: { duration: 2, repeat: Infinity, ease: "easeInOut" }
+            }}
+            className="relative max-w-[300px] bg-gradient-to-br from-primary/10 via-card to-card/95 
+                       shadow-xl rounded-2xl rounded-tl-sm p-4 border-2 border-primary/30
+                       backdrop-blur-sm cursor-pointer hover:border-primary/50 transition-colors"
             onClick={hideBubble}
           >
             <p className="text-sm text-foreground leading-relaxed font-medium">
               {bubbleMessage}
             </p>
             {/* Decorative gradient overlay */}
-            <div className="absolute inset-0 rounded-2xl rounded-tl-sm bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 rounded-2xl rounded-tl-sm bg-gradient-to-br from-primary/10 to-transparent pointer-events-none" />
             {/* Arrow pointing to avatar */}
-            <div className="absolute -left-2 top-4 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[10px] border-r-card" />
+            <div className="absolute -left-2 top-4 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[10px] border-r-primary/30" />
           </motion.div>
         )}
       </AnimatePresence>
