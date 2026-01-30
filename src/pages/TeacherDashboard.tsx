@@ -1,7 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { getTimeBasedGreeting } from '@/lib/greetings';
-import { Button } from '@/components/ui/button';
-import { LogOut, User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
+import { User, Users, FileText, School, BookOpen, BarChart3, Pencil, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
@@ -11,6 +10,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 import { useMyTopicPermissions } from '@/hooks/useTeacherTopicPermissions';
 import { useDangerousMessages } from '@/hooks/useDangerousMessages';
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 
 export default function TeacherDashboard() {
   const { profile, signOut } = useAuth();
@@ -23,10 +23,6 @@ export default function TeacherDashboard() {
 
   const hasTopicPermissions = !isAdmin && myTopicPermissions && myTopicPermissions.length > 0;
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/auth', { replace: true });
-  };
 
   const getRoleBadge = () => {
     if (isAdmin) {
@@ -149,10 +145,10 @@ export default function TeacherDashboard() {
                 </span>
               </div>
             </div>
-            <Button variant="ghost" size="sm" onClick={handleSignOut} className="h-8 xs:h-9 px-2 xs:px-3">
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline mr-2">התנתק</span>
-            </Button>
+            <LogoutConfirmDialog 
+              variant="button" 
+              className="h-8 xs:h-9 px-2 xs:px-3" 
+            />
           </div>
         </div>
       </header>
