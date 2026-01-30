@@ -30,18 +30,24 @@ export function MaxAvatar() {
     currentMood,
   } = useMax();
 
-  const [hasAnimatedIn, setHasAnimatedIn] = useState(false);
+  // בדיקה אם זו הכניסה הראשונה לאפליקציה
+  const [hasAnimatedIn, setHasAnimatedIn] = useState(() => {
+    return sessionStorage.getItem('max-has-entered') === 'true';
+  });
 
   // Get the current mood image
   const avatarImage = moodImages[currentMood] || maxAvatarDefault;
 
-  // Initial entrance animation
+  // אנימציית כניסה - רק בפעם הראשונה
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setHasAnimatedIn(true);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!hasAnimatedIn) {
+      const timer = setTimeout(() => {
+        setHasAnimatedIn(true);
+        sessionStorage.setItem('max-has-entered', 'true');
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [hasAnimatedIn]);
 
   return (
     <div className="fixed top-20 left-4 z-50 flex items-start gap-2">
@@ -62,20 +68,20 @@ export function MaxAvatar() {
         )}
       </AnimatePresence>
 
-      {/* Avatar Button with entrance animation */}
       <motion.button
-        initial={{ scale: 0, rotate: -180, opacity: 0 }}
+        initial={hasAnimatedIn 
+          ? { opacity: 0 }
+          : { scale: 0, rotate: -180, opacity: 0 }
+        }
         animate={{ 
-          scale: hasAnimatedIn ? 1 : 0, 
-          rotate: hasAnimatedIn ? 0 : -180, 
-          opacity: hasAnimatedIn ? 1 : 0 
+          scale: 1, 
+          rotate: 0, 
+          opacity: 1 
         }}
-        transition={{ 
-          type: 'spring', 
-          damping: 12, 
-          stiffness: 200,
-          delay: 0.2 
-        }}
+        transition={hasAnimatedIn
+          ? { duration: 0.15 }
+          : { type: 'spring', damping: 12, stiffness: 200, delay: 0.2 }
+        }
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={togglePanel}
