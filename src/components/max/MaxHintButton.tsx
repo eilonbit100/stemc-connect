@@ -21,7 +21,7 @@ export function MaxHintButton({
   disabled = false,
   className,
 }: MaxHintButtonProps) {
-  const { isLoading, setCurrentQuestion, openChat, hintLevel } = useMax();
+  const { isLoading, setCurrentQuestion, openChat } = useMax();
   const { getHint } = useMaxChat({
     questionId,
     questionText,
@@ -55,9 +55,7 @@ export function MaxHintButton({
       )}
     >
       <Sparkles className="h-4 w-4 text-blue-500" />
-      <span>
-        {hintLevel === 1 ? 'קבל רמז ממקס' : `רמז ${hintLevel}/3`}
-      </span>
+      <span>בקש עזרה ממקס</span>
     </Button>
   );
 }
