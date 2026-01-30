@@ -20,7 +20,8 @@ import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { MobileStudentCard, MobileTeacherCard } from '@/components/admin/MobileUserCard';
-import { LogOut, ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download } from 'lucide-react';
+import { ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download } from 'lucide-react';
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTeacherTopicsWithPermissions, useToggleTeacherTopicPermission } from '@/hooks/useTeacherTopicPermissions';
@@ -543,9 +544,10 @@ export default function UserManagementPage() {
           
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <Badge className="bg-accent text-accent-foreground text-xs hidden sm:inline-flex">מנהל</Badge>
-            <Button variant="ghost" size="icon" onClick={handleSignOut} className="h-8 w-8 sm:h-10 sm:w-10">
-              <LogOut className="h-4 w-4" />
-            </Button>
+            <LogoutConfirmDialog 
+              variant="icon" 
+              className="h-8 w-8 sm:h-10 sm:w-10" 
+            />
           </div>
         </div>
       </header>

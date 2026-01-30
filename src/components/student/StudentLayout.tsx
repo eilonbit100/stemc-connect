@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut, User, ArrowRight, Users } from 'lucide-react';
+import { GraduationCap, User, ArrowRight, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { GroupChatButton } from './GroupChatButton';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -21,10 +22,6 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
   const navigate = useNavigate();
   const { data: groupMembers = [] } = useGroupMembers();
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/auth', { replace: true });
-  };
 
   const handleBack = () => {
     if (backPath) {
@@ -82,10 +79,10 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
                 </TooltipProvider>
               )}
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8 xs:h-9 xs:w-auto xs:px-3" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4" />
-              <span className="hidden xs:inline mr-2">התנתק</span>
-            </Button>
+            <LogoutConfirmDialog 
+              variant="full" 
+              className="h-8 w-8 xs:h-9 xs:w-auto xs:px-3" 
+            />
           </div>
         </div>
       </header>

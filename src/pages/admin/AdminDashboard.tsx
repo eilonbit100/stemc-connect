@@ -1,19 +1,15 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LogOut, Users, FileText, BarChart3, BookOpen } from 'lucide-react';
+import { Users, FileText, BarChart3, BookOpen } from 'lucide-react';
 import { AdminDashboardCard } from '@/components/admin/AdminDashboardCard';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
+import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 
 export default function AdminDashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/');
-  };
 
   const adminCards = [
     {
@@ -75,14 +71,11 @@ export default function AdminDashboard() {
                   {profile?.full_name || 'מנהל'}
                 </span>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleSignOut}
+              <LogoutConfirmDialog 
+                variant="icon" 
                 className="text-muted-foreground hover:text-foreground"
-              >
-                <LogOut className="h-5 w-5" />
-              </Button>
+                redirectTo="/"
+              />
             </div>
           </div>
         </div>
