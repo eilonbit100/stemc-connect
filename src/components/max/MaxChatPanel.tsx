@@ -135,7 +135,7 @@ export function MaxChatPanel() {
             <div className="flex items-center justify-between p-4 border-b border-slate-700 bg-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/30">
-                  <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
+                  <img src={avatarImage} alt="מקס" className="w-full h-full object-contain object-bottom" />
                 </div>
                 <div>
                   <h2 className="font-bold text-white">מקס</h2>
@@ -179,7 +179,7 @@ export function MaxChatPanel() {
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-8">
                   <div className="w-20 h-20 rounded-full overflow-hidden mb-4 border-2 border-primary/20">
-                    <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
+                    <img src={avatarImage} alt="מקס" className="w-full h-full object-contain object-bottom" />
                   </div>
                   <h3 className="font-bold text-lg mb-2 text-white" dir="rtl">
                     <span className="unicode-bidi-plaintext">היי! אני מקס</span>{' '}
@@ -215,7 +215,7 @@ export function MaxChatPanel() {
                     >
                       {message.role === 'max' && (
                         <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-primary/20">
-                          <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
+                          <img src={avatarImage} alt="מקס" className="w-full h-full object-contain object-bottom" />
                         </div>
                       )}
                       <div
@@ -244,7 +244,7 @@ export function MaxChatPanel() {
                       className="flex gap-2"
                     >
                       <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-primary/20">
-                        <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
+                        <img src={avatarImage} alt="מקס" className="w-full h-full object-contain object-bottom" />
                       </div>
                       <div className="bg-muted rounded-2xl rounded-tl-sm px-4 py-3">
                         <div className="flex gap-1">
