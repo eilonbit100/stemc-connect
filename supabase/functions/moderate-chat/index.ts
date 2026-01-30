@@ -8,11 +8,85 @@ const corsHeaders = {
 
 // Fallback blocked words list for when AI moderation is unavailable
 const BLOCKED_WORDS = [
+  // Hebrew (עברית)
   'כוס', 'זין', 'זונה', 'שרמוטה', 'מזדיין', 'חרא', 'תחתך', 'בן זונה', 'בת זונה',
   'אמאשך', 'מניאק', 'דפוק', 'מפגר', 'אידיוט', 'טמבל', 'חמור', 'מטומטם',
-  'fuck', 'shit', 'bitch', 'ass', 'dick', 'pussy', 'whore', 'slut', 'bastard',
-  'idiot', 'stupid', 'retard', 'moron', 'dumb'
+  'זיין', 'תזדיין', 'כוסית', 'זונות', 'מזדיינת',
+  
+  // English - Common profanity
+  'fuck', 'fucking', 'fucked', 'fucker', 'fck', 'fuk',
+  'shit', 'shitting', 'bullshit', 'sht',
+  'bitch', 'bitches',
+  'ass', 'asshole',
+  'dick', 'dickhead',
+  'pussy', 'puss',
+  'whore', 'slut', 'skank',
+  'bastard', 'cunt',
+  'damn', 'dammit', 'goddamn',
+  'crap', 'piss',
+  
+  // English - Slurs & offensive terms
+  'idiot', 'stupid', 'retard', 'retarded', 'moron', 'dumb', 'dumbass',
+  'loser', 'pathetic', 'worthless',
+  'faggot', 'fag',
+  'nigger', 'nigga',
+  'kike', 'spic', 'chink', 'wetback',
+  
+  // English - Harassment
+  'kill yourself', 'kys',
+  'hate you', 'ugly', 'fatty',
+  
+  // Spanish - Profanity (ספרדית)
+  'puta', 'puto', 'hijo de puta', 'hijueputa',
+  'mierda', 'cagada', 'coño',
+  'verga', 'polla', 'chingar', 'chingada',
+  'pendejo', 'pendeja', 'cabron', 'cabrón',
+  'joder', 'jodido', 'jodida',
+  'culo', 'cagar',
+  'marica', 'maricón', 'maricon',
+  'gilipollas', 'imbécil', 'imbecil',
+  'estúpido', 'estupido',
+  'zorra', 'perra',
+  'maldito', 'maldita',
+  'carajo', 'cojones',
+  'chinga tu madre', 'ctm',
+  'concha', 'conchatumadre',
+  'boludo', 'pelotudo',
+  'culero', 'culera',
+  'mamón', 'mamon',
+  'pinche', 'güey', 'guey'
 ];
+
+// Normalize text to catch leetspeak variations (f*ck, sh1t, @ss, etc.)
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[@4]/g, 'a')
+    .replace(/[3€]/g, 'e')
+    .replace(/[1!|]/g, 'i')
+    .replace(/[0]/g, 'o')
+    .replace(/[5\$]/g, 's')
+    .replace(/[7]/g, 't')
+    .replace(/[*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Check if message contains blocked words using normalization and word boundaries
+function containsBlockedWord(message: string): string | null {
+  const normalizedMessage = normalizeText(message);
+  
+  for (const word of BLOCKED_WORDS) {
+    const normalizedWord = normalizeText(word);
+    // Use word boundary regex to avoid false positives (e.g., "class" containing "ass")
+    // Match: start/end of string, whitespace, or non-letter characters
+    const regex = new RegExp(`(^|\\s|[^a-zא-ת])${normalizedWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-zא-ת]|\\s|$)`, 'i');
+    if (regex.test(normalizedMessage)) {
+      return word;
+    }
+  }
+  return null;
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -135,10 +209,7 @@ serve(async (req) => {
       console.warn('AI moderation unavailable, using fallback word filter');
       
       // Fallback: basic word filter when AI is unavailable
-      const lowerMessage = message.toLowerCase();
-      const foundBlockedWord = BLOCKED_WORDS.find(word => 
-        lowerMessage.includes(word.toLowerCase())
-      );
+      const foundBlockedWord = containsBlockedWord(message);
       
       if (foundBlockedWord) {
         isApproved = false;
@@ -162,10 +233,7 @@ serve(async (req) => {
       } catch (parseError) {
         console.error('Failed to parse AI response:', parseError);
         // On parse error, also use fallback filter
-        const lowerMessage = message.toLowerCase();
-        const foundBlockedWord = BLOCKED_WORDS.find(word => 
-          lowerMessage.includes(word.toLowerCase())
-        );
+        const foundBlockedWord = containsBlockedWord(message);
         
         if (foundBlockedWord) {
           isApproved = false;
