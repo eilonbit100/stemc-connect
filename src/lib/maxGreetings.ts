@@ -1,33 +1,44 @@
 // Max greeting messages based on context
 import { getTimeBasedGreeting } from './greetings';
 
+// Types for Max moods - must match MaxMood from MaxContext
+export type MaxGreetingMood = 'default' | 'gentle' | 'laughing' | 'excited' | 'cool' | 'wink' | 'thinking' | 'sad' | 'surprised' | 'sleepy';
+
 export interface MaxGreeting {
   message: string;
   delay?: number; // delay before showing in ms
+  mood?: MaxGreetingMood; // mood to show with this message
 }
 
-// First time user enters the system
+// First time user enters the system - comprehensive onboarding
 export function getFirstTimeGreeting(studentName: string): MaxGreeting[] {
   const greeting = getTimeBasedGreeting();
   return [
-    { message: `${greeting}! 👋`, delay: 500 },
-    { message: `אני מקס, מלווה הלמידה שלך!`, delay: 2000 },
-    { message: `אני כאן לעזור לך לחשוב ולהתקדם. פשוט לחץ עליי כשתצטרך עזרה! 💡`, delay: 4000 },
+    { message: `${greeting}, ${studentName}! 👋`, delay: 500, mood: 'wink' },
+    { message: `אני מקס, מלווה הלמידה האישי שלך!`, delay: 3000, mood: 'excited' },
+    { message: `אני כאן כדי לעזור לך לפתור בעיות ולחשוב נכון 💡`, delay: 6000, mood: 'gentle' },
+    { message: `לחץ עליי בכל שלב כדי לקבל רמזים ועזרה!`, delay: 9000, mood: 'wink' },
+    { message: `בוא נתחיל! בחר נושא מהרשימה 🚀`, delay: 12000, mood: 'excited' },
   ];
 }
 
-// Returning user greeting
+// Returning user greeting - shorter and friendly
 export function getReturningGreeting(studentName: string): MaxGreeting[] {
   const greeting = getTimeBasedGreeting();
-  const greetings: string[][] = [
-    [`${greeting}, ${studentName}! 😊`, `טוב לראות אותך שוב!`],
-    [`היי ${studentName}! 👋`, `מוכן להמשיך ללמוד?`],
-    [`${greeting}! 🌟`, `בוא נמשיך מאיפה שהפסקנו!`],
-    [`שלום ${studentName}! 😄`, `אני כאן אם תצטרך עזרה!`],
+  const greetings: Array<{ messages: string[]; moods: MaxGreetingMood[] }> = [
+    { messages: [`${greeting}, ${studentName}! 😊`, `טוב לראות אותך שוב!`], moods: ['wink', 'gentle'] },
+    { messages: [`היי ${studentName}! 👋`, `מוכן להמשיך ללמוד?`], moods: ['excited', 'gentle'] },
+    { messages: [`${greeting}! 🌟`, `בוא נמשיך מאיפה שהפסקנו!`], moods: ['wink', 'excited'] },
+    { messages: [`שלום ${studentName}! 😄`, `אני כאן אם תצטרך עזרה!`], moods: ['laughing', 'gentle'] },
   ];
   
   const randomIndex = Math.floor(Math.random() * greetings.length);
-  return greetings[randomIndex].map((msg, i) => ({ message: msg, delay: i * 1500 + 500 }));
+  const selected = greetings[randomIndex];
+  return selected.messages.map((msg, i) => ({ 
+    message: msg, 
+    delay: i * 2000 + 500,
+    mood: selected.moods[i]
+  }));
 }
 
 // When entering a new question/task group

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { useMax } from '@/contexts/MaxContext';
+import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getFirstTimeGreeting,
@@ -17,16 +17,22 @@ export function useMaxWelcome() {
   const { profile } = useAuth();
   const hasShownWelcome = useRef(false);
 
-  const showGreetingSequence = useCallback((greetings: MaxGreeting[], useMood: boolean = false) => {
-    if (useMood) {
-      setMood('wink');
-      setTimeout(() => setMood('default'), 3000);
-    }
-    greetings.forEach(({ message, delay = 0 }) => {
+  const showGreetingSequence = useCallback((greetings: MaxGreeting[]) => {
+    greetings.forEach(({ message, delay = 0, mood }) => {
       setTimeout(() => {
+        // Set mood if specified, otherwise keep current
+        if (mood) {
+          setMood(mood as MaxMood);
+        }
         showBubble(message);
       }, delay);
     });
+    
+    // Reset to default mood after last message + some buffer
+    const lastDelay = greetings[greetings.length - 1]?.delay || 0;
+    setTimeout(() => {
+      setMood('default');
+    }, lastDelay + 5000);
   }, [showBubble, setMood]);
 
   useEffect(() => {
@@ -37,12 +43,12 @@ export function useMaxWelcome() {
       const studentName = profile.full_name?.split(' ')[0] || 'חבר';
       
       if (isFirstVisit()) {
-        // First time user - show wink mood
-        showGreetingSequence(getFirstTimeGreeting(studentName), true);
+        // First time user - comprehensive onboarding
+        showGreetingSequence(getFirstTimeGreeting(studentName));
         markFirstVisitComplete();
       } else {
-        // Returning user
-        showGreetingSequence(getReturningGreeting(studentName), true);
+        // Returning user - shorter greeting
+        showGreetingSequence(getReturningGreeting(studentName));
       }
       
       hasShownWelcome.current = true;
