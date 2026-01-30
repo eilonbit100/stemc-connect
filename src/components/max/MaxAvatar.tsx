@@ -121,20 +121,20 @@ export function MaxAvatar() {
         )}
         aria-label="פתח צ'אט עם מקס"
       >
-        <div className="w-full h-full rounded-full overflow-hidden bg-background">
-          <AnimatePresence mode="wait">
+        <div className="w-full h-full rounded-full overflow-hidden bg-background relative">
+          <AnimatePresence mode="popLayout" initial={false}>
             <motion.img 
               key={currentMood}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.1 }}
               transition={{ 
-                duration: 0.4,
-                ease: "easeInOut"
+                duration: 0.25,
+                ease: [0.4, 0, 0.2, 1]
               }}
               src={avatarImage} 
               alt="מקס - מלווה הלמידה" 
-              className="w-full h-full object-contain object-bottom"
+              className="w-full h-full object-contain object-bottom absolute inset-0"
             />
           </AnimatePresence>
         </div>
