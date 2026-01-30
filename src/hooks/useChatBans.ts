@@ -31,7 +31,7 @@ export function useChatBans() {
       if (!user?.id || !profile?.class_id || profile?.group_number === undefined) return false;
 
       const { data, error } = await supabase
-        .from('chat_bans' as any)
+        .from('chat_bans')
         .select('id')
         .eq('user_id', user.id)
         .eq('class_id', profile.class_id)
@@ -58,7 +58,7 @@ export function useChatBans() {
       }
 
       const { data: bans, error } = await supabase
-        .from('chat_bans' as any)
+        .from('chat_bans')
         .select('*')
         .is('unbanned_at', null)
         .order('banned_at', { ascending: false });
@@ -107,7 +107,7 @@ export function useChatBans() {
       reason?: string;
     }) => {
       const { error } = await supabase
-        .from('chat_bans' as any)
+        .from('chat_bans')
         .insert({
           user_id: userId,
           class_id: classId,
@@ -115,7 +115,7 @@ export function useChatBans() {
           ban_reason: reason || 'הודעות לא הולמות',
           banned_by: user?.id,
           is_auto_ban: false,
-        } as any);
+        });
 
       if (error) throw error;
     },
@@ -133,11 +133,11 @@ export function useChatBans() {
   const unbanUser = useMutation({
     mutationFn: async (banId: string) => {
       const { error } = await supabase
-        .from('chat_bans' as any)
+        .from('chat_bans')
         .update({
           unbanned_at: new Date().toISOString(),
           unbanned_by: user?.id,
-        } as any)
+        })
         .eq('id', banId);
 
       if (error) throw error;
