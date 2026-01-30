@@ -16,6 +16,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { EmojiPicker } from './EmojiPicker';
 
 const MAX_MESSAGE_LENGTH = 500;
 
@@ -281,6 +282,15 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
   const showCharCount = inputValue.length > 400;
   const isOverLimit = inputValue.length > MAX_MESSAGE_LENGTH;
 
+  // Handle emoji selection
+  const handleEmojiSelect = (emoji: string) => {
+    if (inputValue.length + emoji.length <= MAX_MESSAGE_LENGTH) {
+      setInputValue(prev => prev + emoji);
+      inputRef.current?.focus();
+      handleTyping();
+    }
+  };
+
   const handleSend = async () => {
     if (!inputValue.trim() || isSending || isBanned || isOverLimit) return;
     
@@ -446,7 +456,8 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       {/* Input */}
       {isEnabled && (
         <div className="p-3 border-t border-border/50 bg-background/80 backdrop-blur-sm">
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            <EmojiPicker onEmojiSelect={handleEmojiSelect} disabled={isBanned} />
             <div className="flex-1 relative">
               <Input
                 ref={inputRef}
