@@ -9,6 +9,7 @@ import { useTasks, useTaskGroupsProgress } from '@/hooks/useTasks';
 import { useQuestionsByTaskGroup } from '@/hooks/useQuestions';
 import { useTaskGroupAnswers } from '@/hooks/useAnswers';
 import { useAuth } from '@/hooks/useAuth';
+import { useMaxTaskGroupGreeting } from '@/hooks/useMaxGreetings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Lock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,6 +25,9 @@ export default function TaskGroupPage() {
   const { data: directQuestions, isLoading: questionsLoading } = useQuestionsByTaskGroup(groupId);
   const { data: existingAnswers, isLoading: answersLoading } = useTaskGroupAnswers(groupId);
   const { data: unlockedGroups, isLoading: progressLoading } = useTaskGroupsProgress(topicId);
+
+  // Show Max greeting when entering a new task group
+  useMaxTaskGroupGreeting(groupId, topic?.name);
 
   // Check if user is in open mode - bypasses all restrictions
   const isOpenMode = profile?.is_open_mode ?? false;

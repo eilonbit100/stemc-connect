@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMax } from '@/contexts/MaxContext';
 import maxAvatarImage from '@/assets/max-avatar.png';
@@ -11,6 +12,20 @@ export function MaxAvatar() {
     hideBubble,
     isLoading,
   } = useMax();
+
+  const [hasAnimatedIn, setHasAnimatedIn] = useState(false);
+  const [showWaveEmoji, setShowWaveEmoji] = useState(false);
+
+  // Initial entrance animation
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setHasAnimatedIn(true);
+      // Show wave emoji briefly on first appearance
+      setShowWaveEmoji(true);
+      setTimeout(() => setShowWaveEmoji(false), 2000);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="fixed top-20 left-4 z-50 flex items-start gap-2">
@@ -31,8 +46,20 @@ export function MaxAvatar() {
         )}
       </AnimatePresence>
 
-      {/* Avatar Button */}
+      {/* Avatar Button with entrance animation */}
       <motion.button
+        initial={{ scale: 0, rotate: -180, opacity: 0 }}
+        animate={{ 
+          scale: hasAnimatedIn ? 1 : 0, 
+          rotate: hasAnimatedIn ? 0 : -180, 
+          opacity: hasAnimatedIn ? 1 : 0 
+        }}
+        transition={{ 
+          type: 'spring', 
+          damping: 12, 
+          stiffness: 200,
+          delay: 0.2 
+        }}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={togglePanel}
@@ -66,6 +93,20 @@ export function MaxAvatar() {
             ease: "easeInOut",
           }}
         />
+
+        {/* Wave emoji on first entrance */}
+        <AnimatePresence>
+          {showWaveEmoji && !bubbleMessage && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0, y: -10 }}
+              className="absolute -top-2 -right-2 text-2xl"
+            >
+              👋
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Loading indicator */}
         <AnimatePresence>

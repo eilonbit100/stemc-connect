@@ -5,9 +5,12 @@ import { TopicCard } from '@/components/student/TopicCard';
 import { useTopics } from '@/hooks/useTopics';
 import { useAuth } from '@/hooks/useAuth';
 import { useAllTopicsProgress } from '@/hooks/useTopicProgress';
+import { useMaxWelcome } from '@/hooks/useMaxGreetings';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function TopicsPlaylist() {
+  // Show Max welcome greeting on first visit or returning user
+  useMaxWelcome();
   const { profile } = useAuth();
   const { data: topics, isLoading, error } = useTopics();
   const navigate = useNavigate();
