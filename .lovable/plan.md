@@ -1,66 +1,29 @@
 
 
-## שיפור מעבר מצבי רוח של מקס - אנימציה חלקה
+## תיקון אייקונים צפים שמופיעים חלקית ליד מקס
 
-### הבעיה הנוכחית
+### הבעיה
 
-האנימציה הנוכחית בשורות 124-132:
+האייקונים הצפים ברקע (FloatingIconsBackground) ממוקמים באופן קבוע על המסך. אחד מהם ממוקם ב-`x: 5%, y: 40%` - בדיוק באזור שבו נמצא האווטר של מקס. זה גורם לאייקון להיראות חלקית מאחורי מקס, מה שנראה לא מקצועי.
 
-```typescript
-<motion.img 
-  key={currentMood}
-  initial={{ scale: 0.8, opacity: 0 }}
-  animate={{ scale: 1, opacity: 1 }}
-  transition={{ duration: 0.2 }}
-  src={avatarImage} 
-/>
-```
+### הפתרון
 
-**מה לא עובד:**
-- `key={currentMood}` - כשה-key משתנה, React מורידה את האלמנט הישן ויוצרת חדש
-- Scale מ-0.8 ל-1 - גורם לאפקט "קפיצה"
-- משך 0.2 שניות - מהיר מדי לתחושה חלקה
-- אין `mode="wait"` ב-AnimatePresence - התמונות מתחלפות בלי לחכות לאנימציית יציאה
+הזזת האייקונים הבעייתיים לאזורים אחרים במסך כדי שלא יחפפו את מקס:
 
-### הפתרון - Crossfade חלק
-
-שימוש ב-AnimatePresence עם מעבר crossfade:
-
-```typescript
-<AnimatePresence mode="wait">
-  <motion.img 
-    key={currentMood}
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    transition={{ 
-      duration: 0.4,
-      ease: "easeInOut"
-    }}
-    src={avatarImage} 
-    alt="מקס - מלווה הלמידה" 
-    className="w-full h-full object-cover"
-  />
-</AnimatePresence>
-```
-
-**השינויים:**
-| לפני | אחרי |
-|------|------|
-| Scale 0.8 → 1 | רק Opacity (ללא scale) |
-| 0.2 שניות | 0.4 שניות |
-| ללא exit animation | עם exit: opacity 0 |
-| ללא AnimatePresence | עם AnimatePresence mode="wait" |
+| אייקון | מיקום נוכחי | מיקום חדש |
+|--------|-------------|-----------|
+| Atom קטן | x: 5%, y: 40% | x: 55%, y: 45% |
+| Dna | x: 12%, y: 65% | x: 25%, y: 70% |
 
 ### קובץ לעדכון
 
 | קובץ | שינוי |
 |------|-------|
-| `src/components/max/MaxAvatar.tsx` | עטיפת התמונה ב-AnimatePresence עם crossfade חלק |
+| `src/components/FloatingIconsBackground.tsx` | הזזת מיקום אייקונים שחופפים את אזור מקס |
 
 ### תוצאה צפויה
 
-- מעבר חלק בין מצבי רוח - fade out/in במקום "קפיצה"
-- זמן מעבר 0.4 שניות - מספיק איטי להרגיש חלק אבל לא איטי מדי
-- ללא שינוי גודל - רק שקיפות, מה שנותן תחושה טבעית יותר
+- אייקונים צפים לא יופיעו באזור הפינה השמאלית העליונה (שם נמצא מקס)
+- לא יהיו אלמנטים חתוכים או מוסתרים חלקית
+- מראה נקי ומקצועי יותר
 
