@@ -6,7 +6,7 @@ import { RTLText } from '@/components/shared/RTLText';
 
 // Import all mood images
 import maxGentle from '@/assets/max-moods/gentle.png';
-import maxExcited from '@/assets/max-moods/excited.png';
+import maxExcited from '@/assets/max-moods/excited-new.png';
 import maxThinking from '@/assets/max-moods/thinking-new.png';
 import maxWink from '@/assets/max-moods/wink.png';
 import maxCool from '@/assets/max-moods/cool.png';
@@ -134,7 +134,7 @@ export function MaxAvatar() {
               }}
               src={avatarImage} 
               alt="מקס - מלווה הלמידה" 
-              className="w-full h-full object-cover object-top scale-110"
+              className="w-full h-full object-cover object-center scale-[1.35]"
             />
           </AnimatePresence>
         </div>
