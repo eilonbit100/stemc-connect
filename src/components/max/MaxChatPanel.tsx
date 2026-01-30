@@ -264,29 +264,32 @@ export function MaxChatPanel() {
               )}
             </ScrollArea>
 
-            {/* Action Buttons */}
-            {currentQuestion && (
+            {/* Action Buttons - show only when no messages yet, or when stopped */}
+            {currentQuestion && messages.length === 0 && !hasStopped && (
               <div className="flex gap-2 p-3 border-t border-slate-700 bg-slate-800/30">
-                {!hasStopped ? (
-                  <Button
-                    onClick={handleGetHint}
-                    disabled={isLoading}
-                    variant="secondary"
-                    className="flex-1 gap-2"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    בקש עזרה
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={handleOpenGroupChat}
-                    variant="default"
-                    className="flex-1 gap-2"
-                  >
-                    <Users className="h-4 w-4" />
-                    עבור לצ'אט הקבוצתי
-                  </Button>
-                )}
+                <Button
+                  onClick={handleGetHint}
+                  disabled={isLoading}
+                  variant="secondary"
+                  className="flex-1 gap-2"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  בקש עזרה
+                </Button>
+              </div>
+            )}
+            
+            {/* Group chat button - show when stopped */}
+            {currentQuestion && hasStopped && (
+              <div className="flex gap-2 p-3 border-t border-slate-700 bg-slate-800/30">
+                <Button
+                  onClick={handleOpenGroupChat}
+                  variant="default"
+                  className="flex-1 gap-2"
+                >
+                  <Users className="h-4 w-4" />
+                  עבור לצ'אט הקבוצתי
+                </Button>
               </div>
             )}
 
