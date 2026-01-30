@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useContext } from "react";
 import { createPortal } from "react-dom";
 import { Accessibility } from "lucide-react";
 
@@ -6,12 +6,16 @@ import { Button } from "@/components/ui/button";
 import { AccessibilityMenu } from "./AccessibilityMenu";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { useChatState } from "@/contexts/ChatContext";
-import { useMax } from "@/contexts/MaxContext";
+import { MaxContext } from "@/contexts/MaxContext";
 
 export function AccessibilityFloatingButton() {
   const [mounted, setMounted] = useState(false);
   const { isChatOpen } = useChatState();
-  const { isPanelOpen: isMaxPanelOpen } = useMax();
+  
+  // Use context directly to handle case when MaxProvider might not be available
+  const maxContext = useContext(MaxContext);
+  const isMaxPanelOpen = maxContext?.isPanelOpen ?? false;
+  
   const { settings, updateSetting, resetSettings, isMenuOpen, toggleMenu, closeMenu } =
     useAccessibility();
 

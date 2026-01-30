@@ -45,7 +45,7 @@ interface MaxContextValue {
   setMood: (mood: MaxMood) => void;
 }
 
-const MaxContext = createContext<MaxContextValue | undefined>(undefined);
+export const MaxContext = createContext<MaxContextValue | undefined>(undefined);
 
 interface MaxProviderProps {
   children: ReactNode;
