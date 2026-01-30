@@ -9,6 +9,7 @@ import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { useMaxChat } from '@/hooks/useMaxChat';
 import { useChatState } from '@/contexts/ChatContext';
 import { cn } from '@/lib/utils';
+import { RTLText } from '@/components/shared/RTLText';
 
 // Import all mood images for dynamic avatar
 import maxGentle from '@/assets/max-moods/gentle.png';
@@ -225,9 +226,9 @@ export function MaxChatPanel() {
                             : "bg-slate-800 text-slate-100 rounded-tl-sm"
                         )}
                       >
-                        <p className="text-sm whitespace-pre-wrap unicode-bidi-plaintext" dir="auto">
-                          <bdi>{message.content}</bdi>
-                        </p>
+                        <RTLText className="text-sm whitespace-pre-wrap" as="p">
+                          {message.content}
+                        </RTLText>
                         <span className="text-[10px] opacity-60 mt-1 block text-slate-400">
                           {message.timestamp.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
                         </span>

@@ -28,7 +28,8 @@ export default function TopicsPlaylist() {
       {/* Welcome Section */}
       <div className="mb-6 xs:mb-8 animate-fade-in">
         <h2 className="text-xl xs:text-2xl font-bold mb-1 xs:mb-2">
-          {getTimeBasedGreeting()}, {profile?.full_name || 'תלמיד'}! 👋
+          {getTimeBasedGreeting()}, {profile?.full_name || 'תלמיד'}{' '}
+          <span className="unicode-bidi-isolate">👋</span>
         </h2>
         <p className="text-sm xs:text-base text-muted-foreground">בחר נושא כדי להתחיל ללמוד</p>
       </div>

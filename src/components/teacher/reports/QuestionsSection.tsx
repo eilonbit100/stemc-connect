@@ -58,7 +58,7 @@ export function QuestionsSection({ topQuestions, lowQuestions }: QuestionsSectio
         <div className="divide-y">
           {lowQuestions.length === 0 ? (
             <div className="p-6 text-center text-muted-foreground">
-              <p className="text-green-600 font-medium">🎉 מצוין!</p>
+              <p className="text-green-600 font-medium"><span className="unicode-bidi-isolate">🎉</span> מצוין!</p>
               <p className="text-sm">כל השאלות עם ציונים טובים</p>
             </div>
           ) : (
