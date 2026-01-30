@@ -88,6 +88,10 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         setHasStopped(true);
         setMood('cool');
         setTimeout(() => setMood('default'), 3000);
+      } else if (data.suggest_group_chat) {
+        // Max is busy/unavailable - show sleepy mood
+        setMood('sleepy');
+        setTimeout(() => setMood('default'), 5000);
       } else {
         setMood('excited');
         setTimeout(() => setMood('default'), 3000);
