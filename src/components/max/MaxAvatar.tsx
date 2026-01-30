@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 // Import all mood images
 import maxGentle from '@/assets/max-moods/gentle.png';
 import maxExcited from '@/assets/max-moods/excited.png';
-import maxThinking from '@/assets/max-moods/thinking.png';
+import maxThinking from '@/assets/max-moods/thinking-new.png';
 import maxWink from '@/assets/max-moods/wink.png';
 import maxCool from '@/assets/max-moods/cool.png';
 import maxSad from '@/assets/max-moods/sad.png';
