@@ -362,7 +362,7 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
       {/* Members bar */}
       <div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/30">
         <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-        <div className="flex-1 overflow-x-auto scrollbar-hide">
+        <div className="flex-1 overflow-x-auto scrollbar-hide px-1 py-1">
           <div className="flex items-center gap-3">
             {allMembers.map((member) => (
               <MemberAvatar
