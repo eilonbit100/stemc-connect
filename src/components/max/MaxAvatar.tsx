@@ -1,23 +1,31 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMax, MaxMood } from '@/contexts/MaxContext';
-import maxAvatarDefault from '@/assets/max-avatar.png';
-import maxExcited from '@/assets/max-moods/excited.png';
-import maxThinking from '@/assets/max-moods/thinking.png';
 import { cn } from '@/lib/utils';
 
-// Map moods to their images - using available images
+// Import all mood images
+import maxGentle from '@/assets/max-moods/gentle.png';
+import maxExcited from '@/assets/max-moods/excited.png';
+import maxThinking from '@/assets/max-moods/thinking.png';
+import maxWink from '@/assets/max-moods/wink.png';
+import maxCool from '@/assets/max-moods/cool.png';
+import maxSad from '@/assets/max-moods/sad.png';
+import maxSurprised from '@/assets/max-moods/surprised.png';
+import maxSleepy from '@/assets/max-moods/sleepy.png';
+import maxLaughing from '@/assets/max-moods/laughing.png';
+
+// Map moods to their images
 const moodImages: Record<MaxMood, string> = {
-  default: maxAvatarDefault,
-  gentle: maxAvatarDefault,
-  laughing: maxExcited,
-  excited: maxExcited,
-  cool: maxExcited,
-  wink: maxExcited,
-  thinking: maxThinking,
-  sad: maxThinking,
-  surprised: maxExcited,
-  sleepy: maxThinking,
+  default: maxGentle,      // ברירת מחדל - חיוך עדין
+  gentle: maxGentle,       // עדין
+  laughing: maxLaughing,   // צוחק
+  excited: maxExcited,     // מתרגש
+  cool: maxCool,           // מגניב עם משקפיים
+  wink: maxWink,           // קורץ
+  thinking: maxThinking,   // חושב
+  sad: maxSad,             // עצוב
+  surprised: maxSurprised, // מופתע
+  sleepy: maxSleepy,       // ישנוני
 };
 
 export function MaxAvatar() {
@@ -36,7 +44,7 @@ export function MaxAvatar() {
   });
 
   // Get the current mood image
-  const avatarImage = moodImages[currentMood] || maxAvatarDefault;
+  const avatarImage = moodImages[currentMood] || maxGentle;
 
   // אנימציית כניסה - רק בפעם הראשונה
   useEffect(() => {
