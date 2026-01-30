@@ -1,144 +1,75 @@
 
+## שדרוג אווטר מקס עם 10 מצבי רוח
 
-## דיוק התנהגות מקס - מלווה למידה קבוצתי
+### מה נעשה
 
-### סקירת השינויים הנדרשים
+#### 1. הוספת 10 תמונות מצבי רוח לפרויקט
 
-מקס צריך להשתנות מ"מלווה למידה אישי עם רמות רמז קבועות" ל"מלווה למידה קבוצתי דינמי".
+נעתיק את התמונות שהעלית ל-`src/assets/max-moods/`:
 
-### שינויים עיקריים
+| מספר | שם קובץ | מצב רוח | מתי יופיע |
+|------|---------|---------|-----------|
+| 1 | `laughing.png` | צוחק (עיניים עצומות, אגודלים למעלה) | כשמקס מרוצה מאוד |
+| 2 | `excited.png` | מתרגש (פה פתוח, מצביע) | כשמקס נותן רמז |
+| 3 | `cool.png` | מגניב (משקפיים, אגודל) | כשהתלמיד הצליח |
+| 4 | `wink.png` | קורץ (V + טלפון) | ברכת שלום |
+| 5 | `thinking.png` | חושב (מצביע על אוזן) | כשמקס טוען |
+| 6 | `sad.png` | עצוב | כשיש שגיאה |
+| 7 | `angry.png` | כועס | לא בשימוש (אופציונלי) |
+| 8 | `surprised.png` | מופתע | כשמשהו לא צפוי |
+| 9 | `gentle.png` | עדין/מעודד | ברירת מחדל - מצב רגיל |
+| 10 | `sleepy.png` | ישנוני | כשאין פעילות זמן רב |
 
-#### 1. עדכון System Prompt (Backend)
+#### 2. הסרת הנקודה הירוקה
 
-**קובץ:** `supabase/functions/max-hint/index.ts`
-
-ה-Prompt החדש יכלול:
-
-```text
-אתה מקס, מלווה למידה קבוצתי. שם התלמיד: {student_name}
-
-כללים קריטיים:
-1. עוזר עד ~75% מהפתרון - אסור תשובה סופית או צעד אחרון!
-2. רמזים דינמיים מותאמים אישית - אין רמות קבועות
-3. מתקדם בהדרגה, לא חוזר על רמזים
-4. מעודד שימוש בצ'אט הקבוצתי
-5. מציע להיעזר בחבר קבוצה שחזק בנושא
-6. פונה לתלמיד בשמו בצורה טבעית (לא בכל משפט)
-
-גבול עזרה:
-כשהקבוצה קרובה לפתרון, עצור והגד:
-"נראה שיש לכם כבר את רוב המידע הדרוש. שווה להשלים את זה יחד ולהתייעץ בצ'אט הקבוצתי."
-
-סגנון: רגוע, מעודד, לא שיפוטי, גובה עיניים.
-סיים בשאלה אחת שמקדמת לצעד הבא.
-
-JSON: {"message":"תגובה מלאה","should_stop":false/true}
+נסיר את שורה 112 מ-`MaxAvatar.tsx`:
+```typescript
+// להסיר את השורה הזו:
+<div className="absolute bottom-1 right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
 ```
 
-#### 2. הוספת מידע קבוצתי לבקשה
+#### 3. הוספת מצב רוח ל-Context
 
-**קובץ:** `src/hooks/useMaxChat.ts`
+נוסיף ל-`MaxContext.tsx`:
+```typescript
+type MaxMood = 'default' | 'laughing' | 'excited' | 'cool' | 'wink' | 
+               'thinking' | 'sad' | 'surprised' | 'gentle' | 'sleepy';
 
-הוספת פרמטרים חדשים לבקשה:
-- `student_name` - שם התלמיד הנוכחי
-- `group_members` - שמות חברי הקבוצה (אופציונלי)
-- `interaction_count` - מספר האינטראקציות עד כה
+// בתוך MaxContextValue:
+currentMood: MaxMood;
+setMood: (mood: MaxMood) => void;
+```
+
+#### 4. עדכון MaxAvatar לשימוש במצבי רוח
 
 ```typescript
-// שליפת שם התלמיד מ-useAuth
-const { profile } = useAuth();
-const studentName = profile?.full_name || 'תלמיד';
+// ייבוא כל התמונות
+import maxDefault from '@/assets/max-avatar.png';
+import maxLaughing from '@/assets/max-moods/laughing.png';
+import maxExcited from '@/assets/max-moods/excited.png';
+// ... וכו'
 
-// שליחה ל-Edge Function
-body: {
-  question_text: cleanQuestionText,
-  topic_name: options.topicName,
-  student_answer: studentAnswer,
-  student_name: studentName,
-  interaction_count: messages.length,
-  conversation_history: conversationHistory,
-}
+const moodImages: Record<MaxMood, string> = {
+  default: maxDefault,
+  laughing: maxLaughing,
+  excited: maxExcited,
+  // ...
+};
+
+// בתוך הקומפוננטה:
+const { currentMood } = useMax();
+const avatarImage = moodImages[currentMood] || maxDefault;
 ```
 
-#### 3. הסרת רמות רמז קבועות
+#### 5. לוגיקת החלפת מצבי רוח
 
-**קבצים:** 
-- `src/contexts/MaxContext.tsx` - הסרת `hintLevel`, `incrementHintLevel`
-- `src/hooks/useMaxChat.ts` - הסרת שימוש ב-`hint_level`
-- `src/components/max/MaxHintButton.tsx` - עדכון טקסט הכפתור
-- `src/components/max/MaxChatPanel.tsx` - הסרת מחוון רמות הרמז
+נעדכן את `useMaxChat.ts` להחליף מצב רוח לפי הקונטקסט:
 
-#### 4. הוספת מנגנון "עצירה"
-
-**קובץ:** `supabase/functions/max-hint/index.ts`
-
-כאשר `should_stop: true` בתגובה, מקס מראה הודעה סופית ומציע לעבור לצ'אט הקבוצתי.
-
-#### 5. עדכון UI
-
-**קובץ:** `src/components/max/MaxChatPanel.tsx`
-
-- הסרת מחוון "רמת רמז: 1/2/3"
-- עדכון הודעת הפתיחה לרוח קבוצתית
-- הוספת כפתור מהיר "פתח צ'אט קבוצתי"
-
-**קובץ:** `src/components/max/MaxHintButton.tsx`
-
-- שינוי טקסט מ-"רמז 1/3" ל-"בקש עזרה ממקס"
-
----
-
-## פירוט טכני
-
-### שינויים ב-Edge Function
-
-```typescript
-interface MaxHintRequest {
-  question_text: string;
-  topic_name: string;
-  student_answer: string;
-  student_name: string;           // חדש
-  interaction_count: number;       // חדש
-  conversation_history?: Array<{ role: string; content: string }>;
-}
-
-interface MaxHintResponse {
-  message: string;                 // תגובה מלאה (כולל חיזוק ורמז)
-  should_stop: boolean;            // האם הגיע הזמן לעצור
-  suggest_group_chat: boolean;     // האם להציע צ'אט קבוצתי
-  language: string;
-}
-```
-
-### System Prompt מעודכן (מקוצר לחיסכון)
-
-```text
-אתה מקס, מלווה למידה קבוצתי. התלמיד: {name}
-
-כללים:
-- עזור עד 75% בלבד, אסור תשובה סופית!
-- רמזים דינמיים, לא חוזר על עצמך
-- עודד צ'אט קבוצתי והיעזרות בחברים
-- פנה בשם באופן טבעי
-- סגנון רגוע ומעודד
-
-כשקרובים לפתרון: {"message":"נראה שיש לכם רוב המידע. שווה להשלים יחד בצ'אט הקבוצתי.","should_stop":true}
-
-JSON: {"message":"...","should_stop":false}
-```
-
-### שינויים ב-Context
-
-הסרת:
-- `hintLevel` state
-- `incrementHintLevel` function
-- `resetHintLevel` function
-
-### שינויים ב-MaxChatPanel
-
-- הסרת אזור "רמת רמז: 1 2 3"
-- שינוי כפתורי "קבל רמז" / "עוד רמז" לכפתור אחד "בקש עזרה"
-- הוספת כפתור "עבור לצ'אט קבוצתי" כשמקס מציע
+- **בטעינה**: `thinking`
+- **לאחר תשובה מוצלחת**: `excited` → חזרה ל-`default` אחרי 3 שניות
+- **כש-should_stop=true**: `cool` → חזרה ל-`default`
+- **כשיש שגיאה**: `sad` → חזרה ל-`default`
+- **ברכת שלום ראשונה**: `wink` → חזרה ל-`default`
 
 ---
 
@@ -146,21 +77,24 @@ JSON: {"message":"...","should_stop":false}
 
 | קובץ | שינוי |
 |------|-------|
-| `supabase/functions/max-hint/index.ts` | Prompt חדש, מבנה JSON חדש, הסרת hint_level |
-| `src/contexts/MaxContext.tsx` | הסרת hintLevel ופונקציות קשורות |
-| `src/hooks/useMaxChat.ts` | הוספת student_name, הסרת hint_level |
-| `src/components/max/MaxHintButton.tsx` | עדכון טקסט, הסרת מחוון רמות |
-| `src/components/max/MaxChatPanel.tsx` | הסרת UI של רמות, הוספת קישור לצ'אט קבוצתי |
+| `src/assets/max-moods/` | העתקת 10 תמונות חדשות |
+| `src/contexts/MaxContext.tsx` | הוספת `currentMood` ו-`setMood` |
+| `src/components/max/MaxAvatar.tsx` | הסרת נקודה ירוקה + שימוש במצב רוח |
+| `src/hooks/useMaxChat.ts` | החלפת מצב רוח לפי הקשר |
+| `src/hooks/useMaxGreetings.ts` | מצב `wink` בברכה ראשונה |
 
 ---
 
-## סיכום ההבדלים
+## לוגיקת מעבר בין מצבים
 
-| לפני | אחרי |
-|------|------|
-| רמות 1-2-3 קבועות | רמזים דינמיים |
-| מלווה אישי | מלווה קבוצתי |
-| נותן רמזים עד הסוף | עוצר ב-75% |
-| לא מזכיר קבוצה | מעודד צ'אט קבוצתי |
-| "תלמיד" גנרי | פנייה בשם |
-
+```text
+ברירת מחדל: default (gentle)
+     ↓
+[טעינה] → thinking
+     ↓
+[תשובה הגיעה] → excited (3 שניות) → default
+     ↓
+[should_stop=true] → cool (3 שניות) → default
+     ↓
+[שגיאה] → sad (3 שניות) → default
+```
