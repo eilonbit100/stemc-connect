@@ -9,6 +9,8 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { GroupChatButton } from './GroupChatButton';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
+import { MaxAvatar } from '@/components/max/MaxAvatar';
+import { MaxChatPanel } from '@/components/max/MaxChatPanel';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -111,6 +113,10 @@ export function StudentLayout({ children, title, showBackButton, backPath }: Stu
 
       {/* Floating Actions */}
       <GroupChatButton />
+      
+      {/* Max AI Avatar & Chat Panel */}
+      <MaxAvatar />
+      <MaxChatPanel />
     </div>
   );
 }

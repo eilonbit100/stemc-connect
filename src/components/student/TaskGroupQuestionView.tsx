@@ -39,11 +39,13 @@ import {
   AnswerStatus 
 } from '@/hooks/useAnswers';
 import { Question } from '@/hooks/useQuestions';
+import { MaxHintButton } from '@/components/max/MaxHintButton';
 
 interface TaskGroupQuestionViewProps {
   taskGroupId: string;
   questions: Question[];
   existingAnswers: AnswerWithFiles[];
+  topicName?: string;
 }
 
 const statusConfig: Record<AnswerStatus, { label: string; icon: React.ReactNode; className: string; cardClassName: string }> = {
@@ -110,7 +112,8 @@ function formatFileSize(bytes: number | null): string {
 export function TaskGroupQuestionView({ 
   taskGroupId, 
   questions, 
-  existingAnswers 
+  existingAnswers,
+  topicName = 'כללי',
 }: TaskGroupQuestionViewProps) {
   const { user } = useAuth();
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -584,6 +587,15 @@ export function TaskGroupQuestionView({
 
                       {/* Secondary actions row */}
                       <div className="flex gap-2 w-full xs:w-auto">
+                        {/* Max Hint Button */}
+                        <MaxHintButton
+                          questionId={question.id}
+                          questionText={question.text}
+                          topicName={topicName}
+                          studentAnswer={answers[question.id] || ''}
+                          className="flex-1 xs:flex-none"
+                        />
+
                         {/* Upload File */}
                         <label className="cursor-pointer flex-1 xs:flex-none">
                           <input

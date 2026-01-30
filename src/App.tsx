@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ChatProvider } from "@/contexts/ChatContext";
+import { MaxProvider } from "@/contexts/MaxContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import { AccessibilityFloatingButton } from "@/components/accessibility/AccessibilityFloatingButton";
@@ -12,8 +13,6 @@ import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import NotFound from "./pages/NotFound";
-
-// Student pages
 import TopicsPlaylist from "./pages/student/TopicsPlaylist";
 import TopicPage from "./pages/student/TopicPage";
 import TaskGroupPage from "./pages/student/TaskGroupPage";
@@ -34,12 +33,13 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <ChatProvider>
-        <Toaster />
-        <Sonner position="top-center" dir="rtl" />
-        <AccessibilityFloatingButton />
-        <BrowserRouter>
-          <AuthProvider>
-          <Routes>
+        <MaxProvider>
+          <Toaster />
+          <Sonner position="top-center" dir="rtl" />
+          <AccessibilityFloatingButton />
+          <BrowserRouter>
+            <AuthProvider>
+            <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -148,10 +148,11 @@ const App = () => (
               }
             />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+        </MaxProvider>
       </ChatProvider>
     </TooltipProvider>
   </QueryClientProvider>
