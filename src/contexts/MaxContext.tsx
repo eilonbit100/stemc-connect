@@ -108,10 +108,10 @@ export function MaxProvider({ children }: MaxProviderProps) {
 
   const showBubble = useCallback((message: string) => {
     setBubbleMessage(message);
-    // Auto-hide after 5 seconds
+    // Auto-hide after 8 seconds for better readability
     setTimeout(() => {
       setBubbleMessage(null);
-    }, 5000);
+    }, 8000);
   }, []);
 
   const hideBubble = useCallback(() => {
