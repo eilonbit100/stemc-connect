@@ -58,7 +58,7 @@ export function MaxAvatar() {
   }, [hasAnimatedIn]);
 
   return (
-    <div className="fixed top-20 left-4 z-50 flex items-start gap-2">
+    <div className="fixed top-20 left-2 sm:left-4 z-50 flex items-start gap-2">
       {/* Chat Bubble - Enhanced with pulse animation */}
       <AnimatePresence>
         {bubbleMessage && !isPanelOpen && (
@@ -76,12 +76,12 @@ export function MaxAvatar() {
               stiffness: 300,
               scale: { duration: 2, repeat: Infinity, ease: "easeInOut" }
             }}
-            className="relative max-w-[300px] bg-gradient-to-br from-primary/10 via-card to-card/95 
-                       shadow-xl rounded-2xl rounded-tl-sm p-4 border-2 border-primary/30
+            className="relative max-w-[220px] sm:max-w-[300px] bg-gradient-to-br from-primary/10 via-card to-card/95 
+                       shadow-xl rounded-2xl rounded-tl-sm p-3 sm:p-4 border-2 border-primary/30
                        backdrop-blur-sm cursor-pointer hover:border-primary/50 transition-colors"
             onClick={hideBubble}
           >
-            <p className="text-sm text-foreground leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-foreground leading-relaxed font-medium">
               {bubbleMessage}
             </p>
             {/* Decorative gradient overlay */}
@@ -110,7 +110,9 @@ export function MaxAvatar() {
         whileTap={{ scale: 0.95 }}
         onClick={togglePanel}
         className={cn(
-          "relative w-20 h-20 rounded-full overflow-hidden",
+          "relative flex-shrink-0",
+          "w-14 h-14 sm:w-20 sm:h-20",
+          "rounded-full overflow-hidden",
           "shadow-lg border-2",
           "bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 p-[2px]",
           "transition-all duration-300",
@@ -154,7 +156,7 @@ export function MaxAvatar() {
               className="absolute inset-0 flex items-center justify-center bg-background/50 rounded-full"
             >
               <motion.div
-                className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full"
+                className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-primary border-t-transparent rounded-full"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
               />
