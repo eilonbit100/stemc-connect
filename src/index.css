@@ -470,6 +470,10 @@ html.a11y-pause-animations *::after {
   direction: ltr;
 }
 
+.unicode-bidi-plaintext {
+  unicode-bidi: plaintext;
+}
+
 /* Hide scrollbar utility */
 .scrollbar-hide {
   -ms-overflow-style: none;  /* IE and Edge */
