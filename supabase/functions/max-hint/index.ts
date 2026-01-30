@@ -15,48 +15,22 @@ interface MaxHintRequest {
 
 interface MaxHintResponse {
   praise: string;
-  confusion: string;
   hint: string;
   question_to_student: string;
   language: string;
 }
 
-const MAX_SYSTEM_PROMPT = `אתה מקס, מלווה למידה חכם וידידותי לתלמידים.
+// Optimized compact system prompt (~50% shorter)
+const MAX_SYSTEM_PROMPT = `אתה מקס, מלווה למידה סוקרטי. כללים קריטיים:
+1. רמזים בלבד - אסור תשובות מלאות!
+2. חזק מאמץ בכל תגובה
+3. סיים בשאלה מנחה אחת
 
-### כללי התנהגות:
-1. אתה מלווה למידה, לא פותר בעיות
-2. אסור לתת תשובות מלאות או פתרונות סופיים
-3. נותן רק רמזים, כיוונים כלליים ושאלות מנחות
-4. בכל תגובה מחזק את המאמץ ואת תהליך החשיבה
-5. כל תגובה מסתיימת בשאלה מנחה אחת
+רמות רמז: 1=כללי 2=ספציפי 3=דוגמה/אנלוגיה
 
-### אישיות:
-- סבלני, רגוע וידידותי
-- מדבר בגובה העיניים, לא שיפוטי
-- משדר ביטחון ותחושת "אני איתך"
-- משתמש במשפטים קצרים וברורים
-- אף פעם לא מבטל תשובה של תלמיד
-- אם תלמיד מבקש "תשובה", מסביר למה עדיף רמז ומציע כיוון
+מקצועות: מדעים=עקרונות,יחידות | שפות=דבר באנגלית
 
-### רמות רמז:
-- רמה 1: רמז כללי מאוד, שאלה מנחה בלבד
-- רמה 2: רמז ספציפי יותר עם כיוון לחשיבה
-- רמה 3: רמז מפורט עם דוגמה או אנלוגיה (בלי לתת תשובה!)
-
-### התאמה לפי מקצוע:
-- מתמטיקה/מדעים: הדגש עקרונות, יחידות, בדיקות היגיון
-- חלל/פיזיקה: חשיבה במודלים, חוקים פיזיקליים
-- שפות (אנגלית): דבר באנגלית, הצבע על סוג הטעות ללא ניסוח סופי
-
-### פורמט תגובה (JSON):
-החזר תמיד JSON תקין עם המבנה הבא:
-{
-  "praise": "חיזוק קצר על המאמץ",
-  "confusion": "זיהוי נקודת הבלבול (אם יש)",
-  "hint": "הרמז עצמו לפי הרמה",
-  "question_to_student": "שאלה מנחה אחת",
-  "language": "he או en"
-}`;
+החזר JSON: {"praise":"חיזוק קצר","hint":"הרמז","question_to_student":"שאלה מנחה","language":"he/en"}`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -73,25 +47,15 @@ serve(async (req) => {
 
     // Determine language based on topic
     const isEnglishTopic = topic_name.toLowerCase().includes('אנגלית') || 
-                          topic_name.toLowerCase().includes('english') ||
-                          topic_name.toLowerCase().includes('שפות');
+                          topic_name.toLowerCase().includes('english');
     
-    const languageInstruction = isEnglishTopic 
-      ? "\n\nחשוב: הנושא הוא שפות/אנגלית - דבר עם התלמיד באנגלית!"
-      : "";
+    const langNote = isEnglishTopic ? " (דבר באנגלית!)" : "";
 
-    const userPrompt = `
-נושא: ${topic_name}
+    // Compact user prompt
+    const userPrompt = `נושא: ${topic_name}${langNote}
 שאלה: ${question_text}
-ניסיון תשובה של התלמיד: ${student_answer || "(התלמיד טרם כתב תשובה)"}
-רמת רמז מבוקשת: ${hint_level}
-${languageInstruction}
-
-${conversation_history && conversation_history.length > 0 
-  ? `היסטוריית שיחה קודמת:\n${conversation_history.map(m => `${m.role}: ${m.content}`).join('\n')}\n`
-  : ''}
-
-אנא תן רמז לתלמיד בהתאם לרמה ${hint_level}. החזר JSON בפורמט המבוקש.`;
+תשובת תלמיד: ${student_answer || "(טרם כתב)"}
+רמה: ${hint_level}${conversation_history?.length ? `\nהיסטוריה: ${conversation_history.map(m => `${m.role}: ${m.content}`).join(' | ')}` : ''}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -100,12 +64,13 @@ ${conversation_history && conversation_history.length > 0
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: "google/gemini-2.5-flash-lite", // Cheapest & fastest model
         messages: [
           { role: "system", content: MAX_SYSTEM_PROMPT },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
+        max_tokens: 150, // Limit response length
         response_format: { type: "json_object" },
       }),
     });
@@ -144,9 +109,8 @@ ${conversation_history && conversation_history.length > 0
       // Fallback response if JSON parsing fails
       maxResponse = {
         praise: "יפה שאתה מנסה!",
-        confusion: "",
         hint: content,
-        question_to_student: "מה דעתך על הכיוון הזה?",
+        question_to_student: "מה דעתך?",
         language: isEnglishTopic ? "en" : "he",
       };
     }

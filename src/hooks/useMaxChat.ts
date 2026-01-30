@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 
 export interface MaxHintResponse {
   praise: string;
-  confusion: string;
   hint: string;
   question_to_student: string;
   language: string;
@@ -37,18 +36,23 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     setIsLoading(true);
 
     try {
-      // Build conversation history from messages
+      // Build conversation history from messages (optimized: only last 2)
       const conversationHistory = messages
         .filter(m => m.role === 'user' || m.role === 'max')
-        .slice(-6) // Last 6 messages for context
+        .slice(-2) // Last 2 messages only for token efficiency
         .map(m => ({
           role: m.role === 'max' ? 'assistant' : 'user',
           content: m.content,
         }));
 
+      // Clean question text: remove HTML and limit to 300 chars
+      const cleanQuestionText = options.questionText
+        .replace(/<[^>]*>/g, '')
+        .substring(0, 300);
+
       const { data, error: fnError } = await supabase.functions.invoke<MaxHintResponse>('max-hint', {
         body: {
-          question_text: options.questionText,
+          question_text: cleanQuestionText,
           topic_name: options.topicName,
           student_answer: studentAnswer,
           hint_level: customHintLevel ?? hintLevel,
@@ -64,10 +68,9 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         throw new Error('No response from Max');
       }
 
-      // Build the message content
+      // Build the message content (simplified - no confusion field)
       let content = '';
       if (data.praise) content += data.praise + '\n\n';
-      if (data.confusion) content += data.confusion + '\n\n';
       if (data.hint) content += data.hint + '\n\n';
       if (data.question_to_student) content += '💭 ' + data.question_to_student;
 
