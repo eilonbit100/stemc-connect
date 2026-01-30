@@ -14,15 +14,11 @@ export function MaxAvatar() {
   } = useMax();
 
   const [hasAnimatedIn, setHasAnimatedIn] = useState(false);
-  const [showWaveEmoji, setShowWaveEmoji] = useState(false);
 
   // Initial entrance animation
   useEffect(() => {
     const timer = setTimeout(() => {
       setHasAnimatedIn(true);
-      // Show wave emoji briefly on first appearance
-      setShowWaveEmoji(true);
-      setTimeout(() => setShowWaveEmoji(false), 2000);
     }, 300);
     return () => clearTimeout(timer);
   }, []);
@@ -64,7 +60,7 @@ export function MaxAvatar() {
         whileTap={{ scale: 0.95 }}
         onClick={togglePanel}
         className={cn(
-          "relative w-14 h-14 rounded-full overflow-hidden",
+          "relative w-16 h-16 rounded-full overflow-hidden",
           "shadow-lg border-2",
           "bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 p-[2px]",
           "transition-all duration-300",
@@ -94,20 +90,6 @@ export function MaxAvatar() {
           }}
         />
 
-        {/* Wave emoji on first entrance */}
-        <AnimatePresence>
-          {showWaveEmoji && !bubbleMessage && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0, y: -10 }}
-              className="absolute -top-2 -right-2 text-2xl"
-            >
-              👋
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Loading indicator */}
         <AnimatePresence>
           {isLoading && (
@@ -126,8 +108,8 @@ export function MaxAvatar() {
           )}
         </AnimatePresence>
 
-        {/* Status indicator */}
-        <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-background" />
+        {/* Online status indicator - positioned inside the border */}
+        <div className="absolute bottom-1 right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
       </motion.button>
     </div>
   );
