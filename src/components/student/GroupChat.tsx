@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Send, MessageCircle, X, Loader2, Users, Ban, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,6 +6,7 @@ import { useGroupChat, ChatMessage } from '@/hooks/useGroupChat';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { useOnlinePresence } from '@/hooks/useOnlinePresence';
 import { useChatBans } from '@/hooks/useChatBans';
+import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -135,9 +136,14 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
   const { data: groupMembers = [] } = useGroupMembers();
   const { isUserOnline, onlineCount } = useOnlinePresence();
   const { isBanned, isCheckingBan } = useChatBans();
+  const { typingUsers, handleTyping, stopTyping } = useTypingIndicator(
+    profile?.class_id || null,
+    profile?.group_number
+  );
   const [inputValue, setInputValue] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [hasInitiallyScrolled, setHasInitiallyScrolled] = useState(false);
 
   // All group members including current user
   const allMembers = [
@@ -145,12 +151,33 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
     ...groupMembers.map(m => ({ ...m, isSelf: false }))
   ];
 
+  // Scroll to bottom immediately when chat opens or messages first load
+  useLayoutEffect(() => {
+    if (isOpen && scrollRef.current && messages.length > 0 && !hasInitiallyScrolled) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      setHasInitiallyScrolled(true);
+    }
+  }, [isOpen, messages.length, hasInitiallyScrolled]);
+
+  // Reset scroll flag when chat closes
+  useEffect(() => {
+    if (!isOpen) {
+      setHasInitiallyScrolled(false);
+    }
+  }, [isOpen]);
+
   // Auto scroll to bottom on new messages
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (scrollRef.current && hasInitiallyScrolled) {
+      // Only auto-scroll if user is near bottom (within 150px)
+      const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight < 150;
+      
+      if (isNearBottom) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
     }
-  }, [messages]);
+  }, [messages, hasInitiallyScrolled]);
 
   // Focus input when opened
   useEffect(() => {
@@ -168,11 +195,23 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
     
     const text = inputValue;
     setInputValue('');
+    stopTyping(); // Stop typing indicator when sending
     
     const success = await sendMessage(text);
     if (!success) {
       // Restore input if failed
       setInputValue(text);
+    }
+  };
+
+  // Handle input change with typing indicator
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.slice(0, MAX_MESSAGE_LENGTH + 50);
+    setInputValue(value);
+    if (value.length > 0) {
+      handleTyping();
+    } else {
+      stopTyping();
     }
   };
 
@@ -302,6 +341,23 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
             ))}
           </div>
         )}
+
+        {/* Typing indicator */}
+        {typingUsers.length > 0 && (
+          <div className="flex items-center gap-2 px-2 py-1 animate-fade-in">
+            <div className="flex gap-1">
+              <span className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {typingUsers.length === 1 
+                ? `${typingUsers[0].user_name} מקליד/ה...`
+                : `${typingUsers.length} אנשים מקלידים...`
+              }
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Banned notice */}
@@ -322,8 +378,9 @@ export function GroupChat({ isOpen, onClose }: GroupChatProps) {
               <Input
                 ref={inputRef}
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value.slice(0, MAX_MESSAGE_LENGTH + 50))}
+                onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
+                onBlur={stopTyping}
                 placeholder={isBanned ? "אין אפשרות לשלוח הודעות" : "כתבו הודעה..."}
                 disabled={isSending || isBanned}
                 className={cn("w-full", isOverLimit && "border-destructive focus-visible:ring-destructive")}
