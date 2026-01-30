@@ -754,6 +754,8 @@ export type Database = {
     }
     Functions: {
       get_group_member_ids: { Args: { _user_id: string }; Returns: string[] }
+      get_my_class_id: { Args: never; Returns: string }
+      get_my_group_number: { Args: never; Returns: number }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
