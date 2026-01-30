@@ -9,28 +9,35 @@ interface MaxHintRequest {
   question_text: string;
   topic_name: string;
   student_answer: string;
-  hint_level: number;
+  student_name: string;
+  interaction_count: number;
   conversation_history?: Array<{ role: string; content: string }>;
 }
 
 interface MaxHintResponse {
-  praise: string;
-  hint: string;
-  question_to_student: string;
+  message: string;
+  should_stop: boolean;
+  suggest_group_chat: boolean;
   language: string;
 }
 
-// Optimized compact system prompt (~50% shorter)
-const MAX_SYSTEM_PROMPT = `אתה מקס, מלווה למידה סוקרטי. כללים קריטיים:
-1. רמזים בלבד - אסור תשובות מלאות!
-2. חזק מאמץ בכל תגובה
-3. סיים בשאלה מנחה אחת
+// Optimized group learning companion prompt
+const getSystemPrompt = (studentName: string) => `אתה מקס, מלווה למידה קבוצתי. התלמיד: ${studentName}
 
-רמות רמז: 1=כללי 2=ספציפי 3=דוגמה/אנלוגיה
+כללים קריטיים:
+- עזור עד 75% בלבד, אסור תשובה סופית או צעד אחרון!
+- רמזים דינמיים מותאמים, לא חוזר על עצמך
+- עודד שימוש בצ'אט הקבוצתי והיעזרות בחברים
+- פנה לתלמיד בשמו באופן טבעי (לא בכל משפט)
+- סגנון רגוע, מעודד, לא שיפוטי, גובה עיניים
+- סיים בשאלה אחת שמקדמת לצעד הבא
 
 מקצועות: מדעים=עקרונות,יחידות | שפות=דבר באנגלית
 
-החזר JSON: {"praise":"חיזוק קצר","hint":"הרמז","question_to_student":"שאלה מנחה","language":"he/en"}`;
+כשהתלמיד קרוב לפתרון (אחרי כמה אינטראקציות), החזר should_stop:true עם הודעה:
+"נראה שיש לכם כבר את רוב המידע הדרוש. שווה להשלים את זה יחד ולהתייעץ בצ'אט הקבוצתי."
+
+JSON: {"message":"תגובה מלאה כולל חיזוק ורמז ושאלה","should_stop":false,"suggest_group_chat":false,"language":"he/en"}`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -38,7 +45,7 @@ serve(async (req) => {
   }
 
   try {
-    const { question_text, topic_name, student_answer, hint_level, conversation_history } = await req.json() as MaxHintRequest;
+    const { question_text, topic_name, student_answer, student_name, interaction_count, conversation_history } = await req.json() as MaxHintRequest;
     
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
@@ -51,11 +58,14 @@ serve(async (req) => {
     
     const langNote = isEnglishTopic ? " (דבר באנגלית!)" : "";
 
+    // Determine if should suggest stopping (after 3+ interactions)
+    const nearSolution = interaction_count >= 3;
+
     // Compact user prompt
     const userPrompt = `נושא: ${topic_name}${langNote}
 שאלה: ${question_text}
 תשובת תלמיד: ${student_answer || "(טרם כתב)"}
-רמה: ${hint_level}${conversation_history?.length ? `\nהיסטוריה: ${conversation_history.map(m => `${m.role}: ${m.content}`).join(' | ')}` : ''}`;
+אינטראקציה: ${interaction_count + 1}${nearSolution ? " (קרוב לפתרון, שקול לעצור)" : ""}${conversation_history?.length ? `\nהיסטוריה: ${conversation_history.map(m => `${m.role}: ${m.content}`).join(' | ')}` : ''}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -64,13 +74,13 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-lite", // Cheapest & fastest model
+        model: "google/gemini-2.5-flash-lite",
         messages: [
-          { role: "system", content: MAX_SYSTEM_PROMPT },
+          { role: "system", content: getSystemPrompt(student_name || 'תלמיד') },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
-        max_tokens: 150, // Limit response length
+        max_tokens: 200,
         response_format: { type: "json_object" },
       }),
     });
@@ -108,9 +118,9 @@ serve(async (req) => {
       console.error("Failed to parse AI response as JSON:", content);
       // Fallback response if JSON parsing fails
       maxResponse = {
-        praise: "יפה שאתה מנסה!",
-        hint: content,
-        question_to_student: "מה דעתך?",
+        message: content,
+        should_stop: false,
+        suggest_group_chat: false,
         language: isEnglishTopic ? "en" : "he",
       };
     }

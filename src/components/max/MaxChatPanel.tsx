@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, RotateCcw } from 'lucide-react';
+import { X, Send, Sparkles, RotateCcw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useMax } from '@/contexts/MaxContext';
 import { useMaxChat } from '@/hooks/useMaxChat';
+import { useChatState } from '@/contexts/ChatContext';
 import { cn } from '@/lib/utils';
 import maxAvatarImage from '@/assets/max-avatar.png';
 
@@ -16,12 +17,14 @@ export function MaxChatPanel() {
     closeChat, 
     messages, 
     isLoading, 
-    hintLevel,
     currentQuestion,
     clearMessages,
+    hasStopped,
   } = useMax();
   
-  const { chat, getHint, getNextHint } = useMaxChat(
+  const { setIsChatOpen } = useChatState();
+  
+  const { chat, getHint } = useMaxChat(
     currentQuestion ? {
       questionId: currentQuestion.questionId,
       questionText: currentQuestion.questionText,
@@ -66,9 +69,9 @@ export function MaxChatPanel() {
     await getHint('');
   };
 
-  const handleGetNextHint = async () => {
-    if (isLoading || hintLevel >= 3) return;
-    await getNextHint('');
+  const handleOpenGroupChat = () => {
+    closeChat();
+    setIsChatOpen(true);
   };
 
   return (
@@ -100,7 +103,7 @@ export function MaxChatPanel() {
                 </div>
                 <div>
                   <h2 className="font-bold text-foreground">מקס</h2>
-                  <p className="text-xs text-muted-foreground">מלווה הלמידה שלך</p>
+                  <p className="text-xs text-muted-foreground">מלווה הלמידה הקבוצתי</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -135,26 +138,6 @@ export function MaxChatPanel() {
               </div>
             )}
 
-            {/* Hint Level Indicator */}
-            <div className="flex items-center justify-center gap-2 py-2 bg-muted/20 border-b border-border">
-              <span className="text-xs text-muted-foreground">רמת רמז:</span>
-              <div className="flex gap-1">
-                {[1, 2, 3].map((level) => (
-                  <div
-                    key={level}
-                    className={cn(
-                      "w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors",
-                      level <= hintLevel
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground"
-                    )}
-                  >
-                    {level}
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Messages */}
             <ScrollArea className="flex-1 p-4" ref={scrollRef}>
               {messages.length === 0 ? (
@@ -164,8 +147,8 @@ export function MaxChatPanel() {
                   </div>
                   <h3 className="font-bold text-lg mb-2">היי! אני מקס 👋</h3>
                   <p className="text-muted-foreground text-sm max-w-[250px]">
-                    אני כאן כדי לעזור לך לחשוב ולהתקדם. 
-                    לחץ על "קבל רמז" או שאל אותי שאלה!
+                    אני כאן כדי לעזור לכם לחשוב ולהתקדם יחד כקבוצה.
+                    לחצו על "בקש עזרה" או שאלו אותי שאלה!
                   </p>
                 </div>
               ) : (
@@ -236,27 +219,27 @@ export function MaxChatPanel() {
               )}
             </ScrollArea>
 
-            {/* Hint Buttons */}
+            {/* Action Buttons */}
             {currentQuestion && (
               <div className="flex gap-2 p-3 border-t border-border bg-muted/20">
-                <Button
-                  onClick={handleGetHint}
-                  disabled={isLoading}
-                  variant="secondary"
-                  className="flex-1 gap-2"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  קבל רמז
-                </Button>
-                {hintLevel < 3 && (
+                {!hasStopped ? (
                   <Button
-                    onClick={handleGetNextHint}
+                    onClick={handleGetHint}
                     disabled={isLoading}
-                    variant="outline"
+                    variant="secondary"
                     className="flex-1 gap-2"
                   >
                     <Sparkles className="h-4 w-4" />
-                    עוד רמז
+                    בקש עזרה
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleOpenGroupChat}
+                    variant="default"
+                    className="flex-1 gap-2"
+                  >
+                    <Users className="h-4 w-4" />
+                    עבור לצ'אט הקבוצתי
                   </Button>
                 )}
               </div>

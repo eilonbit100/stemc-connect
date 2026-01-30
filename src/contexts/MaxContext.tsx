@@ -5,9 +5,8 @@ export interface MaxMessage {
   role: 'user' | 'max';
   content: string;
   timestamp: Date;
-  praise?: string;
-  hint?: string;
-  question?: string;
+  shouldStop?: boolean;
+  suggestGroupChat?: boolean;
 }
 
 export interface QuestionContext {
@@ -21,10 +20,10 @@ interface MaxContextValue {
   isOpen: boolean;
   isPanelOpen: boolean;
   isLoading: boolean;
-  hintLevel: number;
   messages: MaxMessage[];
   currentQuestion: QuestionContext | null;
   bubbleMessage: string | null;
+  hasStopped: boolean;
   
   // Actions
   openChat: () => void;
@@ -33,13 +32,12 @@ interface MaxContextValue {
   setCurrentQuestion: (question: QuestionContext | null) => void;
   sendMessage: (message: string) => void;
   requestHint: (studentAnswer: string) => Promise<void>;
-  incrementHintLevel: () => void;
-  resetHintLevel: () => void;
   clearMessages: () => void;
   showBubble: (message: string) => void;
   hideBubble: () => void;
   setIsLoading: (loading: boolean) => void;
   addMessage: (message: Omit<MaxMessage, 'id' | 'timestamp'>) => void;
+  setHasStopped: (stopped: boolean) => void;
 }
 
 const MaxContext = createContext<MaxContextValue | undefined>(undefined);
@@ -52,10 +50,10 @@ export function MaxProvider({ children }: MaxProviderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [hintLevel, setHintLevel] = useState(1);
   const [messages, setMessages] = useState<MaxMessage[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState<QuestionContext | null>(null);
   const [bubbleMessage, setBubbleMessage] = useState<string | null>(null);
+  const [hasStopped, setHasStopped] = useState(false);
 
   const openChat = useCallback(() => {
     setIsOpen(true);
@@ -77,6 +75,11 @@ export function MaxProvider({ children }: MaxProviderProps) {
       timestamp: new Date(),
     };
     setMessages(prev => [...prev, newMessage]);
+    
+    // Check if Max suggests stopping
+    if (message.shouldStop) {
+      setHasStopped(true);
+    }
   }, []);
 
   const sendMessage = useCallback((content: string) => {
@@ -88,17 +91,9 @@ export function MaxProvider({ children }: MaxProviderProps) {
     setIsLoading(true);
   }, [currentQuestion]);
 
-  const incrementHintLevel = useCallback(() => {
-    setHintLevel(prev => Math.min(prev + 1, 3));
-  }, []);
-
-  const resetHintLevel = useCallback(() => {
-    setHintLevel(1);
-  }, []);
-
   const clearMessages = useCallback(() => {
     setMessages([]);
-    setHintLevel(1);
+    setHasStopped(false);
   }, []);
 
   const showBubble = useCallback((message: string) => {
@@ -117,23 +112,22 @@ export function MaxProvider({ children }: MaxProviderProps) {
     isOpen,
     isPanelOpen,
     isLoading,
-    hintLevel,
     messages,
     currentQuestion,
     bubbleMessage,
+    hasStopped,
     openChat,
     closeChat,
     togglePanel,
     setCurrentQuestion,
     sendMessage,
     requestHint,
-    incrementHintLevel,
-    resetHintLevel,
     clearMessages,
     showBubble,
     hideBubble,
     setIsLoading,
     addMessage,
+    setHasStopped,
   };
 
   return (
