@@ -180,8 +180,9 @@ export function MaxChatPanel() {
                   <div className="w-20 h-20 rounded-full overflow-hidden mb-4 border-2 border-primary/20">
                     <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                   </div>
-                  <h3 className="font-bold text-lg mb-2 text-white">
-                    <span className="unicode-bidi-isolate">👋</span> היי! אני מקס
+                  <h3 className="font-bold text-lg mb-2 text-white" dir="rtl">
+                    <span className="unicode-bidi-plaintext">היי! אני מקס</span>{' '}
+                    <span dir="ltr" className="unicode-bidi-isolate">👋</span>
                   </h3>
                   {currentQuestion ? (
                     <p className="text-slate-400 text-sm max-w-[250px]">
@@ -189,8 +190,9 @@ export function MaxChatPanel() {
                       לחצו על "בקש עזרה" או שאלו אותי שאלה!
                     </p>
                   ) : (
-                    <p className="text-slate-400 text-sm max-w-[250px]">
-                      <span className="unicode-bidi-isolate">📚</span> אני כאן לעזור עם שאלות הלימוד!
+                    <p className="text-slate-400 text-sm max-w-[250px]" dir="rtl">
+                      <span className="unicode-bidi-plaintext">אני כאן לעזור עם שאלות הלימוד!</span>{' '}
+                      <span dir="ltr" className="unicode-bidi-isolate">📚</span>
                       <br />
                       לכו לאחת המשימות ובקשו ממני עזרה,
                       <br />
@@ -223,7 +225,9 @@ export function MaxChatPanel() {
                             : "bg-slate-800 text-slate-100 rounded-tl-sm"
                         )}
                       >
-                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                        <p className="text-sm whitespace-pre-wrap unicode-bidi-plaintext" dir="auto">
+                          <bdi>{message.content}</bdi>
+                        </p>
                         <span className="text-[10px] opacity-60 mt-1 block text-slate-400">
                           {message.timestamp.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
                         </span>
