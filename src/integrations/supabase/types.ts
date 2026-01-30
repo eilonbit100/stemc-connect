@@ -382,6 +382,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_open_mode: boolean
+          last_seen_at: string | null
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
           user_id: string
@@ -394,6 +395,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_open_mode?: boolean
+          last_seen_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id: string
@@ -406,6 +408,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_open_mode?: boolean
+          last_seen_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           user_id?: string

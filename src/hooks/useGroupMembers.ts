@@ -5,6 +5,7 @@ import { useAuth } from './useAuth';
 export interface GroupMember {
   user_id: string;
   full_name: string | null;
+  last_seen_at: string | null;
 }
 
 export function useGroupMembers() {
@@ -20,7 +21,7 @@ export function useGroupMembers() {
       // Get all students in the same class and group
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, full_name')
+        .select('user_id, full_name, last_seen_at')
         .eq('class_id', profile.class_id)
         .eq('group_number', profile.group_number)
         .eq('is_active', true)
