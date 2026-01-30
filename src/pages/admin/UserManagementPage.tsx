@@ -92,7 +92,7 @@ function TeacherRow({
     });
   };
   
-  return <TableRow className={!teacher.is_active ? 'opacity-50' : ''}>
+  return <TableRow className={`${!teacher.is_active ? 'opacity-50' : ''} hover:bg-primary/5 transition-colors`}>
       <TableCell className="font-medium">
         {teacher.full_name || 'ללא שם'}
       </TableCell>
@@ -528,76 +528,85 @@ export default function UserManagementPage() {
   const totalStudents = users?.filter(u => u.role === 'student').length || 0;
   const totalTeachers = users?.filter(u => u.role === 'teacher').length || 0;
   const totalAdmins = users?.filter(u => u.role === 'admin').length || 0;
-  return <div className="min-h-screen bg-background" dir="rtl">
-      <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+  return <div className="min-h-screen bg-gradient-to-b from-background to-muted/20" dir="rtl">
+      <header className="sticky top-0 z-50 w-full border-b bg-gradient-to-l from-primary/5 via-background/98 to-background backdrop-blur-sm shadow-sm">
         <div className="container flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="shrink-0 h-8 w-8 sm:h-10 sm:w-10 hover:bg-primary/10 transition-colors">
               <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
-            <span className="text-2xl sm:text-3xl shrink-0">🎓</span>
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 shadow-sm">
+              <span className="text-xl sm:text-2xl">🎓</span>
+            </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-gradient truncate">ניהול משתמשים</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">צפייה ועריכת משתמשים</p>
+              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text truncate">ניהול משתמשים</h1>
+              <p className="text-xs text-muted-foreground hidden sm:block">צפייה ועריכת משתמשים במערכת</p>
             </div>
           </div>
           
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <Badge className="bg-accent text-accent-foreground text-xs hidden sm:inline-flex">מנהל</Badge>
+            <Badge className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-xs hidden sm:inline-flex shadow-sm px-3 py-1">
+              👑 מנהל
+            </Badge>
             <LogoutConfirmDialog 
               variant="icon" 
-              className="h-8 w-8 sm:h-10 sm:w-10" 
+              className="h-8 w-8 sm:h-10 sm:w-10 hover:bg-destructive/10" 
             />
           </div>
         </div>
       </header>
 
       <main className="container px-3 sm:px-4 py-4 sm:py-8" dir="rtl">
-        {/* Stats - Mobile optimized */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
-          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+        {/* Stats - Enhanced with gradients and hover effects */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-8">
+          <div className="group bg-gradient-to-br from-card via-card to-primary/5 border border-primary/10 rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:shadow-lg hover:shadow-primary/5 hover:scale-[1.02] transition-all duration-300 cursor-default">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
+              <Users className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg sm:text-2xl font-bold">{users?.length || 0}</p>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">סה״כ</p>
+              <p className="text-xl sm:text-3xl font-bold text-foreground">{users?.length || 0}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium truncate">סה״כ משתמשים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <span className="text-base sm:text-xl">🎓</span>
+          <div className="group bg-gradient-to-br from-card via-card to-blue-500/5 border border-blue-500/10 rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:shadow-lg hover:shadow-blue-500/5 hover:scale-[1.02] transition-all duration-300 cursor-default">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/5 flex items-center justify-center shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
+              <span className="text-lg sm:text-2xl">🎓</span>
             </div>
             <div className="min-w-0">
-              <p className="text-lg sm:text-2xl font-bold">{totalStudents}</p>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">תלמידים</p>
+              <p className="text-xl sm:text-3xl font-bold text-foreground">{totalStudents}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium truncate">תלמידים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+          <div className="group bg-gradient-to-br from-card via-card to-amber-500/5 border border-amber-500/10 rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:shadow-lg hover:shadow-amber-500/5 hover:scale-[1.02] transition-all duration-300 cursor-default">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
+              <BookOpen className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg sm:text-2xl font-bold">{totalTeachers}</p>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">מורים</p>
+              <p className="text-xl sm:text-3xl font-bold text-foreground">{totalTeachers}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium truncate">מורים</p>
             </div>
           </div>
-          <div className="bg-card border rounded-lg p-2 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+          <div className="group bg-gradient-to-br from-card via-card to-emerald-500/5 border border-emerald-500/10 rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:shadow-lg hover:shadow-emerald-500/5 hover:scale-[1.02] transition-all duration-300 cursor-default">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
+              <UserCheck className="h-5 w-5 sm:h-6 sm:w-6 text-emerald-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-lg sm:text-2xl font-bold">{totalAdmins}</p>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">מנהלים</p>
+              <p className="text-xl sm:text-3xl font-bold text-foreground">{totalAdmins}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium truncate">מנהלים</p>
             </div>
           </div>
         </div>
 
-        {/* Search and Actions - Mobile optimized */}
-        <div className="mb-4 sm:mb-6 flex flex-col gap-3">
+        {/* Search and Actions - Enhanced with card container */}
+        <div className="mb-5 sm:mb-8 bg-card/50 border rounded-xl p-3 sm:p-4 flex flex-col gap-3 shadow-sm">
           <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="חיפוש לפי שם..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-10 h-9 sm:h-10" />
+            <Input 
+              placeholder="חיפוש לפי שם..." 
+              value={searchQuery} 
+              onChange={e => setSearchQuery(e.target.value)} 
+              className="pr-10 h-10 sm:h-11 bg-background border-muted-foreground/20 focus:border-primary/50 transition-colors" 
+            />
           </div>
           <TooltipProvider>
             <div className="flex flex-wrap gap-2 justify-start">
@@ -634,18 +643,18 @@ export default function UserManagementPage() {
 
         <Tabs defaultValue={classes?.[0]?.id || "teachers"} className="space-y-4 sm:space-y-6 items-end justify-start flex flex-col w-full">
           <ScrollArea className="w-full">
-            <TabsList className="flex h-auto gap-1 w-max">
-              {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3 py-1.5 whitespace-nowrap">
+            <TabsList className="flex h-auto gap-1.5 w-max bg-muted/60 p-1.5 rounded-xl shadow-sm">
+              {classes?.map(cls => <TabsTrigger key={cls.id} value={cls.id} className="gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-2 whitespace-nowrap rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-md data-[state=active]:text-foreground transition-all duration-200">
                   <span className="text-xs sm:text-sm">🎓</span>
-                  <span className="truncate max-w-[50px] sm:max-w-none">{cls.name}</span>
-                  <Badge variant="secondary" className="mr-1 text-xs">
+                  <span className="truncate max-w-[50px] sm:max-w-none font-medium">{cls.name}</span>
+                  <Badge variant="secondary" className="mr-1 text-xs bg-background/80">
                     {getStudentsByClass(cls.id)?.length || 0}
                   </Badge>
                 </TabsTrigger>)}
-              <TabsTrigger value="teachers" className="gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3 py-1.5 whitespace-nowrap">
-                <Users className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="hidden sm:inline">מורים ומנהלים</span>
-                <span className="sm:hidden">מורים</span>
+              <TabsTrigger value="teachers" className="gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-2 whitespace-nowrap rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-md data-[state=active]:text-foreground transition-all duration-200">
+                <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="hidden sm:inline font-medium">מורים ומנהלים</span>
+                <span className="sm:hidden font-medium">מורים</span>
               </TabsTrigger>
             </TabsList>
             <ScrollBar orientation="horizontal" />
@@ -682,18 +691,18 @@ export default function UserManagementPage() {
               )}
             </div>
             
-            {/* Desktop Table View */}
-            <div className="hidden sm:block border rounded-lg bg-card overflow-hidden">
+            {/* Desktop Table View - Enhanced */}
+            <div className="hidden sm:block border rounded-xl bg-card overflow-hidden shadow-sm">
               <Table dir="rtl">
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-right">שם</TableHead>
-                    <TableHead className="text-right">שם משתמש</TableHead>
-                    <TableHead className="text-right">סיסמה</TableHead>
-                    <TableHead className="text-right">תפקיד</TableHead>
-                    <TableHead className="text-right">כיתות מוקצות</TableHead>
-                    <TableHead className="text-right">הרשאות</TableHead>
-                    <TableHead className="text-right">סטטוס</TableHead>
+                  <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/40 border-b-2 border-border/50">
+                    <TableHead className="text-right font-semibold text-foreground/90">שם</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">שם משתמש</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">סיסמה</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">תפקיד</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">כיתות מוקצות</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">הרשאות</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">סטטוס</TableHead>
                     <TableHead className="text-right w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -706,7 +715,7 @@ export default function UserManagementPage() {
                       <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                         לא נמצאו מורים או מנהלים
                       </TableCell>
-                    </TableRow> : teachersAndAdmins?.map(teacher => <TeacherRow key={teacher.id} teacher={teacher} classes={classes || []} profile={profile} onRoleChange={handleRoleChange} onToggleActive={handleToggleActive} onClassToggle={handleTeacherClassToggle} onDeleteUser={(userId, userName) => setDeleteUserDialog({
+                    </TableRow> : teachersAndAdmins?.map((teacher, idx) => <TeacherRow key={teacher.id} teacher={teacher} classes={classes || []} profile={profile} onRoleChange={handleRoleChange} onToggleActive={handleToggleActive} onClassToggle={handleTeacherClassToggle} onDeleteUser={(userId, userName) => setDeleteUserDialog({
                   open: true,
                   userId,
                   userName
@@ -750,17 +759,17 @@ export default function UserManagementPage() {
                 )}
               </div>
               
-              {/* Desktop Table View */}
-              <div className="hidden sm:block border rounded-lg bg-card overflow-hidden">
+              {/* Desktop Table View - Enhanced */}
+              <div className="hidden sm:block border rounded-xl bg-card overflow-hidden shadow-sm">
               <Table dir="rtl">
                   <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-right">שם</TableHead>
-                      <TableHead className="text-right">שם משתמש</TableHead>
-                      <TableHead className="text-right">סיסמה</TableHead>
-                      <TableHead className="text-right">קבוצה</TableHead>
-                      <TableHead className="text-right">מצב</TableHead>
-                      <TableHead className="text-right">סטטוס</TableHead>
+                    <TableRow className="bg-gradient-to-r from-muted/80 via-muted/60 to-muted/40 border-b-2 border-border/50">
+                      <TableHead className="text-right font-semibold text-foreground/90">שם</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground/90">שם משתמש</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground/90">סיסמה</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground/90">קבוצה</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground/90">מצב</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground/90">סטטוס</TableHead>
                       <TableHead className="text-right w-12"></TableHead>
                     </TableRow>
                   </TableHeader>

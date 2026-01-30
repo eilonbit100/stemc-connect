@@ -68,7 +68,7 @@ export function MobileStudentCard({
   onDelete
 }: MobileStudentCardProps) {
   return (
-    <div className={`bg-card border rounded-lg p-3 space-y-2 ${!student.is_active ? 'opacity-50' : ''}`}>
+    <div className={`bg-gradient-to-br from-card to-muted/20 border border-border/60 rounded-xl p-3.5 space-y-2.5 shadow-sm hover:shadow-md transition-all duration-200 ${!student.is_active ? 'opacity-50' : ''}`}>
       {/* Row 1: Name + Status */}
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-sm truncate flex-1">{student.full_name || 'ללא שם'}</span>
@@ -199,7 +199,7 @@ export function MobileTeacherCard({
   onOpenRoleDropdown
 }: MobileTeacherCardProps) {
   return (
-    <div className={`bg-card border rounded-lg p-3 space-y-2 ${!teacher.is_active ? 'opacity-50' : ''}`}>
+    <div className={`bg-gradient-to-br from-card to-muted/20 border border-border/60 rounded-xl p-3.5 space-y-2.5 shadow-sm hover:shadow-md transition-all duration-200 ${!teacher.is_active ? 'opacity-50' : ''}`}>
       {/* Row 1: Name + Role + Actions */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
