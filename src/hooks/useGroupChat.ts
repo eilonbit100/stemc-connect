@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
@@ -24,12 +24,13 @@ export function useGroupChat() {
   const classId = profile?.class_id;
   const groupNumber = profile?.group_number;
 
-  // Fetch messages
+  // Fetch messages with sender names using RPC or direct join
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['group-chat', classId, groupNumber],
     queryFn: async (): Promise<ChatMessage[]> => {
       if (!classId || groupNumber === undefined) return [];
 
+      // Get messages
       const { data, error } = await supabase
         .from('group_chat_messages')
         .select('*')
@@ -43,18 +44,25 @@ export function useGroupChat() {
         return [];
       }
 
-      // Get sender names
-      const senderIds = [...new Set(data.map(m => m.sender_id))];
-      const { data: profiles } = await supabase
+      // Get all group members (including current user) for name mapping
+      // Use the same query as useGroupMembers but include current user
+      const { data: allGroupProfiles } = await supabase
         .from('profiles')
         .select('user_id, full_name')
-        .in('user_id', senderIds);
+        .eq('class_id', classId)
+        .eq('group_number', groupNumber)
+        .eq('is_active', true);
 
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+      const profileMap = new Map(allGroupProfiles?.map(p => [p.user_id, p.full_name]) || []);
+      
+      // Also add current user's name
+      if (user?.id && profile?.full_name) {
+        profileMap.set(user.id, profile.full_name);
+      }
 
       return data.map(msg => ({
         ...msg,
-        sender_name: profileMap.get(msg.sender_id) || 'משתמש',
+        sender_name: profileMap.get(msg.sender_id) || 'משתמש לא ידוע',
       }));
     },
     enabled: !!classId && groupNumber !== undefined,
