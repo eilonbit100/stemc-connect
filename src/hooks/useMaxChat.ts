@@ -63,6 +63,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
           student_name: studentName,
           interaction_count: messages.filter(m => m.role === 'max').length,
           conversation_history: conversationHistory,
+          is_general_chat: false,
         },
       });
 
@@ -111,6 +112,66 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     }
   }, [options, messages, addMessage, setIsLoading, showBubble, studentName, setHasStopped, setMood]);
 
+  // General chat function - for when there's no specific question context
+  const generalChat = useCallback(async (userMessage: string) => {
+    setError(null);
+    setIsLoading(true);
+    setMood('thinking');
+
+    try {
+      // Build conversation history from messages (only last 3 for general chat)
+      const conversationHistory = messages
+        .filter(m => m.role === 'user' || m.role === 'max')
+        .slice(-3)
+        .map(m => ({
+          role: m.role === 'max' ? 'assistant' : 'user',
+          content: m.content,
+        }));
+
+      const { data, error: fnError } = await supabase.functions.invoke<MaxHintResponse>('max-hint', {
+        body: {
+          question_text: 'general',
+          topic_name: '',
+          student_answer: userMessage,
+          student_name: studentName,
+          interaction_count: messages.filter(m => m.role === 'max').length,
+          conversation_history: conversationHistory,
+          is_general_chat: true,
+        },
+      });
+
+      if (fnError) {
+        throw new Error(fnError.message);
+      }
+
+      if (!data) {
+        throw new Error('No response from Max');
+      }
+
+      // Add Max's response as a message
+      addMessage({
+        role: 'max',
+        content: data.message,
+        shouldStop: false,
+        suggestGroupChat: data.suggest_group_chat,
+      });
+
+      setMood('gentle');
+      setTimeout(() => setMood('default'), 3000);
+
+      return data;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'שגיאה בשיחה עם מקס';
+      setError(message);
+      setMood('sad');
+      setTimeout(() => setMood('default'), 3000);
+      toast.error(message);
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messages, addMessage, setIsLoading, studentName, setMood]);
+
   const chat = useCallback(async (userMessage: string, studentAnswer?: string) => {
     if (!options) return null;
 
@@ -124,6 +185,18 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     return getHint(studentAnswer || userMessage);
   }, [options, addMessage, getHint]);
 
+  // Chat function that works without specific question context
+  const chatGeneral = useCallback(async (userMessage: string) => {
+    // Add user message
+    addMessage({
+      role: 'user',
+      content: userMessage,
+    });
+
+    // Get response from Max in general mode
+    return generalChat(userMessage);
+  }, [addMessage, generalChat]);
+
   const initializeForQuestion = useCallback((questionId: string, questionText: string, topicName: string) => {
     setCurrentQuestion({
       questionId,
@@ -135,6 +208,8 @@ export function useMaxChat(options?: UseMaxChatOptions) {
   return {
     getHint,
     chat,
+    chatGeneral,
+    generalChat,
     initializeForQuestion,
     error,
   };

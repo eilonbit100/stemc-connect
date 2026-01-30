@@ -12,6 +12,7 @@ interface MaxHintRequest {
   student_name: string;
   interaction_count: number;
   conversation_history?: Array<{ role: string; content: string }>;
+  is_general_chat?: boolean;
 }
 
 interface MaxHintResponse {
@@ -21,8 +22,8 @@ interface MaxHintResponse {
   language: string;
 }
 
-// Optimized group learning companion prompt
-const getSystemPrompt = (studentName: string) => `אתה מקס, מלווה למידה קבוצתי. התלמיד: ${studentName}
+// System prompt for specific question help
+const getQuestionHelpPrompt = (studentName: string) => `אתה מקס, מלווה למידה קבוצתי. התלמיד: ${studentName}
 
 כללים קריטיים:
 - עזור עד 75% בלבד, אסור תשובה סופית או צעד אחרון!
@@ -39,33 +40,73 @@ const getSystemPrompt = (studentName: string) => `אתה מקס, מלווה למ
 
 JSON: {"message":"תגובה מלאה כולל חיזוק ורמז ושאלה","should_stop":false,"suggest_group_chat":false,"language":"he/en"}`;
 
+// System prompt for general chat (no specific question context)
+const getGeneralChatPrompt = (studentName: string) => `אתה מקס, מלווה למידה קבוצתי חביב וחמים. התלמיד: ${studentName}
+
+אתה מומחה בלימודים ועזרה בשאלות מהמשימות בלבד.
+
+כללים:
+1. כשהתלמיד מבקש עזרה כללית או פותח שיחה:
+   - הזמן אותו ללכת לאחת המשימות ולבקש עזרה שם
+   - שאל באיזה נושא הוא צריך עזרה
+   - הצע לו להסתכל על המשימות הזמינות
+
+2. כשהתלמיד שואל משהו לא קשור ללמידה (מזג אוויר, בדיחות, ספורט, משחקים וכו'):
+   - ענה בצורה יצירתית, חמודה ומשעשעת
+   - הסבר בעדינות שאתה מומחה רק בשאלות הלימוד
+   - הצע בחמימות לחזור לנושא הלמידה
+   
+   דוגמאות לתגובות יצירתיות:
+   - "אני מומחה גדול בלימודים, אבל במזג האוויר? פחות 😅 בוא נדבר על השאלות!"
+   - "בדיחות? אני יודע רק כאלה עם חומר הלימוד! 😄 מה השאלה שלך?"
+   - "אם הייתי יודע לנחש מספרים בלוטו הייתי עשיר! 🎰 אבל בלימודים - שם אני אלוף!"
+   - "שאלה מעניינת! אבל אני יותר טוב בשאלות מהמשימות שלכם 📚"
+
+3. תמיד השאר את השיחה חמה ומזמינה
+4. עודד את התלמיד להמשיך ללמוד
+
+סגנון: חמים, מעודד, עם הומור קליל, גובה עיניים
+
+JSON: {"message":"התגובה שלך","should_stop":false,"suggest_group_chat":false,"language":"he"}`;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { question_text, topic_name, student_answer, student_name, interaction_count, conversation_history } = await req.json() as MaxHintRequest;
+    const { question_text, topic_name, student_answer, student_name, interaction_count, conversation_history, is_general_chat } = await req.json() as MaxHintRequest;
     
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // Determine language based on topic
-    const isEnglishTopic = topic_name.toLowerCase().includes('אנגלית') || 
-                          topic_name.toLowerCase().includes('english');
-    
-    const langNote = isEnglishTopic ? " (דבר באנגלית!)" : "";
+    // Determine if this is general chat mode (no specific question)
+    const isGeneralMode = is_general_chat || !question_text || question_text === 'general' || question_text.trim() === '';
 
-    // Determine if should suggest stopping (after 3+ interactions)
-    const nearSolution = interaction_count >= 3;
+    // Choose the appropriate system prompt
+    const systemPrompt = isGeneralMode 
+      ? getGeneralChatPrompt(student_name || 'תלמיד')
+      : getQuestionHelpPrompt(student_name || 'תלמיד');
 
-    // Compact user prompt
-    const userPrompt = `נושא: ${topic_name}${langNote}
+    let userPrompt: string;
+
+    if (isGeneralMode) {
+      // General chat mode - just pass the student's message
+      userPrompt = `הודעת התלמיד: ${student_answer || "(לא כתב כלום)"}${conversation_history?.length ? `\n\nהיסטוריית שיחה קצרה: ${conversation_history.slice(-3).map(m => `${m.role}: ${m.content}`).join(' | ')}` : ''}`;
+    } else {
+      // Specific question help mode
+      const isEnglishTopic = topic_name.toLowerCase().includes('אנגלית') || 
+                            topic_name.toLowerCase().includes('english');
+      const langNote = isEnglishTopic ? " (דבר באנגלית!)" : "";
+      const nearSolution = interaction_count >= 3;
+
+      userPrompt = `נושא: ${topic_name}${langNote}
 שאלה: ${question_text}
 תשובת תלמיד: ${student_answer || "(טרם כתב)"}
 אינטראקציה: ${interaction_count + 1}${nearSolution ? " (קרוב לפתרון, שקול לעצור)" : ""}${conversation_history?.length ? `\nהיסטוריה: ${conversation_history.map(m => `${m.role}: ${m.content}`).join(' | ')}` : ''}`;
+    }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -76,7 +117,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-2.5-flash-lite",
         messages: [
-          { role: "system", content: getSystemPrompt(student_name || 'תלמיד') },
+          { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
@@ -117,6 +158,8 @@ serve(async (req) => {
     } catch (parseError) {
       console.error("Failed to parse AI response as JSON:", content);
       // Fallback response if JSON parsing fails
+      const isEnglishTopic = topic_name?.toLowerCase().includes('אנגלית') || 
+                            topic_name?.toLowerCase().includes('english');
       maxResponse = {
         message: content,
         should_stop: false,

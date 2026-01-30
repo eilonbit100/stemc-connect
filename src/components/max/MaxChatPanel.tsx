@@ -52,7 +52,7 @@ export function MaxChatPanel() {
   
   const { setIsChatOpen } = useChatState();
   
-  const { chat, getHint } = useMaxChat(
+  const { chat, getHint, chatGeneral } = useMaxChat(
     currentQuestion ? {
       questionId: currentQuestion.questionId,
       questionText: currentQuestion.questionText,
@@ -82,7 +82,14 @@ export function MaxChatPanel() {
     if (!inputValue.trim() || isLoading) return;
     const message = inputValue.trim();
     setInputValue('');
-    await chat(message);
+    
+    if (currentQuestion) {
+      // יש שאלה ספציפית - עזרה ממוקדת
+      await chat(message);
+    } else {
+      // שיחה כללית - מקס יבקש הכוונה או יסביר מה הוא יכול לעשות
+      await chatGeneral(message);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -174,10 +181,20 @@ export function MaxChatPanel() {
                     <img src={avatarImage} alt="מקס" className="w-full h-full object-cover" />
                   </div>
                   <h3 className="font-bold text-lg mb-2 text-white">היי! אני מקס 👋</h3>
-                  <p className="text-slate-400 text-sm max-w-[250px]">
-                    אני כאן כדי לעזור לכם לחשוב ולהתקדם יחד כקבוצה.
-                    לחצו על "בקש עזרה" או שאלו אותי שאלה!
-                  </p>
+                  {currentQuestion ? (
+                    <p className="text-slate-400 text-sm max-w-[250px]">
+                      אני כאן כדי לעזור לכם לחשוב ולהתקדם יחד כקבוצה.
+                      לחצו על "בקש עזרה" או שאלו אותי שאלה!
+                    </p>
+                  ) : (
+                    <p className="text-slate-400 text-sm max-w-[250px]">
+                      אני כאן לעזור עם שאלות הלימוד! 📚
+                      <br />
+                      לכו לאחת המשימות ובקשו ממני עזרה,
+                      <br />
+                      או ספרו לי במה אתם צריכים עזרה!
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
