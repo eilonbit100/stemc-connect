@@ -140,7 +140,7 @@ export function MaxChatPanel() {
                   size="icon"
                   onClick={clearMessages}
                   title="התחל מחדש"
-                  className="h-8 w-8"
+                  className="h-8 w-8 text-slate-400 hover:text-white hover:bg-slate-700"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>
@@ -148,7 +148,7 @@ export function MaxChatPanel() {
                   variant="ghost"
                   size="icon"
                   onClick={closeChat}
-                  className="h-8 w-8"
+                  className="h-8 w-8 text-slate-400 hover:text-white hover:bg-slate-700"
                 >
                   <X className="h-5 w-5" />
                 </Button>
