@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +86,7 @@ export function TaskGroupQuestionView({
   questions, 
   existingAnswers 
 }: TaskGroupQuestionViewProps) {
+  const { user } = useAuth();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [hasChanges, setHasChanges] = useState<Record<string, boolean>>({});
   const autoSaveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -97,17 +99,22 @@ export function TaskGroupQuestionView({
   const uploadFile = useUploadFile();
   const deleteFile = useDeleteFile();
 
-  // Initialize answers from existing data
+  // Initialize answers from existing data - ONLY from current user's answers
   useEffect(() => {
     const initialAnswers: Record<string, string> = {};
-    existingAnswers.forEach(answer => {
-      initialAnswers[answer.question_id] = answer.student_note || '';
-    });
+    existingAnswers
+      .filter(answer => answer.student_id === user?.id)
+      .forEach(answer => {
+        initialAnswers[answer.question_id] = answer.student_note || '';
+      });
     setAnswers(initialAnswers);
-  }, [existingAnswers]);
+  }, [existingAnswers, user?.id]);
 
+  // Get the current user's answer for a question
   const getExistingAnswer = (questionId: string): AnswerWithFiles | undefined => {
-    return existingAnswers.find(a => a.question_id === questionId);
+    return existingAnswers.find(
+      a => a.question_id === questionId && a.student_id === user?.id
+    );
   };
 
   // Count question number (excluding videos)
