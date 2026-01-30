@@ -13,7 +13,7 @@ import { RTLText } from '@/components/shared/RTLText';
 
 // Import all mood images for dynamic avatar
 import maxGentle from '@/assets/max-moods/gentle.png';
-import maxExcited from '@/assets/max-moods/excited.png';
+import maxExcited from '@/assets/max-moods/excited-new.png';
 import maxThinking from '@/assets/max-moods/thinking-new.png';
 import maxWink from '@/assets/max-moods/wink.png';
 import maxCool from '@/assets/max-moods/cool.png';
