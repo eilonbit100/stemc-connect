@@ -11,7 +11,7 @@ import { useChatState } from '@/contexts/ChatContext';
 import { cn } from '@/lib/utils';
 import { RTLText } from '@/components/shared/RTLText';
 
-// Import mood images (8 moods)
+// Import mood images (9 moods)
 import maxDefault from '@/assets/max-moods/default.png';
 import maxExcited from '@/assets/max-moods/excited.png';
 import maxCool from '@/assets/max-moods/cool.png';
@@ -20,6 +20,7 @@ import maxThinking from '@/assets/max-moods/thinking.png';
 import maxHappy from '@/assets/max-moods/happy.png';
 import maxConfused from '@/assets/max-moods/confused.png';
 import maxProud from '@/assets/max-moods/proud.png';
+import maxSad from '@/assets/max-moods/sad.png';
 
 // Map moods to their images
 const moodImages: Record<MaxMood, string> = {
@@ -31,6 +32,7 @@ const moodImages: Record<MaxMood, string> = {
   happy: maxHappy,
   confused: maxConfused,
   proud: maxProud,
+  sad: maxSad,
 };
 
 // Reusable avatar component for consistent display
