@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      console.error('Missing authorization header');
+    if (!authHeader?.startsWith('Bearer ')) {
+      console.error('Missing or invalid authorization header');
       return new Response(
         JSON.stringify({ error: 'Missing authorization header' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -22,26 +22,30 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Create admin client for all operations
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+    // Create client with user's auth header for token validation
+    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } }
+    });
 
-    // Extract JWT token
+    // Extract JWT token and validate using getClaims
     const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await supabaseClient.auth.getClaims(token);
     
-    // Properly validate JWT using admin client's getUser with token
-    const { data: { user }, error: userError } = await adminClient.auth.getUser(token);
-    
-    if (userError || !user) {
-      console.error('Auth validation failed:', userError?.message);
+    if (claimsError || !claimsData?.claims) {
+      console.error('Auth validation failed:', claimsError?.message || 'No claims');
       return new Response(
         JSON.stringify({ error: 'Invalid or expired token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const requestingUserId = user.id;
+    const requestingUserId = claimsData.claims.sub as string;
+    
+    // Create admin client for privileged operations
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     console.log('Requesting user:', requestingUserId);
 
