@@ -521,11 +521,21 @@ export default function UserManagementPage() {
     return users?.filter(u => u.role === 'student' && u.class_id === classId && (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
   };
 
+  // Get students without class
+  const getStudentsWithoutClass = () => {
+    return users?.filter(u => 
+      u.role === 'student' && 
+      !u.class_id && 
+      (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+  };
+
   // Get teachers/admins
   const teachersAndAdmins = users?.filter(u => (u.role === 'teacher' || u.role === 'admin') && (!searchQuery || u.full_name?.toLowerCase().includes(searchQuery.toLowerCase())));
 
   // Stats
   const totalStudents = users?.filter(u => u.role === 'student').length || 0;
+  const studentsWithoutClass = users?.filter(u => u.role === 'student' && !u.class_id).length || 0;
   const totalTeachers = users?.filter(u => u.role === 'teacher').length || 0;
   const totalAdmins = users?.filter(u => u.role === 'admin').length || 0;
   return <div className="min-h-screen bg-gradient-to-b from-background to-muted/20" dir="rtl">
@@ -651,6 +661,15 @@ export default function UserManagementPage() {
                     {getStudentsByClass(cls.id)?.length || 0}
                   </Badge>
                 </TabsTrigger>)}
+              {studentsWithoutClass > 0 && (
+                <TabsTrigger value="no-class" className="gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-2 whitespace-nowrap rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-md data-[state=active]:text-foreground transition-all duration-200">
+                  <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-500" />
+                  <span className="font-medium">ללא כיתה</span>
+                  <Badge variant="secondary" className="mr-1 text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                    {studentsWithoutClass}
+                  </Badge>
+                </TabsTrigger>
+              )}
               <TabsTrigger value="teachers" className="gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-2 whitespace-nowrap rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-md data-[state=active]:text-foreground transition-all duration-200">
                 <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="hidden sm:inline font-medium">מורים ומנהלים</span>
@@ -870,6 +889,164 @@ export default function UserManagementPage() {
                 </Table>
               </div>
             </TabsContent>)}
+
+          {/* No Class Tab - Students without assigned class */}
+          <TabsContent value="no-class" className="space-y-4 sm:space-y-6 w-full">
+            {/* Mobile Cards View */}
+            <div className="sm:hidden space-y-3">
+              {isLoading ? (
+                <div className="text-center py-8 text-muted-foreground">טוען...</div>
+              ) : getStudentsWithoutClass()?.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">אין תלמידים ללא כיתה</div>
+              ) : (
+                getStudentsWithoutClass()?.map(student => (
+                  <MobileStudentCard
+                    key={student.id}
+                    student={student}
+                    onToggleActive={handleToggleActive}
+                    onGroupChange={handleGroupChangeRequest}
+                    onOpenModeChange={(userId, isOpenMode) => updateOpenMode.mutate({ userId, isOpenMode })}
+                    onClassChange={(userId, studentName, currentClassId) => setClassChangeDialog({ open: true, userId, studentName, currentClassId })}
+                    onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                  />
+                ))
+              )}
+            </div>
+            
+            {/* Desktop Table View */}
+            <div className="hidden sm:block border rounded-xl bg-card overflow-hidden shadow-sm">
+              <Table dir="rtl">
+                <TableHeader>
+                  <TableRow className="bg-gradient-to-r from-amber-500/10 via-muted/60 to-muted/40 border-b-2 border-border/50">
+                    <TableHead className="text-right font-semibold text-foreground/90">שם</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">שם משתמש</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">סיסמה</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">קבוצה</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">מצב</TableHead>
+                    <TableHead className="text-right font-semibold text-foreground/90">סטטוס</TableHead>
+                    <TableHead className="text-right w-12"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        טוען...
+                      </TableCell>
+                    </TableRow>
+                  ) : getStudentsWithoutClass()?.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        אין תלמידים ללא כיתה
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    getStudentsWithoutClass()?.map(student => (
+                      <TableRow key={student.id} className={!student.is_active ? 'opacity-50' : ''}>
+                        <TableCell className="font-medium">
+                          {student.full_name || 'ללא שם'}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          <code className="text-sm bg-muted px-2 py-1 rounded" dir="ltr">
+                            {student.username || '-'}
+                          </code>
+                        </TableCell>
+                        <TableCell>
+                          <PasswordDisplay password={student.initial_password} />
+                        </TableCell>
+                        <TableCell>
+                          <Input 
+                            type="number" 
+                            min={100} 
+                            max={999} 
+                            placeholder="מס׳ קבוצה" 
+                            value={student.group_number || ''} 
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === '') {
+                                handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, null);
+                              } else {
+                                const num = parseInt(val);
+                                if (num >= 100 && num <= 999) {
+                                  handleGroupChangeRequest(student.user_id, student.full_name, student.group_number, num);
+                                }
+                              }
+                            }} 
+                            className="w-24 h-8 text-center" 
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={student.is_open_mode}
+                              onCheckedChange={(checked) => updateOpenMode.mutate({ userId: student.user_id, isOpenMode: checked })}
+                            />
+                            <Badge variant={student.is_open_mode ? 'secondary' : 'outline'} className="text-xs">
+                              {student.is_open_mode ? (
+                                <span className="flex items-center gap-1">
+                                  <Unlock className="h-3 w-3" />
+                                  פתוח
+                                </span>
+                              ) : 'רגיל'}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={student.is_active ? 'default' : 'secondary'}>
+                            {student.is_active ? 'פעיל' : 'מושבת'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleToggleActive(student.user_id, student.is_active)}>
+                                {student.is_active ? (
+                                  <>
+                                    <UserX className="h-4 w-4 ml-2" />
+                                    השבת משתמש
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserCheck className="h-4 w-4 ml-2" />
+                                    הפעל משתמש
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setClassChangeDialog({
+                                open: true,
+                                userId: student.user_id,
+                                studentName: student.full_name || 'ללא שם',
+                                currentClassId: student.class_id
+                              })}>
+                                <span className="text-sm ml-2">🎓</span>
+                                שייך לכיתה
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => setDeleteUserDialog({
+                                  open: true,
+                                  userId: student.user_id,
+                                  userName: student.full_name || 'ללא שם'
+                                })} 
+                                className="text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4 ml-2" />
+                                מחק משתמש
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
 
         </Tabs>
 
