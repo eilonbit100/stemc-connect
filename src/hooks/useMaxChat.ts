@@ -38,7 +38,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     
     setError(null);
     setIsLoading(true);
-    setMood('default'); // Use default mood while loading (4 moods: default, excited, cool, sleepy)
+    setMood('thinking'); // Use thinking mood while loading
 
     try {
       // Build conversation history from messages (only last 2 for efficiency)
@@ -83,17 +83,17 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         suggestGroupChat: data.suggest_group_chat,
       });
 
-      // Update stopped state if Max suggests stopping (4 moods: default, excited, cool, sleepy)
+      // Update stopped state based on response
       if (data.should_stop) {
         setHasStopped(true);
-        setMood('cool');
-        setTimeout(() => setMood('default'), 3000);
+        setMood('proud'); // Use proud mood when task is completed
+        setTimeout(() => setMood('default'), 4000);
       } else if (data.suggest_group_chat) {
-        // Max is busy/unavailable - show sleepy mood
-        setMood('sleepy');
+        // Max suggests group chat - show confused mood
+        setMood('confused');
         setTimeout(() => setMood('default'), 5000);
       } else {
-        setMood('excited');
+        setMood('happy'); // Use happy mood for successful responses
         setTimeout(() => setMood('default'), 3000);
       }
 
@@ -120,7 +120,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
   const generalChat = useCallback(async (userMessage: string) => {
     setError(null);
     setIsLoading(true);
-    setMood('default'); // Use default while loading
+    setMood('thinking'); // Use thinking mood while loading
 
     try {
       // Build conversation history from messages (only last 3 for general chat)
@@ -160,7 +160,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         suggestGroupChat: data.suggest_group_chat,
       });
 
-      setMood('excited'); // Use excited for successful responses
+      setMood('happy'); // Use happy for successful general chat responses
       setTimeout(() => setMood('default'), 3000);
 
       return data;
