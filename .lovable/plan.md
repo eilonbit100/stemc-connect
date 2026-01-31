@@ -1,39 +1,77 @@
 
 
-# תיקון תמונת מצב הרוח "מתרגש" (excited) - הגדלת הדמות
+# פישוט מצבי הרוח של מקס - 4 מצבים בלבד
 
-## הבעיה
+## סקירה
 
-התמונה `excited-new.png` עם שני האגודלים למעלה מופיעה קטנה מדי בתוך העיגול. הדמות לא ממלאת את המסגרת כמו שאר תמונות מצבי הרוח.
+להחליף את כל 9 מצבי הרוח הקיימים ב-4 מצבים חדשים בלבד, לפי התמונות שהועלו.
 
-הבעיה קיימת ב-2 מקומות:
-1. **כפתור האווטאר הצף** - בפינה השמאלית העליונה של המסך
-2. **חלון הצ'אט של מקס** - תמונות הכותרת וההודעות
+## מצבי הרוח החדשים
 
-## הסיבה
+| מצב | תיאור | תמונה |
+|-----|-------|-------|
+| default | חיוך עדין, ברירת מחדל | התמונה העגולה הראשונה |
+| sleepy | מפהק/עייף | התמונה עם ה-Zzz |
+| excited | שמח ומתלהב, קורץ עם אגודל | התמונה עם הקריצה והאגודל |
+| cool | מגניב עם משקפי שמש | התמונה עם המשקפיים |
 
-התמונה הנוכחית כוללת יותר מדי רקע ריק סביב הדמות, כך שכשהיא מוכנסת לעיגול עם `object-contain` הדמות נראית קטנה.
+## מצבים שיוסרו
 
-## הפתרון
-
-ייצור מחדש של התמונה כך שהדמות תמלא יותר מהשטח:
-- הדמות תהיה גדולה יותר ביחס לגודל התמונה
-- פחות רקע ריק סביב הדמות
-- האגודלים יהיו קרובים לגוף כדי שלא ייחתכו בעיגול
+- gentle (ימוזג עם default)
+- laughing
+- wink
+- thinking
+- sad
+- surprised
 
 ## שינויים
 
 | פעולה | קובץ | תיאור |
 |-------|------|-------|
-| עריכה | `src/assets/max-moods/excited-new.png` | יצירה מחדש עם דמות גדולה יותר שממלאת את העיגול |
+| יצירה | `src/assets/max-moods/default.png` | תמונת ברירת מחדל חדשה |
+| עדכון | `src/assets/max-moods/sleepy.png` | תמונת מפהק חדשה |
+| עדכון | `src/assets/max-moods/excited.png` | תמונת קורץ עם אגודל |
+| עדכון | `src/assets/max-moods/cool.png` | תמונת משקפי שמש |
+| מחיקה | `src/assets/max-moods/gentle.png` | הסרה |
+| מחיקה | `src/assets/max-moods/excited-new.png` | הסרה |
+| מחיקה | `src/assets/max-moods/laughing.png` | הסרה |
+| מחיקה | `src/assets/max-moods/wink.png` | הסרה |
+| מחיקה | `src/assets/max-moods/thinking-new.png` | הסרה |
+| מחיקה | `src/assets/max-moods/sad.png` | הסרה |
+| מחיקה | `src/assets/max-moods/surprised.png` | הסרה |
+| עדכון | `src/contexts/MaxContext.tsx` | שינוי type ל-4 מצבים |
+| עדכון | `src/components/max/MaxAvatar.tsx` | עדכון imports ומיפוי |
+| עדכון | `src/components/max/MaxChatPanel.tsx` | עדכון imports ומיפוי |
+| עדכון | `src/hooks/useMaxChat.ts` | עדכון לוגיקת מצבים |
+| עדכון | `src/lib/maxGreetings.ts` | עדכון מצבים בהודעות |
 
 ## פרטים טכניים
 
-- הקוד ב-`MaxAvatar.tsx` ו-`MaxChatPanel.tsx` משתמש ב-`object-contain object-bottom` להצגת התמונות
-- התמונה צריכה להיות עם פרופורציות דומות לשאר התמונות (כמו `gentle.png`, `sad.png`)
-- הסגנון יישאר 3D Pixar-style עם רקע כחול-אפור
+### עדכון MaxMood Type
+```typescript
+// לפני
+export type MaxMood = 'default' | 'laughing' | 'excited' | 'cool' | 'wink' | 
+               'thinking' | 'sad' | 'surprised' | 'gentle' | 'sleepy';
+
+// אחרי
+export type MaxMood = 'default' | 'excited' | 'cool' | 'sleepy';
+```
+
+### מיפוי מצבים ישנים לחדשים
+- thinking → default (חשיבה = רגוע)
+- sad → sleepy (עצוב = עייף)
+- gentle → default
+- wink → excited
+- laughing → excited
+- surprised → excited
+
+### לוגיקת useMaxChat
+- טעינה (thinking) → default
+- תשובה מוצלחת → excited
+- הצעה לעצירה → cool
+- שגיאה (sad) → sleepy
 
 ## תוצאה צפויה
 
-מקס במצב "מתרגש" יוצג בגודל זהה לשאר מצבי הרוח, כשהדמות ממלאת את העיגול בצורה טבעית ולא נראית קטנה או מרוחקת.
+מקס יוצג עם 4 מצבי רוח פשוטים ועקביים, בהתבסס על התמונות האיכותיות שהועלו.
 
