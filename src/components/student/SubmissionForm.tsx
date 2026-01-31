@@ -199,7 +199,7 @@ export function SubmissionForm({
         submit: true,
       });
       setHasChanges(false);
-      toast.success('הוגש בהצלחה!', { description: 'התשובה נשלחה לבדיקה' });
+      toast.success('הוגש בהצלחה!', { description: 'התשובה נשמרה עבור כל חברי הקבוצה' });
       onSubmitSuccess?.();
     } catch (error) {
       toast.error('שגיאה בהגשה', { description: 'בדוק את החיבור ונסה שוב' });
