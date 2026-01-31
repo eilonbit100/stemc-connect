@@ -1,8 +1,8 @@
 // Max greeting messages based on context
 import { getTimeBasedGreeting } from './greetings';
 
-// Types for Max moods - must match MaxMood from MaxContext
-export type MaxGreetingMood = 'default' | 'gentle' | 'laughing' | 'excited' | 'cool' | 'wink' | 'thinking' | 'sad' | 'surprised' | 'sleepy';
+// Types for Max moods - must match MaxMood from MaxContext (4 moods only)
+export type MaxGreetingMood = 'default' | 'excited' | 'cool' | 'sleepy';
 
 export interface MaxGreeting {
   message: string;
@@ -14,10 +14,10 @@ export interface MaxGreeting {
 export function getFirstTimeGreeting(studentName: string): MaxGreeting[] {
   const greeting = getTimeBasedGreeting();
   return [
-    { message: `${greeting}, ${studentName}! 👋`, delay: 500, mood: 'wink' },
+    { message: `${greeting}, ${studentName}! 👋`, delay: 500, mood: 'excited' },
     { message: `אני מקס, מלווה הלמידה האישי שלך!`, delay: 3000, mood: 'excited' },
-    { message: `אני כאן כדי לעזור לך לפתור בעיות ולחשוב נכון 💡`, delay: 6000, mood: 'gentle' },
-    { message: `לחץ עליי בכל שלב כדי לקבל רמזים ועזרה!`, delay: 9000, mood: 'wink' },
+    { message: `אני כאן כדי לעזור לך לפתור בעיות ולחשוב נכון 💡`, delay: 6000, mood: 'default' },
+    { message: `לחץ עליי בכל שלב כדי לקבל רמזים ועזרה!`, delay: 9000, mood: 'excited' },
     { message: `זכור - אתם קבוצה! כשתקועים, דברו ביניכם 💬`, delay: 12000, mood: 'cool' },
     { message: `בוא נתחיל! בחר נושא מהרשימה 🚀`, delay: 15000, mood: 'excited' },
   ];
@@ -28,18 +28,18 @@ export function getReturningGreeting(studentName: string): MaxGreeting[] {
   const greeting = getTimeBasedGreeting();
   const greetings: Array<{ messages: string[]; moods: MaxGreetingMood[] }> = [
     // Original 4
-    { messages: [`${greeting}, ${studentName}! 😊`, `מה דעתכם לעבוד יחד על המשימות היום? 🤝`], moods: ['wink', 'excited'] },
+    { messages: [`${greeting}, ${studentName}! 😊`, `מה דעתכם לעבוד יחד על המשימות היום? 🤝`], moods: ['excited', 'excited'] },
     { messages: [`היי ${studentName}! 👋`, `הקבוצה שלכם מחכה - בואו נתקדם יחד!`], moods: ['excited', 'cool'] },
-    { messages: [`${greeting}! 🌟`, `יחד אתם חזקים יותר - תזכרו להשתמש בצ'אט הקבוצתי!`], moods: ['wink', 'gentle'] },
-    { messages: [`שלום ${studentName}! 😄`, `יש חברים בקבוצה שיכולים לעזור - שתפו!`], moods: ['laughing', 'wink'] },
+    { messages: [`${greeting}! 🌟`, `יחד אתם חזקים יותר - תזכרו להשתמש בצ'אט הקבוצתי!`], moods: ['excited', 'default'] },
+    { messages: [`שלום ${studentName}! 😄`, `יש חברים בקבוצה שיכולים לעזור - שתפו!`], moods: ['excited', 'excited'] },
     // New 8
     { messages: [`היוש ${studentName}! 🎉`, `מוכנים לגלות דברים מגניבים היום?`], moods: ['excited', 'cool'] },
-    { messages: [`${greeting}, אלוף! ⭐`, `איזה כיף שחזרת - הקבוצה התגעגעה!`], moods: ['wink', 'laughing'] },
+    { messages: [`${greeting}, אלוף! ⭐`, `איזה כיף שחזרת - הקבוצה התגעגעה!`], moods: ['excited', 'excited'] },
     { messages: [`מה קורה ${studentName}? 😎`, `יש לי תחושה שהיום תגלו משהו מדהים!`], moods: ['cool', 'excited'] },
-    { messages: [`אהלן! 🌈`, `החברים מחכים לכם - בואו נפצח ביחד כמה שאלות!`], moods: ['excited', 'wink'] },
-    { messages: [`${greeting} ומזל טוב שבאת! 🎈`, `יום חדש = הזדמנות חדשה ללמוד!`], moods: ['surprised', 'gentle'] },
+    { messages: [`אהלן! 🌈`, `החברים מחכים לכם - בואו נפצח ביחד כמה שאלות!`], moods: ['excited', 'excited'] },
+    { messages: [`${greeting} ומזל טוב שבאת! 🎈`, `יום חדש = הזדמנות חדשה ללמוד!`], moods: ['excited', 'default'] },
     { messages: [`וואו, ${studentName}! 🚀`, `מוכנים להמריא לעוד הרפתקה לימודית?`], moods: ['excited', 'cool'] },
-    { messages: [`היי חבר! 💫`, `יחד עם הקבוצה אין שאלה שלא תפתרו!`], moods: ['wink', 'excited'] },
+    { messages: [`היי חבר! 💫`, `יחד עם הקבוצה אין שאלה שלא תפתרו!`], moods: ['excited', 'excited'] },
     { messages: [`${greeting} ${studentName}! 🏆`, `בואו נהפוך את היום הזה למדהים!`], moods: ['cool', 'excited'] },
   ];
   
@@ -62,13 +62,13 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
     ],
     // Space topics
     'חלל': [
-      { msg: `אוהו, חלל! 🚀`, mood: 'surprised' },
-      { msg: `שתפו את הקבוצה בגילויים שלכם! 👥`, mood: 'wink' },
+      { msg: `אוהו, חלל! 🚀`, mood: 'excited' },
+      { msg: `שתפו את הקבוצה בגילויים שלכם! 👥`, mood: 'excited' },
     ],
     // Science topics
     'מדעים': [
       { msg: `מדעים! כיף לחקור! 🔬`, mood: 'excited' },
-      { msg: `חוקרים טובים עובדים בקבוצות - מה אומרים החברים? 🤔`, mood: 'thinking' },
+      { msg: `חוקרים טובים עובדים בקבוצות - מה אומרים החברים? 🤔`, mood: 'default' },
     ],
     // English/Languages
     'אנגלית': [
@@ -76,13 +76,13 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
       { msg: `Practice together - it's more fun! 🎉`, mood: 'excited' },
     ],
     'שפות': [
-      { msg: `Let's work on languages! 🌍`, mood: 'wink' },
-      { msg: `Learning with friends is better! 👥`, mood: 'gentle' },
+      { msg: `Let's work on languages! 🌍`, mood: 'excited' },
+      { msg: `Learning with friends is better! 👥`, mood: 'default' },
     ],
     // New topics
     'היסטוריה': [
       { msg: `היסטוריה! מסע בזמן! ⏳`, mood: 'excited' },
-      { msg: `מי מוכן לגלות סיפורים מהעבר? 📜`, mood: 'wink' },
+      { msg: `מי מוכן לגלות סיפורים מהעבר? 📜`, mood: 'excited' },
     ],
     'גיאוגרפיה': [
       { msg: `גיאוגרפיה! נטייל בעולם! 🌍`, mood: 'excited' },
@@ -90,7 +90,7 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
     ],
     'ביולוגיה': [
       { msg: `ביולוגיה! עולם הטבע מחכה! 🌿`, mood: 'excited' },
-      { msg: `חקרו יחד את פלאי החיים! 🦋`, mood: 'gentle' },
+      { msg: `חקרו יחד את פלאי החיים! 🦋`, mood: 'default' },
     ],
     'טכנולוגיה': [
       { msg: `טכנולוגיה! העתיד כאן! 🤖`, mood: 'cool' },
@@ -98,11 +98,11 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
     ],
     'אומנות': [
       { msg: `אומנות! הדמיון שלכם הוא הגבול! 🎨`, mood: 'excited' },
-      { msg: `יצירתיות משותפת = קסם! ✨`, mood: 'wink' },
+      { msg: `יצירתיות משותפת = קסם! ✨`, mood: 'excited' },
     ],
     'מוזיקה': [
       { msg: `מוזיקה! בואו ניצור הרמוניה! 🎵`, mood: 'excited' },
-      { msg: `עבדו יחד כמו תזמורת! 🎻`, mood: 'gentle' },
+      { msg: `עבדו יחד כמו תזמורת! 🎻`, mood: 'default' },
     ],
     'ספורט': [
       { msg: `ספורט! קבוצה = כוח! ⚽`, mood: 'excited' },
@@ -110,7 +110,7 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
     ],
     'פיזיקה': [
       { msg: `פיזיקה! חוקי הטבע מסביבנו! ⚡`, mood: 'excited' },
-      { msg: `נסו להסביר לקבוצה מה גיליתם! 🔍`, mood: 'thinking' },
+      { msg: `נסו להסביר לקבוצה מה גיליתם! 🔍`, mood: 'default' },
     ],
     'כימיה': [
       { msg: `כימיה! יסודות ותגובות! ⚗️`, mood: 'excited' },
@@ -142,26 +142,26 @@ export function getQuestionContextGreeting(topicName: string, questionText?: str
 export function getGroupEncouragementMessage(): MaxGreeting {
   const messages: Array<{ message: string; mood: MaxGreetingMood }> = [
     // Original 8
-    { message: "היי, חשבתם לשתף את הקבוצה בשאלה הזו? 🤔", mood: "wink" },
+    { message: "היי, חשבתם לשתף את הקבוצה בשאלה הזו? 🤔", mood: "excited" },
     { message: "יש לכם חברים מדהימים בקבוצה - נסו לעבוד יחד! 👥", mood: "excited" },
     { message: "טיפ שלי: דברו עם הקבוצה, ביחד אתם חזקים יותר! 💪", mood: "cool" },
-    { message: "הצ'אט הקבוצתי פתוח - שווה להציץ! 💬", mood: "wink" },
-    { message: "למידה היא ספורט קבוצתי! מי עוד עובד על זה? 🏆", mood: "laughing" },
-    { message: "פסס... יש עוד תלמידים מהקבוצה שלכם שעובדים עכשיו! 👀", mood: "surprised" },
+    { message: "הצ'אט הקבוצתי פתוח - שווה להציץ! 💬", mood: "excited" },
+    { message: "למידה היא ספורט קבוצתי! מי עוד עובד על זה? 🏆", mood: "excited" },
+    { message: "פסס... יש עוד תלמידים מהקבוצה שלכם שעובדים עכשיו! 👀", mood: "excited" },
     { message: "ידעתם? קבוצות שעובדות יחד מצליחות יותר! 🌟", mood: "cool" },
-    { message: "תקועים? החברים בקבוצה יכולים לעזור! 🤝", mood: "gentle" },
+    { message: "תקועים? החברים בקבוצה יכולים לעזור! 🤝", mood: "default" },
     // New 12
-    { message: "הי, נסו לשאול מה החברים חושבים! 💭", mood: "thinking" },
-    { message: "שני ראשים (או יותר!) טובים מאחד! 🧠🧠", mood: "wink" },
+    { message: "הי, נסו לשאול מה החברים חושבים! 💭", mood: "default" },
+    { message: "שני ראשים (או יותר!) טובים מאחד! 🧠🧠", mood: "excited" },
     { message: "פתחו את הצ'אט הקבוצתי - אולי מישהו כבר פתר! 🔓", mood: "excited" },
     { message: "עבודת צוות = כוח על! 💥", mood: "cool" },
-    { message: "אל תשכחו - אתם לא לבד פה! הקבוצה איתכם! 🤗", mood: "gentle" },
-    { message: "מה אם תשאלו את אחד החברים מה הוא חושב? 🎤", mood: "wink" },
+    { message: "אל תשכחו - אתם לא לבד פה! הקבוצה איתכם! 🤗", mood: "default" },
+    { message: "מה אם תשאלו את אחד החברים מה הוא חושב? 🎤", mood: "excited" },
     { message: "ביחד אתם יכולים לפצח כל דבר! 🔐➡️🔓", mood: "excited" },
-    { message: "הידעתם? לפעמים חבר רואה משהו שאנחנו מפספסים! 👁️", mood: "surprised" },
-    { message: "נסו לחלוק את הרעיון עם הקבוצה - אולי הם יוסיפו משהו! ➕", mood: "thinking" },
+    { message: "הידעתם? לפעמים חבר רואה משהו שאנחנו מפספסים! 👁️", mood: "excited" },
+    { message: "נסו לחלוק את הרעיון עם הקבוצה - אולי הם יוסיפו משהו! ➕", mood: "default" },
     { message: "שיתוף פעולה זה הכוח הסודי שלכם! 🦸", mood: "cool" },
-    { message: "כשעובדים ביחד, הלמידה הופכת להרבה יותר כיפית! 🎢", mood: "laughing" },
+    { message: "כשעובדים ביחד, הלמידה הופכת להרבה יותר כיפית! 🎢", mood: "excited" },
     { message: "הקבוצה שלכם מחכה לשמוע מכם! 📣", mood: "excited" },
   ];
   const idx = Math.floor(Math.random() * messages.length);

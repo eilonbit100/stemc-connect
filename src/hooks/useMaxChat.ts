@@ -38,7 +38,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     
     setError(null);
     setIsLoading(true);
-    setMood('thinking'); // Set thinking mood while loading
+    setMood('default'); // Use default mood while loading (4 moods: default, excited, cool, sleepy)
 
     try {
       // Build conversation history from messages (only last 2 for efficiency)
@@ -83,7 +83,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         suggestGroupChat: data.suggest_group_chat,
       });
 
-      // Update stopped state if Max suggests stopping
+      // Update stopped state if Max suggests stopping (4 moods: default, excited, cool, sleepy)
       if (data.should_stop) {
         setHasStopped(true);
         setMood('cool');
@@ -107,7 +107,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'שגיאה בקבלת עזרה ממקס';
       setError(message);
-      setMood('sad');
+      setMood('sleepy'); // Use sleepy instead of sad
       setTimeout(() => setMood('default'), 3000);
       toast.error(message);
       return null;
@@ -120,7 +120,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
   const generalChat = useCallback(async (userMessage: string) => {
     setError(null);
     setIsLoading(true);
-    setMood('thinking');
+    setMood('default'); // Use default while loading
 
     try {
       // Build conversation history from messages (only last 3 for general chat)
@@ -160,14 +160,14 @@ export function useMaxChat(options?: UseMaxChatOptions) {
         suggestGroupChat: data.suggest_group_chat,
       });
 
-      setMood('gentle');
+      setMood('excited'); // Use excited for successful responses
       setTimeout(() => setMood('default'), 3000);
 
       return data;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'שגיאה בשיחה עם מקס';
       setError(message);
-      setMood('sad');
+      setMood('sleepy'); // Use sleepy for errors
       setTimeout(() => setMood('default'), 3000);
       toast.error(message);
       return null;

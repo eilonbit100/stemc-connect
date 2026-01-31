@@ -11,28 +11,17 @@ import { useChatState } from '@/contexts/ChatContext';
 import { cn } from '@/lib/utils';
 import { RTLText } from '@/components/shared/RTLText';
 
-// Import all mood images for dynamic avatar
-import maxGentle from '@/assets/max-moods/gentle.png';
-import maxExcited from '@/assets/max-moods/excited-new.png';
-import maxThinking from '@/assets/max-moods/thinking-new.png';
-import maxWink from '@/assets/max-moods/wink.png';
+// Import mood images (4 moods only)
+import maxDefault from '@/assets/max-moods/default.png';
+import maxExcited from '@/assets/max-moods/excited.png';
 import maxCool from '@/assets/max-moods/cool.png';
-import maxSad from '@/assets/max-moods/sad.png';
-import maxSurprised from '@/assets/max-moods/surprised.png';
 import maxSleepy from '@/assets/max-moods/sleepy.png';
-import maxLaughing from '@/assets/max-moods/laughing.png';
 
 // Map moods to their images
 const moodImages: Record<MaxMood, string> = {
-  default: maxGentle,
-  gentle: maxGentle,
-  laughing: maxLaughing,
+  default: maxDefault,
   excited: maxExcited,
   cool: maxCool,
-  wink: maxWink,
-  thinking: maxThinking,
-  sad: maxSad,
-  surprised: maxSurprised,
   sleepy: maxSleepy,
 };
 
@@ -49,7 +38,7 @@ export function MaxChatPanel() {
   } = useMax();
   
   // Get current mood image
-  const avatarImage = moodImages[currentMood] || maxGentle;
+  const avatarImage = moodImages[currentMood] || maxDefault;
   
   const { setIsChatOpen } = useChatState();
   
