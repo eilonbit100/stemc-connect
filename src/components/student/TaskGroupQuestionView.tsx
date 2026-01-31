@@ -243,7 +243,9 @@ export function TaskGroupQuestionView({
         submit: true,
       });
       setHasChanges(prev => ({ ...prev, [questionId]: false }));
-      toast.success('התשובה נשלחה בהצלחה');
+      toast.success('התשובה נשלחה בהצלחה', {
+        description: 'התשובה נשמרה עבור כל חברי הקבוצה',
+      });
     } catch (error) {
       toast.error('שגיאה בשליחת התשובה');
     }
