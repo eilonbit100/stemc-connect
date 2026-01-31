@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 
-export type MaxMood = 'default' | 'excited' | 'cool' | 'sleepy';
+export type MaxMood = 'default' | 'excited' | 'cool' | 'sleepy' | 'thinking' | 'happy' | 'confused' | 'proud';
 
 export interface MaxMessage {
   id: string;

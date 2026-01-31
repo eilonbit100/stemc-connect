@@ -4,11 +4,15 @@ import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { cn } from '@/lib/utils';
 import { RTLText } from '@/components/shared/RTLText';
 
-// Import mood images (4 moods only)
+// Import mood images (8 moods)
 import maxDefault from '@/assets/max-moods/default.png';
 import maxExcited from '@/assets/max-moods/excited.png';
 import maxCool from '@/assets/max-moods/cool.png';
 import maxSleepy from '@/assets/max-moods/sleepy.png';
+import maxThinking from '@/assets/max-moods/thinking.png';
+import maxHappy from '@/assets/max-moods/happy.png';
+import maxConfused from '@/assets/max-moods/confused.png';
+import maxProud from '@/assets/max-moods/proud.png';
 
 // Map moods to their images
 const moodImages: Record<MaxMood, string> = {
@@ -16,6 +20,10 @@ const moodImages: Record<MaxMood, string> = {
   excited: maxExcited,   // מתרגש - קורץ עם אגודל
   cool: maxCool,         // מגניב עם משקפיים
   sleepy: maxSleepy,     // ישנוני/עייף
+  thinking: maxThinking, // חושב - יד על הסנטר
+  happy: maxHappy,       // שמח מאוד - חיוך גדול
+  confused: maxConfused, // מבולבל - מגרד ראש
+  proud: maxProud,       // גאה - אגודלים למעלה
 };
 
 export function MaxAvatar() {
