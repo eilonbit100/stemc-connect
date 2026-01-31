@@ -4,7 +4,7 @@ import { useMax, MaxMood } from '@/contexts/MaxContext';
 import { cn } from '@/lib/utils';
 import { RTLText } from '@/components/shared/RTLText';
 
-// Import mood images (8 moods)
+// Import mood images (9 moods)
 import maxDefault from '@/assets/max-moods/default.png';
 import maxExcited from '@/assets/max-moods/excited.png';
 import maxCool from '@/assets/max-moods/cool.png';
@@ -13,17 +13,19 @@ import maxThinking from '@/assets/max-moods/thinking.png';
 import maxHappy from '@/assets/max-moods/happy.png';
 import maxConfused from '@/assets/max-moods/confused.png';
 import maxProud from '@/assets/max-moods/proud.png';
+import maxSad from '@/assets/max-moods/sad.png';
 
 // Map moods to their images
 const moodImages: Record<MaxMood, string> = {
-  default: maxDefault,   // ברירת מחדל - חיוך עדין
-  excited: maxExcited,   // מתרגש - קורץ עם אגודל
-  cool: maxCool,         // מגניב עם משקפיים
-  sleepy: maxSleepy,     // ישנוני/עייף
-  thinking: maxThinking, // חושב - יד על הסנטר
-  happy: maxHappy,       // שמח מאוד - חיוך גדול
-  confused: maxConfused, // מבולבל - מגרד ראש
-  proud: maxProud,       // גאה - אגודלים למעלה
+  default: maxDefault,   // ברירת מחדל - חיוך עדין וידידותי
+  excited: maxExcited,   // מתרגש - מצביע עם טלפון ואגודל
+  cool: maxCool,         // מגניב עם משקפיים ואגודל
+  sleepy: maxSleepy,     // ישנוני - מפהק עם Zzz
+  thinking: maxThinking, // חושב - מגרד ראש
+  happy: maxHappy,       // שמח מאוד - צוחק עם שני אגודלים
+  confused: maxConfused, // מבולבל/מופתע
+  proud: maxProud,       // גאה - קורץ עם סימן שלום
+  sad: maxSad,           // עצוב/מודאג
 };
 
 export function MaxAvatar() {

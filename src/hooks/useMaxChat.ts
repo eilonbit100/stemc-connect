@@ -107,7 +107,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'שגיאה בקבלת עזרה ממקס';
       setError(message);
-      setMood('sleepy'); // Use sleepy instead of sad
+      setMood('sad'); // Use sad mood for errors
       setTimeout(() => setMood('default'), 3000);
       toast.error(message);
       return null;
@@ -167,7 +167,7 @@ export function useMaxChat(options?: UseMaxChatOptions) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'שגיאה בשיחה עם מקס';
       setError(message);
-      setMood('sleepy'); // Use sleepy for errors
+      setMood('sad'); // Use sad mood for errors
       setTimeout(() => setMood('default'), 3000);
       toast.error(message);
       return null;
