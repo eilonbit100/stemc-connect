@@ -1,174 +1,114 @@
 
-
-# שיתוף תשובות ברמת הקבוצה - כאשר חבר אחד שולח, כולם מקבלים
+# הוספת מצבי רוח נוספים למקס עם תאימות לעיגול הצף
 
 ## סקירה
 
-כרגע כל תלמיד יוצר תשובה נפרדת משלו. הדרישה: כאשר חבר קבוצה אחד שולח תשובה, התשובה תירשם **לכל חברי הקבוצה** כמוגשת.
+הוספת 4 מצבי רוח חדשים למקס (thinking, happy, confused, proud) תוך שמירה על תאימות מלאה לעיגול הצף. סה"כ יהיו 8 מצבי רוח.
 
-## מצב נוכחי לעומת דרוש
+## מצבי רוח
 
-| היבט | מצב נוכחי | מצב דרוש |
-|------|-----------|----------|
-| שמירת תשובה | כל תלמיד שומר לעצמו | כל תלמיד שומר לעצמו (ללא שינוי) |
-| **שליחת תשובה** | נשלח רק עבור התלמיד ששלח | **נשלח עבור כל חברי הקבוצה** |
-| הצגת תוכן | רואים תשובות של חברי קבוצה | ללא שינוי |
-| התקדמות | מבוססת על תשובות קבוצה | ללא שינוי (כבר עובד) |
+| מצב רוח | תיאור | שימוש |
+|---------|-------|-------|
+| default | ברירת מחדל - חיוך עדין | מצב רגיל |
+| excited | מתרגש - קורץ עם אגודל | תשובה מוצלחת |
+| cool | מגניב עם משקפיים | כשעוצר עזרה |
+| sleepy | ישנוני/עייף | שגיאות, לא זמין |
+| **thinking** (חדש) | חושב - יד על הסנטר | בזמן עיבוד שאלה |
+| **happy** (חדש) | שמח מאוד - חיוך גדול | תגובה חיובית |
+| **confused** (חדש) | מבולבל - מגרד ראש | צריך הבהרה |
+| **proud** (חדש) | גאה - אגודלים למעלה | משימה הושלמה |
 
-## הפתרון
+## הנחיות לתמונות
 
-### גישה: Database Trigger
-
-כאשר תשובה עוברת לסטטוס `submitted`, trigger בדאטאבייס יעבור על כל חברי הקבוצה ויעדכן/יצור להם תשובות זהות עם אותו תוכן וסטטוס.
-
-### יתרונות הגישה
-- אטומיות - כל העדכונים מתבצעים בטרנזקציה אחת
-- אין צורך בשינויים מרובים ב-Frontend
-- עובד גם אם התלמיד משתמש במכשירים שונים
-- עקביות מובטחת
+על פי הסגנון הקיים בפרויקט, התמונות צריכות להיות:
+- **סגנון**: 3D Pixar
+- **קומפוזיציה**: הדמות ממלאה את רוב הפריים
+- **יחס**: 1:1 (ריבוע) - מומלץ 512x512 או 1024x1024 פיקסלים
+- **מיקום**: הפנים באמצע התמונה
+- **מחוות**: ידיים/אצבעות בתוך גבולות המסגרת (לא חתוכות)
+- **רקע**: שקוף או צבע אחיד בהיר
+- **CSS**: משתמשים ב-`object-cover object-center` להצגה
 
 ## שינויים
 
-| פעולה | סוג | תיאור |
-|-------|-----|-------|
-| יצירת פונקציה | Database | `sync_answer_to_group_members()` - מסנכרנת תשובה לכל חברי הקבוצה |
-| יצירת Trigger | Database | מופעל כאשר `status` משתנה ל-`submitted` |
-| עדכון | `useAnswers.ts` | invalidate קוארי לאחר submit כדי לרענן UI |
+| פעולה | קובץ/תיקייה | תיאור |
+|-------|-------------|-------|
+| יצירת תמונות | `src/assets/max-moods/` | 4 תמונות חדשות (thinking.png, happy.png, confused.png, proud.png) |
+| עדכון | `src/contexts/MaxContext.tsx` | הרחבת הטיפוס MaxMood |
+| עדכון | `src/components/max/MaxAvatar.tsx` | הוספת מיפוי לתמונות החדשות |
+| עדכון | `src/components/max/MaxChatPanel.tsx` | עדכון מיפוי התמונות |
+| עדכון | `src/hooks/useMaxChat.ts` | שימוש במצבי רוח חדשים בהתאם לסיטואציה |
 
 ## פרטים טכניים
 
-### 1. פונקציית סנכרון (Database Function)
-
-```sql
-CREATE OR REPLACE FUNCTION sync_answer_to_group_members()
-RETURNS TRIGGER AS $$
-DECLARE
-  member_id uuid;
-  submitter_class_id uuid;
-  submitter_group_number integer;
-BEGIN
-  -- Only trigger when status changes to 'submitted'
-  IF NEW.status = 'submitted' AND (OLD.status IS NULL OR OLD.status != 'submitted') THEN
-    
-    -- Get the submitter's class and group
-    SELECT class_id, group_number 
-    INTO submitter_class_id, submitter_group_number
-    FROM profiles 
-    WHERE user_id = NEW.student_id;
-    
-    -- Only proceed if the submitter is in a group
-    IF submitter_group_number IS NOT NULL AND submitter_class_id IS NOT NULL THEN
-      
-      -- Loop through all group members (excluding the submitter)
-      FOR member_id IN 
-        SELECT user_id 
-        FROM profiles 
-        WHERE class_id = submitter_class_id 
-          AND group_number = submitter_group_number 
-          AND is_active = true 
-          AND user_id != NEW.student_id
-      LOOP
-        -- Insert or update answer for this group member
-        INSERT INTO answers (
-          student_id,
-          question_id,
-          task_id,
-          task_group_id,
-          student_note,
-          status,
-          submitted_at
-        ) VALUES (
-          member_id,
-          NEW.question_id,
-          NEW.task_id,
-          NEW.task_group_id,
-          NEW.student_note,
-          'submitted',
-          NEW.submitted_at
-        )
-        ON CONFLICT (student_id, question_id) 
-        DO UPDATE SET
-          student_note = EXCLUDED.student_note,
-          status = 'submitted',
-          submitted_at = EXCLUDED.submitted_at,
-          updated_at = now()
-        WHERE answers.status IN ('draft', 'returned');
-        -- Don't overwrite if already submitted/approved
-        
-      END LOOP;
-    END IF;
-  END IF;
-  
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
-
-### 2. יצירת Trigger
-
-```sql
-CREATE TRIGGER sync_answer_to_group_trigger
-  AFTER UPDATE OF status ON answers
-  FOR EACH ROW
-  WHEN (NEW.status = 'submitted' AND OLD.status != 'submitted')
-  EXECUTE FUNCTION sync_answer_to_group_members();
-
--- Also trigger on INSERT with submitted status
-CREATE TRIGGER sync_answer_to_group_on_insert_trigger
-  AFTER INSERT ON answers
-  FOR EACH ROW
-  WHEN (NEW.status = 'submitted')
-  EXECUTE FUNCTION sync_answer_to_group_members();
-```
-
-### 3. הוספת UNIQUE CONSTRAINT (אם לא קיים)
-
-```sql
--- Ensure unique combination of student_id and question_id
-ALTER TABLE answers 
-ADD CONSTRAINT answers_student_question_unique 
-UNIQUE (student_id, question_id);
-```
-
-### 4. עדכון Frontend (אופציונלי - לשיפור UX)
-
-הוספת הודעה ל-UI שמסבירה שהתשובה נשלחה עבור כל הקבוצה:
+### 1. עדכון MaxMood Type
 
 ```typescript
-// בקובץ TaskGroupQuestionView.tsx ו-SubmissionForm.tsx
-toast.success('התשובה נשלחה בהצלחה', { 
-  description: 'התשובה נשמרה עבור כל חברי הקבוצה' 
-});
+// src/contexts/MaxContext.tsx
+export type MaxMood = 
+  | 'default' 
+  | 'excited' 
+  | 'cool' 
+  | 'sleepy'
+  | 'thinking'   // חדש
+  | 'happy'      // חדש
+  | 'confused'   // חדש
+  | 'proud';     // חדש
 ```
 
-## זרימת העבודה
+### 2. מיפוי תמונות חדש
 
-```text
-תלמיד A לוחץ "שלח"
-         ↓
-    answers.status = 'submitted'
-         ↓
-    Trigger מופעל
-         ↓
-    ┌────────────────────────────────────┐
-    │ לכל חבר בקבוצה (B, C, D...):       │
-    │   • אם אין תשובה - יוצר חדשה       │
-    │   • אם יש טיוטה - מעדכן לsubmitted │
-    │   • אם כבר submitted - לא נוגע    │
-    └────────────────────────────────────┘
-         ↓
-    כל חברי הקבוצה רואים את השאלה כ"נשלחה"
+```typescript
+// src/components/max/MaxAvatar.tsx & MaxChatPanel.tsx
+import maxThinking from '@/assets/max-moods/thinking.png';
+import maxHappy from '@/assets/max-moods/happy.png';
+import maxConfused from '@/assets/max-moods/confused.png';
+import maxProud from '@/assets/max-moods/proud.png';
+
+const moodImages: Record<MaxMood, string> = {
+  default: maxDefault,
+  excited: maxExcited,
+  cool: maxCool,
+  sleepy: maxSleepy,
+  thinking: maxThinking,
+  happy: maxHappy,
+  confused: maxConfused,
+  proud: maxProud,
+};
 ```
 
-## שיקולים חשובים
+### 3. שימוש במצבי רוח בקוד
 
-1. **לא לדרוס תשובות שכבר נשלחו/אושרו** - אם חבר קבוצה כבר שלח תשובה או שהתשובה שלו אושרה, לא נדרוס
-2. **העתקת קבצים** - הקבצים שהועלו יהיו משויכים לתשובה המקורית. חברי הקבוצה יראו אותם דרך ה-RLS הקיים
-3. **רטרואקטיביות** - הפתרון יחול רק על שליחות חדשות, לא על תשובות שכבר נשלחו בעבר
+```typescript
+// src/hooks/useMaxChat.ts - דוגמאות לשימוש
 
-## תוצאה צפויה
+// בזמן טעינה - חושב
+setMood('thinking');
 
-- כאשר דני אברהם ישלח תשובה, היא תיווצר/תתעדכן אוטומטית גם עבור אגמון לוי ושאר חברי הקבוצה
-- כל חברי הקבוצה יראו את אותו תוכן ואותו סטטוס
-- ספירת ההתקדמות תראה "1/3 הושלמו" לכל חברי הקבוצה
+// תשובה מוצלחת - שמח
+setMood('happy');
+setTimeout(() => setMood('default'), 3000);
 
+// משימה הושלמה - גאה
+if (data.should_stop) {
+  setMood('proud');
+}
+
+// צריך הבהרה - מבולבל
+if (data.suggest_group_chat) {
+  setMood('confused');
+}
+```
+
+## תמונות נדרשות
+
+יש להעלות 4 קבצי PNG לתיקייה `src/assets/max-moods/`:
+
+1. **thinking.png** - מקס חושב (יד על הסנטר, מבט מהורהר)
+2. **happy.png** - מקס שמח מאוד (חיוך רחב, עיניים מחייכות)
+3. **confused.png** - מקס מבולבל (מגרד ראש, מבט תוהה)
+4. **proud.png** - מקס גאה (אגודלים למעלה, חיוך גאה)
+
+## תזכורת חשובה
+
+לאחר אישור התוכנית, יש להעלות את התמונות לתיקייה `src/assets/max-moods/` לפני ביצוע שינויי הקוד.
