@@ -1,95 +1,174 @@
 
 
-# תיקון אחידות תמונות האווטאר של מקס
+# שיתוף תשובות ברמת הקבוצה - כאשר חבר אחד שולח, כולם מקבלים
 
 ## סקירה
 
-התמונות של מקס לא מוצגות באופן אחיד בעיגול - יש בעיות של מרכוז, קנה מידה, וחיתוך שונה. התיקון יכלול שינויי CSS ושיפור אנימציות המעבר.
+כרגע כל תלמיד יוצר תשובה נפרדת משלו. הדרישה: כאשר חבר קבוצה אחד שולח תשובה, התשובה תירשם **לכל חברי הקבוצה** כמוגשת.
 
-## בעיות שזוהו
+## מצב נוכחי לעומת דרוש
 
-| בעיה | מיקום | תיאור |
-|------|-------|-------|
-| object-contain | MaxAvatar.tsx:126 | משאיר שטח ריק במקום למלא את העיגול |
-| object-bottom | כל המיקומים | גורם לחוסר מרכוז - הפנים לא במרכז |
-| PopLayout mode | MaxAvatar.tsx:114 | עלול לגרום לקפיצות במעבר בין תמונות |
-| חוסר עקביות | MaxChatPanel.tsx | אותו סגנון משוכפל ב-4 מקומות שונים |
+| היבט | מצב נוכחי | מצב דרוש |
+|------|-----------|----------|
+| שמירת תשובה | כל תלמיד שומר לעצמו | כל תלמיד שומר לעצמו (ללא שינוי) |
+| **שליחת תשובה** | נשלח רק עבור התלמיד ששלח | **נשלח עבור כל חברי הקבוצה** |
+| הצגת תוכן | רואים תשובות של חברי קבוצה | ללא שינוי |
+| התקדמות | מבוססת על תשובות קבוצה | ללא שינוי (כבר עובד) |
 
 ## הפתרון
 
-### שינוי 1: MaxAvatar.tsx
-- שינוי מ-`object-contain object-bottom` ל-`object-cover object-center`
-- שינוי AnimatePresence מ-`mode="popLayout"` ל-`mode="wait"` למעבר חלק יותר
-- שיפור אנימציית ה-fade/crossfade
+### גישה: Database Trigger
 
-### שינוי 2: MaxChatPanel.tsx
-- עדכון כל 4 המקומות שמציגים את האווטאר להשתמש ב-`object-cover object-center`
-- יצירת קומפוננטה פנימית `MaxAvatarImage` לשימוש חוזר ועקביות
+כאשר תשובה עוברת לסטטוס `submitted`, trigger בדאטאבייס יעבור על כל חברי הקבוצה ויעדכן/יצור להם תשובות זהות עם אותו תוכן וסטטוס.
+
+### יתרונות הגישה
+- אטומיות - כל העדכונים מתבצעים בטרנזקציה אחת
+- אין צורך בשינויים מרובים ב-Frontend
+- עובד גם אם התלמיד משתמש במכשירים שונים
+- עקביות מובטחת
 
 ## שינויים
 
-| פעולה | קובץ | תיאור |
-|-------|------|-------|
-| עדכון | `src/components/max/MaxAvatar.tsx` | שינוי ל-object-cover object-center ושיפור אנימציה |
-| עדכון | `src/components/max/MaxChatPanel.tsx` | עדכון 4 מקומות לאותו סגנון אחיד |
+| פעולה | סוג | תיאור |
+|-------|-----|-------|
+| יצירת פונקציה | Database | `sync_answer_to_group_members()` - מסנכרנת תשובה לכל חברי הקבוצה |
+| יצירת Trigger | Database | מופעל כאשר `status` משתנה ל-`submitted` |
+| עדכון | `useAnswers.ts` | invalidate קוארי לאחר submit כדי לרענן UI |
 
 ## פרטים טכניים
 
-### שינויי CSS
-```css
-/* לפני */
-className="w-full h-full object-contain object-bottom absolute inset-0"
+### 1. פונקציית סנכרון (Database Function)
 
-/* אחרי */
-className="w-full h-full object-cover object-center absolute inset-0"
+```sql
+CREATE OR REPLACE FUNCTION sync_answer_to_group_members()
+RETURNS TRIGGER AS $$
+DECLARE
+  member_id uuid;
+  submitter_class_id uuid;
+  submitter_group_number integer;
+BEGIN
+  -- Only trigger when status changes to 'submitted'
+  IF NEW.status = 'submitted' AND (OLD.status IS NULL OR OLD.status != 'submitted') THEN
+    
+    -- Get the submitter's class and group
+    SELECT class_id, group_number 
+    INTO submitter_class_id, submitter_group_number
+    FROM profiles 
+    WHERE user_id = NEW.student_id;
+    
+    -- Only proceed if the submitter is in a group
+    IF submitter_group_number IS NOT NULL AND submitter_class_id IS NOT NULL THEN
+      
+      -- Loop through all group members (excluding the submitter)
+      FOR member_id IN 
+        SELECT user_id 
+        FROM profiles 
+        WHERE class_id = submitter_class_id 
+          AND group_number = submitter_group_number 
+          AND is_active = true 
+          AND user_id != NEW.student_id
+      LOOP
+        -- Insert or update answer for this group member
+        INSERT INTO answers (
+          student_id,
+          question_id,
+          task_id,
+          task_group_id,
+          student_note,
+          status,
+          submitted_at
+        ) VALUES (
+          member_id,
+          NEW.question_id,
+          NEW.task_id,
+          NEW.task_group_id,
+          NEW.student_note,
+          'submitted',
+          NEW.submitted_at
+        )
+        ON CONFLICT (student_id, question_id) 
+        DO UPDATE SET
+          student_note = EXCLUDED.student_note,
+          status = 'submitted',
+          submitted_at = EXCLUDED.submitted_at,
+          updated_at = now()
+        WHERE answers.status IN ('draft', 'returned');
+        -- Don't overwrite if already submitted/approved
+        
+      END LOOP;
+    END IF;
+  END IF;
+  
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 ```
 
-### שיפור אנימציות
+### 2. יצירת Trigger
+
+```sql
+CREATE TRIGGER sync_answer_to_group_trigger
+  AFTER UPDATE OF status ON answers
+  FOR EACH ROW
+  WHEN (NEW.status = 'submitted' AND OLD.status != 'submitted')
+  EXECUTE FUNCTION sync_answer_to_group_members();
+
+-- Also trigger on INSERT with submitted status
+CREATE TRIGGER sync_answer_to_group_on_insert_trigger
+  AFTER INSERT ON answers
+  FOR EACH ROW
+  WHEN (NEW.status = 'submitted')
+  EXECUTE FUNCTION sync_answer_to_group_members();
+```
+
+### 3. הוספת UNIQUE CONSTRAINT (אם לא קיים)
+
+```sql
+-- Ensure unique combination of student_id and question_id
+ALTER TABLE answers 
+ADD CONSTRAINT answers_student_question_unique 
+UNIQUE (student_id, question_id);
+```
+
+### 4. עדכון Frontend (אופציונלי - לשיפור UX)
+
+הוספת הודעה ל-UI שמסבירה שהתשובה נשלחה עבור כל הקבוצה:
+
 ```typescript
-/* לפני - קפיצות במעבר */
-<AnimatePresence mode="popLayout" initial={false}>
-  <motion.img 
-    initial={{ opacity: 0, scale: 0.9 }}
-    exit={{ opacity: 0, scale: 1.1 }}
-
-/* אחרי - crossfade חלק */
-<AnimatePresence mode="sync" initial={false}>
-  <motion.img 
-    initial={{ opacity: 0 }}
-    exit={{ opacity: 0 }}
+// בקובץ TaskGroupQuestionView.tsx ו-SubmissionForm.tsx
+toast.success('התשובה נשלחה בהצלחה', { 
+  description: 'התשובה נשמרה עבור כל חברי הקבוצה' 
+});
 ```
 
-### קומפוננטה לשימוש חוזר ב-MaxChatPanel
-```typescript
-const MaxAvatarImage = ({ size = "md" }: { size?: "sm" | "md" | "lg" }) => {
-  const sizeClasses = {
-    sm: "w-8 h-8",
-    md: "w-10 h-10",
-    lg: "w-20 h-20"
-  };
-  return (
-    <div className={`${sizeClasses[size]} rounded-full overflow-hidden border border-primary/20`}>
-      <img 
-        src={avatarImage} 
-        alt="מקס" 
-        className="w-full h-full object-cover object-center"
-      />
-    </div>
-  );
-};
+## זרימת העבודה
+
+```text
+תלמיד A לוחץ "שלח"
+         ↓
+    answers.status = 'submitted'
+         ↓
+    Trigger מופעל
+         ↓
+    ┌────────────────────────────────────┐
+    │ לכל חבר בקבוצה (B, C, D...):       │
+    │   • אם אין תשובה - יוצר חדשה       │
+    │   • אם יש טיוטה - מעדכן לsubmitted │
+    │   • אם כבר submitted - לא נוגע    │
+    └────────────────────────────────────┘
+         ↓
+    כל חברי הקבוצה רואים את השאלה כ"נשלחה"
 ```
 
-## מיקומי עדכון ב-MaxChatPanel
+## שיקולים חשובים
 
-1. **כותרת הפאנל** (שורה 126-128) - `w-10 h-10`
-2. **מצב ריק** (שורה 170-172) - `w-20 h-20`
-3. **הודעות מקס** (שורה 206-208) - `w-8 h-8`
-4. **אינדיקטור טעינה** (שורה 235-237) - `w-8 h-8`
+1. **לא לדרוס תשובות שכבר נשלחו/אושרו** - אם חבר קבוצה כבר שלח תשובה או שהתשובה שלו אושרה, לא נדרוס
+2. **העתקת קבצים** - הקבצים שהועלו יהיו משויכים לתשובה המקורית. חברי הקבוצה יראו אותם דרך ה-RLS הקיים
+3. **רטרואקטיביות** - הפתרון יחול רק על שליחות חדשות, לא על תשובות שכבר נשלחו בעבר
 
 ## תוצאה צפויה
 
-- כל תמונות מצבי הרוח ימלאו את העיגול במלואו
-- הפנים יהיו ממורכזות תמיד
-- מעבר חלק בין מצבי רוח (fade ללא קפיצות)
-- עקביות מלאה בכל המיקומים בממשק
+- כאשר דני אברהם ישלח תשובה, היא תיווצר/תתעדכן אוטומטית גם עבור אגמון לוי ושאר חברי הקבוצה
+- כל חברי הקבוצה יראו את אותו תוכן ואותו סטטוס
+- ספירת ההתקדמות תראה "1/3 הושלמו" לכל חברי הקבוצה
 
