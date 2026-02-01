@@ -39,8 +39,8 @@ const App = () => (
           <AccessibilityFloatingButton />
           <BrowserRouter>
             <AuthProvider>
-            <Routes>
-            <Route path="/" element={<Index />} />
+              <Routes>
+                <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             
@@ -147,11 +147,11 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </AuthProvider>
-        </BrowserRouter>
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </AuthProvider>
+          </BrowserRouter>
         </MaxProvider>
       </ChatProvider>
     </TooltipProvider>
