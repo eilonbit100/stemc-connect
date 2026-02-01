@@ -60,6 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (ensureError) {
         console.error('Error ensuring profile:', ensureError);
+        // If 401/unauthorized, the user was likely deleted - sign out
+        if (ensureError.message?.includes('401') || ensureError.message?.includes('Unauthorized')) {
+          console.log('User appears to be deleted, signing out...');
+          await supabase.auth.signOut();
+        }
         return null;
       }
 
