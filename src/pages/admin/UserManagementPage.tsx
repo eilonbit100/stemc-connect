@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass, useUpdateUserOpenMode, useResetUserPassword } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass, useUpdateUserOpenMode, useResetUserPassword, useResetGroupAnswers } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,8 @@ import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { MobileStudentCard, MobileTeacherCard } from '@/components/admin/MobileUserCard';
 import { ResetPasswordDialog } from '@/components/admin/ResetPasswordDialog';
-import { ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download, Key } from 'lucide-react';
+import { ResetGroupAnswersDialog } from '@/components/admin/ResetGroupAnswersDialog';
+import { ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download, Key, RotateCcw } from 'lucide-react';
 import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -404,6 +405,10 @@ export default function UserManagementPage() {
   const updateOpenMode = useUpdateUserOpenMode();
   const deleteUser = useDeleteUser();
   const deleteClass = useDeleteClass();
+  const resetGroupAnswers = useResetGroupAnswers();
+  
+  // Demo class name constant
+  const DEMO_CLASS_NAME = 'דמה כנס';
 
   // State for delete confirmation dialogs
   const [deleteUserDialog, setDeleteUserDialog] = useState<{
@@ -447,6 +452,19 @@ export default function UserManagementPage() {
     open: false,
     userId: '',
     userName: ''
+  });
+  
+  // State for reset group answers dialog
+  const [resetGroupDialog, setResetGroupDialog] = useState<{
+    open: boolean;
+    classId: string;
+    className: string;
+    groupNumber: number | null;
+  }>({
+    open: false,
+    classId: '',
+    className: '',
+    groupNumber: null
   });
   
   // State for mobile teacher dialogs
@@ -777,6 +795,9 @@ export default function UserManagementPage() {
                       onClassChange={(userId, studentName, currentClassId) => setClassChangeDialog({ open: true, userId, studentName, currentClassId })}
                       onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
                       onResetPassword={(userId, userName) => setPasswordDialog({ open: true, userId, userName })}
+                      onResetGroupAnswers={(classId, className, groupNumber) => setResetGroupDialog({ open: true, classId, className, groupNumber })}
+                      isDemoClass={cls.name === DEMO_CLASS_NAME}
+                      className={cls.name}
                     />
                   ))
                 )}
@@ -881,6 +902,17 @@ export default function UserManagementPage() {
                                   <span className="text-sm ml-2">🎓</span>
                                   שנה כיתה
                                 </DropdownMenuItem>
+                                {cls.name === DEMO_CLASS_NAME && student.group_number && (
+                                  <DropdownMenuItem onClick={() => setResetGroupDialog({
+                                    open: true,
+                                    classId: cls.id,
+                                    className: cls.name,
+                                    groupNumber: student.group_number
+                                  })}>
+                                    <RotateCcw className="h-4 w-4 ml-2" />
+                                    איפוס שאלות הקבוצה
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem onClick={() => setDeleteUserDialog({
                           open: true,
                           userId: student.user_id,
@@ -1100,6 +1132,25 @@ export default function UserManagementPage() {
           onOpenChange={(open) => !open && setPasswordDialog({ ...passwordDialog, open: false })}
           userId={passwordDialog.userId}
           userName={passwordDialog.userName}
+        />
+
+        {/* Reset Group Answers Dialog */}
+        <ResetGroupAnswersDialog
+          open={resetGroupDialog.open}
+          onOpenChange={(open) => !open && setResetGroupDialog({ ...resetGroupDialog, open: false })}
+          groupNumber={resetGroupDialog.groupNumber}
+          className={resetGroupDialog.className}
+          onConfirm={() => {
+            if (resetGroupDialog.classId && resetGroupDialog.groupNumber) {
+              resetGroupAnswers.mutate(
+                { classId: resetGroupDialog.classId, groupNumber: resetGroupDialog.groupNumber },
+                {
+                  onSuccess: () => setResetGroupDialog({ open: false, classId: '', className: '', groupNumber: null }),
+                }
+              );
+            }
+          }}
+          isLoading={resetGroupAnswers.isPending}
         />
       </main>
     </div>;
