@@ -11,6 +11,7 @@ export function isInvalidSessionError(message?: string): boolean {
     lower.includes('unauthorized') ||
     lower.includes('user_not_found') ||
     lower.includes('sub claim') ||
+    lower.includes('non-2xx status code') || // Edge function errors
     message.includes('טוקן') ||
     message.includes('התחבר') ||
     message.includes('להתחבר מחדש')
