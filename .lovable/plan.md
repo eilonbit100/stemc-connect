@@ -1,103 +1,101 @@
 
-# תכנית: הוספת אפשרות שינוי סיסמה למנהלים
+# תכנית: הוספת אפשרות "איפוס שאלות" לכיתת דמה כנס
 
 ## סקירה כללית
-נוסיף למנהלים אפשרות לשנות את הסיסמה של תלמידים ומורים בדף "ניהול משתמשים". האפשרות תופיע בתפריט הפעולות של כל משתמש.
+נוסיף למנהלים אפשרות לאפס את כל התשובות של קבוצה בכיתת "דמה כנס". האפשרות תופיע בתפריט שלוש הנקודות של כל תלמיד בכיתה זו, ותאפס את התשובות של כל חברי הקבוצה שלו.
+
+זה יאפשר הדגמה נקייה של המערכת לקבוצות שונות בכנס.
+
+## מה נמחק באיפוס
+- כל התשובות (answers) של כל חברי הקבוצה באותה כיתה
+- כל הקבצים המצורפים (answer_files) של אותן תשובות
+- הקבצים ב-Storage של Supabase
 
 ## שלבי הביצוע
 
-### שלב 1: יצירת Edge Function חדש
-יצירת פונקציה `reset-user-password` שתשמש לאיפוס סיסמת משתמש:
+### שלב 1: יצירת Edge Function
+יצירת פונקציה `reset-group-answers`:
 
 ```text
-supabase/functions/reset-user-password/index.ts
+supabase/functions/reset-group-answers/index.ts
 ```
 
 הפונקציה תכלול:
 - אימות שהמשתמש הקורא הוא מנהל (admin)
-- קבלת userId וסיסמה חדשה
-- עדכון הסיסמה באמצעות Supabase Admin API
-- עדכון טבלת user_credentials עם הסיסמה החדשה
-- בדיקות אבטחה מלאות
+- קבלת classId ו-groupNumber
+- מציאת כל המשתמשים בקבוצה
+- מחיקת קבצים מ-Storage
+- מחיקת רשומות answer_files
+- מחיקת רשומות answers
+- החזרת מספר הרשומות שנמחקו
 
 ### שלב 2: הוספת Hook ב-useUsers.ts
-הוספת mutation חדש לקריאה לפונקציה:
+הוספת mutation חדש:
 
 ```typescript
-export function useResetUserPassword() {
+export function useResetGroupAnswers() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
-    mutationFn: async ({ userId, newPassword }) => {
+    mutationFn: async ({ classId, groupNumber }) => {
       // קריאה ל-edge function
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      toast.success('הסיסמה עודכנה בהצלחה');
+    onSuccess: (data) => {
+      toast.success(`נמחקו ${data.deletedCount} תשובות בהצלחה`);
     },
     onError: (error) => {
-      toast.error('שגיאה בעדכון הסיסמה');
+      toast.error('שגיאה באיפוס השאלות');
     }
   });
 }
 ```
 
-### שלב 3: יצירת דיאלוג שינוי סיסמה
-יצירת קומפוננטה `ResetPasswordDialog`:
+### שלב 3: יצירת דיאלוג אישור
+יצירת קומפוננטה `ResetGroupAnswersDialog`:
 
 ```text
-src/components/admin/ResetPasswordDialog.tsx
+src/components/admin/ResetGroupAnswersDialog.tsx
 ```
 
 הדיאלוג יכלול:
-- שדה סיסמה חדשה עם אפשרות לראות/להסתיר
-- כפתור ליצירת סיסמה אקראית
-- כפתור העתקה ללוח
-- ולידציה (מינימום 6 תווים)
-- אזהרה שהפעולה תשנה את הסיסמה לצמיתות
+- אזהרה ברורה שהפעולה בלתי הפיכה
+- מידע על מספר הקבוצה והכיתה
+- כפתורי אישור וביטול
 
 ### שלב 4: עדכון UserManagementPage.tsx
-הוספת אופציה לתפריט הפעולות:
+הוספת אופציה לתפריט **רק לתלמידים בכיתת "דמה כנס"**:
 
-**לתלמידים (בטבלה ובכרטיסים):**
 ```typescript
-<DropdownMenuItem onClick={() => openPasswordDialog(student)}>
-  <Key className="h-4 w-4 ml-2" />
-  שנה סיסמה
-</DropdownMenuItem>
-```
-
-**למורים ומנהלים (בטבלה ובכרטיסים):**
-```typescript
-<DropdownMenuItem onClick={() => openPasswordDialog(teacher)}>
-  <Key className="h-4 w-4 ml-2" />
-  שנה סיסמה
-</DropdownMenuItem>
+{isDemoClass && student.group_number && (
+  <DropdownMenuItem onClick={() => openResetDialog(student)}>
+    <RotateCcw className="h-4 w-4 ml-2" />
+    איפוס שאלות הקבוצה
+  </DropdownMenuItem>
+)}
 ```
 
 ### שלב 5: עדכון MobileUserCard.tsx
-הוספת אותה אפשרות לתפריטים המובייליים:
-- MobileStudentCard - הוספת "שנה סיסמה" לתפריט
-- MobileTeacherCard - הוספת "שנה סיסמה" לתפריט
+הוספת אותה אפשרות לתפריט המובייל:
+- הוספת prop חדש `onResetGroupAnswers`
+- הוספת אופציה לתפריט כאשר זה כיתת דמה
 
 ## עיצוב הדיאלוג
 
 ```text
 ┌─────────────────────────────────────────┐
-│         שינוי סיסמה - {שם משתמש}         │
+│      ⚠️ איפוס שאלות קבוצה {מספר}       │
 │─────────────────────────────────────────│
 │                                         │
-│  סיסמה חדשה:                            │
-│  ┌────────────────────────────┐ [👁️]    │
-│  │ ●●●●●●●●                   │         │
-│  └────────────────────────────┘         │
+│  פעולה זו תמחק את כל התשובות של         │
+│  קבוצה 501 בכיתת "דמה כנס":            │
 │                                         │
-│  [🎲 צור סיסמה אקראית]  [📋 העתק]      │
+│  • כל התשובות שהוגשו                    │
+│  • כל הקבצים המצורפים                   │
+│  • טיוטות שלא הוגשו                     │
 │                                         │
-│  ⚠️ הסיסמה החדשה תחליף את הסיסמה       │
-│     הנוכחית לצמיתות                     │
+│  ⚠️ הפעולה בלתי הפיכה!                  │
 │                                         │
-│         [ביטול]  [שמור סיסמה]           │
+│         [ביטול]  [אפס שאלות]            │
 └─────────────────────────────────────────┘
 ```
 
@@ -105,42 +103,71 @@ src/components/admin/ResetPasswordDialog.tsx
 
 ### מבנה ה-Edge Function
 ```typescript
-// reset-user-password/index.ts
 Deno.serve(async (req) => {
   // CORS handling
   // Auth verification - must be admin
-  // Parse body: { userId, newPassword }
-  // Validate password (min 6 chars)
-  // Update auth.users via admin API
-  // Update user_credentials table
-  // Return success/error
+  // Parse body: { classId, groupNumber }
+  
+  // Find all students in the group
+  const { data: students } = await supabaseAdmin
+    .from('profiles')
+    .select('user_id')
+    .eq('class_id', classId)
+    .eq('group_number', groupNumber);
+  
+  const studentIds = students.map(s => s.user_id);
+  
+  // Get answer IDs to delete
+  const { data: answers } = await supabaseAdmin
+    .from('answers')
+    .select('id')
+    .in('student_id', studentIds);
+  
+  // Get files to delete from storage
+  const { data: files } = await supabaseAdmin
+    .from('answer_files')
+    .select('file_url')
+    .in('answer_id', answers.map(a => a.id));
+  
+  // Delete files from storage
+  await supabaseAdmin.storage
+    .from('submissions')
+    .remove(files.map(f => f.file_url));
+  
+  // Delete answer_files
+  await supabaseAdmin
+    .from('answer_files')
+    .delete()
+    .in('answer_id', answers.map(a => a.id));
+  
+  // Delete answers
+  await supabaseAdmin
+    .from('answers')
+    .delete()
+    .in('student_id', studentIds);
+  
+  return { deletedCount: answers.length };
 });
 ```
 
 ### אבטחה
-- רק מנהלים יכולים לשנות סיסמאות
+- רק מנהלים יכולים לבצע איפוס
 - בדיקת token בכל קריאה
-- לא ניתן לשנות את הסיסמה של עצמך (למניעת טעויות)
-- הסיסמה נשמרת גם ב-user_credentials לצפייה עתידית
+- האפשרות מוצגת רק בכיתת "דמה כנס"
+- דיאלוג אישור מונע טעויות
 
-### יצירת סיסמה אקראית
+### זיהוי כיתת "דמה כנס"
 ```typescript
-function generateRandomPassword(): string {
-  const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
-  let password = '';
-  for (let i = 0; i < 8; i++) {
-    password += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return password;
-}
+const DEMO_CLASS_NAME = 'דמה כנס';
+const isDemoClass = className === DEMO_CLASS_NAME;
 ```
 
 ## קבצים שישתנו
 
 | קובץ | שינוי |
 |------|-------|
-| `supabase/functions/reset-user-password/index.ts` | יצירה חדשה |
-| `src/hooks/useUsers.ts` | הוספת useResetUserPassword |
-| `src/components/admin/ResetPasswordDialog.tsx` | יצירה חדשה |
-| `src/pages/admin/UserManagementPage.tsx` | הוספת דיאלוג וקריאות |
-| `src/components/admin/MobileUserCard.tsx` | הוספת אופציה לתפריט |
+| `supabase/functions/reset-group-answers/index.ts` | יצירה חדשה |
+| `src/hooks/useUsers.ts` | הוספת useResetGroupAnswers |
+| `src/components/admin/ResetGroupAnswersDialog.tsx` | יצירה חדשה |
+| `src/pages/admin/UserManagementPage.tsx` | הוספת דיאלוג ואופציה בתפריט |
+| `src/components/admin/MobileUserCard.tsx` | הוספת אופציה לתפריט מובייל |
