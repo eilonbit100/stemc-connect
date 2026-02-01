@@ -64,7 +64,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (ensureError) {
         console.error('Error ensuring profile:', ensureError);
         // If token is invalid / user deleted, force logout + redirect to login.
-        if (isInvalidSessionError(ensureError.message)) {
+        // Check both message and error name for FunctionsHttpError
+        const errorMessage = ensureError.message || '';
+        const isSessionError = isInvalidSessionError(errorMessage) || 
+          ensureError.name === 'FunctionsHttpError';
+        
+        if (isSessionError) {
           toast.error('הסשן פג תוקף', {
             description: 'החשבון לא זמין (ייתכן שנמחק). יש להתחבר מחדש.',
           });
