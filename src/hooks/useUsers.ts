@@ -401,3 +401,44 @@ export function useDeleteClass() {
     },
   });
 }
+
+export function useResetUserPassword() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      newPassword,
+    }: {
+      userId: string;
+      newPassword: string;
+    }) => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error('No access token available');
+      }
+
+      const { data, error } = await supabase.functions.invoke('reset-user-password', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: { userId, newPassword },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      return { userId };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success('הסיסמה עודכנה בהצלחה');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'שגיאה בעדכון הסיסמה');
+      console.error('Reset password error:', error);
+    },
+  });
+}
