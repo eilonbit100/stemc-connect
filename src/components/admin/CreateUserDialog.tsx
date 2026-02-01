@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,53 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
 
   const queryClient = useQueryClient();
 
+  const handleCreateUserErrorMessage = (message: string) => {
+    const normalized = message || 'שגיאה ביצירת המשתמש';
+
+    if (isInvalidSessionError(normalized)) {
+      toast.error('הסשן פג תוקף', {
+        description: 'אתה מתנתק ותצטרך להתחבר מחדש',
+      });
+      setTimeout(async () => {
+        await supabase.auth.signOut();
+        window.location.href = '/auth';
+      }, 1500);
+      return;
+    }
+
+    if (normalized.includes('כבר קיים')) {
+      toast.error('שם המשתמש כבר קיים במערכת', {
+        description: 'נסה שם משתמש אחר',
+      });
+      return;
+    }
+
+    if (normalized.includes('הרשאה') || normalized.includes('מנהלים')) {
+      toast.error(normalized, {
+        description: 'נדרשת הרשאת מנהל לביצוע פעולה זו',
+      });
+      return;
+    }
+
+    if (normalized.includes('שדות חובה') || normalized.includes('תקין')) {
+      toast.error(normalized);
+      return;
+    }
+
+    if (normalized.includes('שרת')) {
+      toast.error(normalized, {
+        description: 'אם הבעיה נמשכת, פנה לתמיכה',
+      });
+      return;
+    }
+
+    toast.error(normalized);
+  };
+
+  type CreateUserResult =
+    | { ok: true; data: unknown }
+    | { ok: false; error: string };
+
   const createUserMutation = useMutation({
     mutationFn: async (userData: {
       username: string;
@@ -60,90 +108,70 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
       role: AppRole;
       classId?: string;
       groupNumber?: number;
-    }) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('לא מחובר');
+    }): Promise<CreateUserResult> => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return { ok: false, error: 'לא מחובר' };
 
-      const response = await supabase.functions.invoke('create-user', {
-        body: userData,
-      });
+        const response = await supabase.functions.invoke('create-user', {
+          body: userData,
+        });
 
-      // Extract error message from various possible locations
-      let errorMessage: string | null = null;
-      
-      // Case 1: Error in data (success response with error field)
-      if (response.data?.error) {
-        errorMessage = response.data.error;
-      }
-      
-      // Case 2: FunctionsHttpError - error is in response.error with context
-      if (response.error) {
-        // Try to extract from context.body (for non-2xx responses)
-        const contextBody = (response.error as unknown as { context?: { body?: string } })?.context?.body;
-        if (contextBody) {
-          try {
-            const parsed = JSON.parse(contextBody);
-            if (parsed.error) {
-              errorMessage = parsed.error;
-            }
-          } catch {
-            // If can't parse, use the raw body
-            errorMessage = contextBody;
+        // Extract error message from various possible locations
+        let errorMessage: string | null = null;
+
+        // Case 1: error returned in data
+        if (response.data && typeof response.data === 'object' && 'error' in response.data) {
+          const maybeError = (response.data as { error?: unknown }).error;
+          if (typeof maybeError === 'string' && maybeError.trim()) {
+            errorMessage = maybeError;
           }
         }
-        // Fallback to error message
-        if (!errorMessage) {
-          errorMessage = response.error.message || 'שגיאה ביצירת המשתמש';
+
+        // Case 2: non-2xx response: error context body contains JSON { error: ... }
+        if (response.error) {
+          const contextBody = (response.error as unknown as { context?: { body?: string } })?.context?.body;
+          if (contextBody) {
+            try {
+              const parsed = JSON.parse(contextBody);
+              if (parsed?.error && typeof parsed.error === 'string') {
+                errorMessage = parsed.error;
+              }
+            } catch {
+              errorMessage = contextBody;
+            }
+          }
+
+          if (!errorMessage) {
+            errorMessage = response.error.message || 'שגיאה ביצירת המשתמש';
+          }
         }
+
+        if (errorMessage) {
+          return { ok: false, error: errorMessage };
+        }
+
+        return { ok: true, data: response.data };
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : 'שגיאה ביצירת המשתמש';
+        return { ok: false, error: msg };
       }
-      
-      if (errorMessage) {
-        throw new Error(errorMessage);
+    },
+    onSuccess: (result: CreateUserResult) => {
+      if (result.ok === false) {
+        handleCreateUserErrorMessage(result.error);
+        return;
       }
 
-      return response.data;
-    },
-    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       toast.success('המשתמש נוצר בהצלחה!');
       resetForm();
       setOpen(false);
     },
     onError: (error: Error) => {
-      console.error('Create user error:', error);
-      const message = error.message || 'שגיאה ביצירת המשתמש';
-      
-      // Handle 401 - session is invalid, sign out
-      if (isInvalidSessionError(message)) {
-        toast.error('הסשן פג תוקף', {
-          description: 'אתה מתנתק ותצטרך להתחבר מחדש',
-        });
-        // Sign out after a short delay
-        setTimeout(async () => {
-          await supabase.auth.signOut();
-          window.location.href = '/auth';
-        }, 1500);
-        return;
-      }
-      
-      // Determine error type and show appropriate toast
-      if (message.includes('כבר קיים')) {
-        toast.error('שם המשתמש כבר קיים במערכת', {
-          description: 'נסה שם משתמש אחר',
-        });
-      } else if (message.includes('הרשאה') || message.includes('מנהלים')) {
-        toast.error(message, {
-          description: 'נדרשת הרשאת מנהל לביצוע פעולה זו',
-        });
-      } else if (message.includes('שדות חובה') || message.includes('תקין')) {
-        toast.error(message);
-      } else if (message.includes('שרת')) {
-        toast.error(message, {
-          description: 'אם הבעיה נמשכת, פנה לתמיכה',
-        });
-      } else {
-        toast.error(message);
-      }
+      // Safety net: we try not to throw from mutationFn anymore.
+      console.warn('Create user unexpected error:', error);
+      handleCreateUserErrorMessage(error.message || 'שגיאה ביצירת המשתמש');
     },
   });
 
