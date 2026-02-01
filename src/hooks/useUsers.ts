@@ -442,3 +442,44 @@ export function useResetUserPassword() {
     },
   });
 }
+
+export function useResetGroupAnswers() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      classId,
+      groupNumber,
+    }: {
+      classId: string;
+      groupNumber: number;
+    }) => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error('No access token available');
+      }
+
+      const { data, error } = await supabase.functions.invoke('reset-group-answers', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: { classId, groupNumber },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      return data as { deletedCount: number; studentsCount: number; filesDeleted: number };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast.success(`נמחקו ${data.deletedCount} תשובות בהצלחה`);
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'שגיאה באיפוס השאלות');
+      console.error('Reset group answers error:', error);
+    },
+  });
+}

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, UserCheck, UserX, Trash2, Eye, EyeOff, Unlock, Key } from 'lucide-react';
+import { MoreHorizontal, UserCheck, UserX, Trash2, Eye, EyeOff, Unlock, Key, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -58,6 +58,9 @@ interface MobileStudentCardProps {
   onClassChange: (userId: string, studentName: string, currentClassId: string | null) => void;
   onDelete: (userId: string, userName: string) => void;
   onResetPassword: (userId: string, userName: string) => void;
+  onResetGroupAnswers?: (classId: string, className: string, groupNumber: number) => void;
+  isDemoClass?: boolean;
+  className?: string;
 }
 
 export function MobileStudentCard({
@@ -67,7 +70,10 @@ export function MobileStudentCard({
   onOpenModeChange,
   onClassChange,
   onDelete,
-  onResetPassword
+  onResetPassword,
+  onResetGroupAnswers,
+  isDemoClass = false,
+  className = ''
 }: MobileStudentCardProps) {
   return (
     <div className={`bg-gradient-to-br from-card to-muted/20 border border-border/60 rounded-xl p-3.5 space-y-2.5 shadow-sm hover:shadow-md transition-all duration-200 ${!student.is_active ? 'opacity-50' : ''}`}>
@@ -99,6 +105,12 @@ export function MobileStudentCard({
               <DropdownMenuItem onClick={() => onClassChange(student.user_id, student.full_name || 'ללא שם', student.class_id)}>
                 <span className="text-sm ml-2">🎓</span>שנה כיתה
               </DropdownMenuItem>
+              {isDemoClass && student.group_number && student.class_id && onResetGroupAnswers && (
+                <DropdownMenuItem onClick={() => onResetGroupAnswers(student.class_id!, className, student.group_number!)}>
+                  <RotateCcw className="h-4 w-4 ml-2" />
+                  איפוס שאלות הקבוצה
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem 
                 onClick={() => onDelete(student.user_id, student.full_name || 'ללא שם')}
                 className="text-destructive focus:text-destructive"
