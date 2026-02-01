@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, UserCheck, UserX, Trash2, Eye, EyeOff, Unlock } from 'lucide-react';
+import { MoreHorizontal, UserCheck, UserX, Trash2, Eye, EyeOff, Unlock, Key } from 'lucide-react';
 import { useState } from 'react';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -57,6 +57,7 @@ interface MobileStudentCardProps {
   onOpenModeChange: (userId: string, isOpenMode: boolean) => void;
   onClassChange: (userId: string, studentName: string, currentClassId: string | null) => void;
   onDelete: (userId: string, userName: string) => void;
+  onResetPassword: (userId: string, userName: string) => void;
 }
 
 export function MobileStudentCard({
@@ -65,7 +66,8 @@ export function MobileStudentCard({
   onGroupChange,
   onOpenModeChange,
   onClassChange,
-  onDelete
+  onDelete,
+  onResetPassword
 }: MobileStudentCardProps) {
   return (
     <div className={`bg-gradient-to-br from-card to-muted/20 border border-border/60 rounded-xl p-3.5 space-y-2.5 shadow-sm hover:shadow-md transition-all duration-200 ${!student.is_active ? 'opacity-50' : ''}`}>
@@ -83,6 +85,10 @@ export function MobileStudentCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
+              <DropdownMenuItem onClick={() => onResetPassword(student.user_id, student.full_name || 'ללא שם')}>
+                <Key className="h-4 w-4 ml-2" />
+                שנה סיסמה
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onToggleActive(student.user_id, student.is_active)}>
                 {student.is_active ? (
                   <><UserX className="h-4 w-4 ml-2" />השבת משתמש</>
@@ -185,6 +191,7 @@ interface MobileTeacherCardProps {
   onOpenClassDropdown: () => void;
   onOpenTopicsDropdown: () => void;
   onOpenRoleDropdown: () => void;
+  onResetPassword: (userId: string, userName: string) => void;
 }
 
 export function MobileTeacherCard({
@@ -196,7 +203,8 @@ export function MobileTeacherCard({
   onDelete,
   onOpenClassDropdown,
   onOpenTopicsDropdown,
-  onOpenRoleDropdown
+  onOpenRoleDropdown,
+  onResetPassword
 }: MobileTeacherCardProps) {
   return (
     <div className={`bg-gradient-to-br from-card to-muted/20 border border-border/60 rounded-xl p-3.5 space-y-2.5 shadow-sm hover:shadow-md transition-all duration-200 ${!teacher.is_active ? 'opacity-50' : ''}`}>
@@ -219,6 +227,10 @@ export function MobileTeacherCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
+              <DropdownMenuItem onClick={() => onResetPassword(teacher.user_id, teacher.full_name || 'ללא שם')}>
+                <Key className="h-4 w-4 ml-2" />
+                שנה סיסמה
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={onOpenRoleDropdown} disabled={isSelf}>
                 <Badge variant="outline" className="ml-2">תפקיד</Badge>
                 שנה תפקיד

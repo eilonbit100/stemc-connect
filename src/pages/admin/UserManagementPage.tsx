@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass, useUpdateUserOpenMode } from '@/hooks/useUsers';
+import { useUsers, useUpdateUserRole, useUpdateUserClass, useToggleUserActive, useAssignTeacherToClass, useTeacherClasses, useUpdateUserGroup, useDeleteUser, useDeleteClass, useUpdateUserOpenMode, useResetUserPassword } from '@/hooks/useUsers';
 import { useClasses } from '@/hooks/useTeacherSubmissions';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,8 @@ import { CreateClassDialog } from '@/components/admin/CreateClassDialog';
 import { ImportStudentsDialog } from '@/components/admin/ImportStudentsDialog';
 import { ExportStudentsDialog } from '@/components/admin/ExportStudentsDialog';
 import { MobileStudentCard, MobileTeacherCard } from '@/components/admin/MobileUserCard';
-import { ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download } from 'lucide-react';
+import { ResetPasswordDialog } from '@/components/admin/ResetPasswordDialog';
+import { ArrowRight, Search, MoreHorizontal, UserCheck, UserX, Users, BookOpen, AlertTriangle, Trash2, Eye, EyeOff, Unlock, UserPlus, Upload, Download, Key } from 'lucide-react';
 import { LogoutConfirmDialog } from '@/components/shared/LogoutConfirmDialog';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -67,7 +68,8 @@ function TeacherRow({
   onRoleChange,
   onToggleActive,
   onClassToggle,
-  onDeleteUser
+  onDeleteUser,
+  onResetPassword
 }: {
   teacher: any;
   classes: any[];
@@ -76,6 +78,7 @@ function TeacherRow({
   onToggleActive: (userId: string, isActive: boolean) => void;
   onClassToggle: (teacherId: string, classId: string, action: 'add' | 'remove') => void;
   onDeleteUser: (userId: string, userName: string) => void;
+  onResetPassword: (userId: string, userName: string) => void;
 }) {
   const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
   const toggleTopicPermission = useToggleTeacherTopicPermission();
@@ -198,6 +201,10 @@ function TeacherRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="bg-card border shadow-lg z-50">
+            <DropdownMenuItem onClick={() => onResetPassword(teacher.user_id, teacher.full_name || 'ללא שם')}>
+              <Key className="h-4 w-4 ml-2" />
+              שנה סיסמה
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onToggleActive(teacher.user_id, teacher.is_active)} disabled={teacher.user_id === profile?.user_id}>
               {teacher.is_active ? <>
                   <UserX className="h-4 w-4 ml-2" />
@@ -226,7 +233,8 @@ function MobileTeacherCardWrapper({
   onDeleteUser,
   onOpenClassDialog,
   onOpenTopicsDialog,
-  onOpenRoleDialog
+  onOpenRoleDialog,
+  onResetPassword
 }: {
   teacher: any;
   classes: any[];
@@ -236,6 +244,7 @@ function MobileTeacherCardWrapper({
   onOpenClassDialog: (teacherId: string, teacherName: string) => void;
   onOpenTopicsDialog: (teacherId: string, teacherName: string) => void;
   onOpenRoleDialog: (teacherId: string, teacherName: string, currentRole: AppRole) => void;
+  onResetPassword: (userId: string, userName: string) => void;
 }) {
   const { data: topicsWithPermissions } = useTeacherTopicsWithPermissions(teacher.user_id);
   const { data: teacherClassIds } = useTeacherClasses(teacher.user_id);
@@ -253,6 +262,7 @@ function MobileTeacherCardWrapper({
       onOpenClassDropdown={() => onOpenClassDialog(teacher.user_id, teacher.full_name || 'ללא שם')}
       onOpenTopicsDropdown={() => onOpenTopicsDialog(teacher.user_id, teacher.full_name || 'ללא שם')}
       onOpenRoleDropdown={() => onOpenRoleDialog(teacher.user_id, teacher.full_name || 'ללא שם', teacher.role)}
+      onResetPassword={onResetPassword}
     />
   );
 }
@@ -426,6 +436,17 @@ export default function UserManagementPage() {
     userId: '',
     studentName: '',
     currentClassId: null
+  });
+  
+  // State for password reset dialog
+  const [passwordDialog, setPasswordDialog] = useState<{
+    open: boolean;
+    userId: string;
+    userName: string;
+  }>({
+    open: false,
+    userId: '',
+    userName: ''
   });
   
   // State for mobile teacher dialogs
@@ -686,6 +707,7 @@ export default function UserManagementPage() {
                     onOpenRoleDialog={(teacherId, teacherName, currentRole) => setMobileTeacherDialog({
                       open: true, type: 'role', teacherId, teacherName, currentRole
                     })}
+                    onResetPassword={(userId, userName) => setPasswordDialog({ open: true, userId, userName })}
                   />
                 ))
               )}
@@ -719,7 +741,7 @@ export default function UserManagementPage() {
                   open: true,
                   userId,
                   userName
-                })} />)}
+                })} onResetPassword={(userId, userName) => setPasswordDialog({ open: true, userId, userName })} />)}
                 </TableBody>
               </Table>
             </div>
@@ -754,6 +776,7 @@ export default function UserManagementPage() {
                       onOpenModeChange={(userId, isOpenMode) => updateOpenMode.mutate({ userId, isOpenMode })}
                       onClassChange={(userId, studentName, currentClassId) => setClassChangeDialog({ open: true, userId, studentName, currentClassId })}
                       onDelete={(userId, userName) => setDeleteUserDialog({ open: true, userId, userName })}
+                      onResetPassword={(userId, userName) => setPasswordDialog({ open: true, userId, userName })}
                     />
                   ))
                 )}
@@ -836,6 +859,10 @@ export default function UserManagementPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => setPasswordDialog({ open: true, userId: student.user_id, userName: student.full_name || 'ללא שם' })}>
+                                  <Key className="h-4 w-4 ml-2" />
+                                  שנה סיסמה
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleToggleActive(student.user_id, student.is_active)}>
                                   {student.is_active ? <>
                                       <UserX className="h-4 w-4 ml-2" />
@@ -1066,6 +1093,14 @@ export default function UserManagementPage() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Password Reset Dialog */}
+        <ResetPasswordDialog
+          open={passwordDialog.open}
+          onOpenChange={(open) => !open && setPasswordDialog({ ...passwordDialog, open: false })}
+          userId={passwordDialog.userId}
+          userName={passwordDialog.userName}
+        />
       </main>
     </div>;
 }
