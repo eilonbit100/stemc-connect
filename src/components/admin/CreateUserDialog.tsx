@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { UserPlus, Loader2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
+import { isInvalidSessionError } from '@/lib/authErrors';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -88,8 +89,7 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
       const message = error.message || 'שגיאה ביצירת המשתמש';
       
       // Handle 401 - session is invalid, sign out
-      if (message.includes('401') || message.includes('Unauthorized') || 
-          message.includes('טוקן') || message.includes('להתחבר מחדש')) {
+      if (isInvalidSessionError(message)) {
         toast.error('הסשן פג תוקף', {
           description: 'אתה מתנתק ותצטרך להתחבר מחדש',
         });
