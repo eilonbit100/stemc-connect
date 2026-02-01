@@ -68,12 +68,22 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
         body: userData,
       });
 
-      if (response.error) {
-        throw new Error(response.error.message || 'שגיאה ביצירת המשתמש');
-      }
-
+      // Edge function errors: check data.error first (contains the actual error message)
+      // because supabase-js puts the response body in data even for non-2xx
       if (response.data?.error) {
         throw new Error(response.data.error);
+      }
+
+      if (response.error) {
+        // Try to extract error from context if available
+        const contextError = (response.error as unknown as { context?: { body?: string } })?.context?.body;
+        if (contextError) {
+          try {
+            const parsed = JSON.parse(contextError);
+            if (parsed.error) throw new Error(parsed.error);
+          } catch { /* ignore parsing error */ }
+        }
+        throw new Error(response.error.message || 'שגיאה ביצירת המשתמש');
       }
 
       return response.data;
