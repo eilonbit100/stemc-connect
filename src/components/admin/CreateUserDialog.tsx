@@ -68,22 +68,37 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
         body: userData,
       });
 
-      // Edge function errors: check data.error first (contains the actual error message)
-      // because supabase-js puts the response body in data even for non-2xx
+      // Extract error message from various possible locations
+      let errorMessage: string | null = null;
+      
+      // Case 1: Error in data (success response with error field)
       if (response.data?.error) {
-        throw new Error(response.data.error);
+        errorMessage = response.data.error;
       }
-
+      
+      // Case 2: FunctionsHttpError - error is in response.error with context
       if (response.error) {
-        // Try to extract error from context if available
-        const contextError = (response.error as unknown as { context?: { body?: string } })?.context?.body;
-        if (contextError) {
+        // Try to extract from context.body (for non-2xx responses)
+        const contextBody = (response.error as unknown as { context?: { body?: string } })?.context?.body;
+        if (contextBody) {
           try {
-            const parsed = JSON.parse(contextError);
-            if (parsed.error) throw new Error(parsed.error);
-          } catch { /* ignore parsing error */ }
+            const parsed = JSON.parse(contextBody);
+            if (parsed.error) {
+              errorMessage = parsed.error;
+            }
+          } catch {
+            // If can't parse, use the raw body
+            errorMessage = contextBody;
+          }
         }
-        throw new Error(response.error.message || 'שגיאה ביצירת המשתמש');
+        // Fallback to error message
+        if (!errorMessage) {
+          errorMessage = response.error.message || 'שגיאה ביצירת המשתמש';
+        }
+      }
+      
+      if (errorMessage) {
+        throw new Error(errorMessage);
       }
 
       return response.data;
