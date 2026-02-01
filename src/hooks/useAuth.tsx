@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { isInvalidSessionError } from '@/lib/authErrors';
 
 type UserRole = 'admin' | 'teacher' | 'student';
 
@@ -36,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const navigate = useNavigate();
+
   const fetchProfile = async (userId: string): Promise<Profile | null> => {
     try {
       const { data, error } = await supabase
@@ -60,10 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (ensureError) {
         console.error('Error ensuring profile:', ensureError);
-        // If 401/unauthorized, the user was likely deleted - sign out
-        if (ensureError.message?.includes('401') || ensureError.message?.includes('Unauthorized')) {
-          console.log('User appears to be deleted, signing out...');
-          await supabase.auth.signOut();
+        // If token is invalid / user deleted, force logout + redirect to login.
+        if (isInvalidSessionError(ensureError.message)) {
+          toast.error('הסשן פג תוקף', {
+            description: 'החשבון לא זמין (ייתכן שנמחק). יש להתחבר מחדש.',
+          });
+          try {
+            await supabase.auth.signOut();
+          } finally {
+            navigate('/auth', { replace: true });
+          }
         }
         return null;
       }
