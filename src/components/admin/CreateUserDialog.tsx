@@ -87,6 +87,20 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
       console.error('Create user error:', error);
       const message = error.message || 'שגיאה ביצירת המשתמש';
       
+      // Handle 401 - session is invalid, sign out
+      if (message.includes('401') || message.includes('Unauthorized') || 
+          message.includes('טוקן') || message.includes('להתחבר מחדש')) {
+        toast.error('הסשן פג תוקף', {
+          description: 'אתה מתנתק ותצטרך להתחבר מחדש',
+        });
+        // Sign out after a short delay
+        setTimeout(async () => {
+          await supabase.auth.signOut();
+          window.location.href = '/auth';
+        }, 1500);
+        return;
+      }
+      
       // Determine error type and show appropriate toast
       if (message.includes('כבר קיים')) {
         toast.error('שם המשתמש כבר קיים במערכת', {
@@ -95,10 +109,6 @@ export function CreateUserDialog({ classes }: CreateUserDialogProps) {
       } else if (message.includes('הרשאה') || message.includes('מנהלים')) {
         toast.error(message, {
           description: 'נדרשת הרשאת מנהל לביצוע פעולה זו',
-        });
-      } else if (message.includes('טוקן') || message.includes('התחבר')) {
-        toast.error(message, {
-          description: 'נסה לרענן את הדף ולהתחבר מחדש',
         });
       } else if (message.includes('שדות חובה') || message.includes('תקין')) {
         toast.error(message);
