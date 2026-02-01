@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { inferSubmissionContentType, toSafeStorageFileName } from '@/lib/submissionFiles';
-import { useAuth } from './useAuth';
+import { useAuth } from '@/hooks/useAuth';
 
 export type AnswerStatus = 'draft' | 'submitted' | 'waiting_review' | 'returned' | 'approved';
 
