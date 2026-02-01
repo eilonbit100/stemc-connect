@@ -90,6 +90,16 @@ Deno.serve(async (req) => {
 
     console.log('Deleting user:', userId);
 
+    // Clean up user_credentials (may not exist, which is fine)
+    const { error: credError } = await supabaseAdmin
+      .from('user_credentials')
+      .delete()
+      .eq('user_id', userId);
+
+    if (credError) {
+      console.warn('Could not delete user_credentials (may not exist):', credError.message);
+    }
+
     // Delete the user from auth (this will cascade to profiles due to ON DELETE CASCADE)
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId);
 
