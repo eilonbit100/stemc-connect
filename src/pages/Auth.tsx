@@ -11,7 +11,38 @@ import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { FloatingIconsBackground } from '@/components/FloatingIconsBackground';
 
-const usernameSchema = z.string().min(1, 'שם משתמש הוא שדה חובה');
+// Normalize username: trim whitespace and convert to lowercase
+const normalizeUsername = (input: string): string => {
+  return input.trim().replace(/\s+/g, '').toLowerCase();
+};
+
+// Build internal email - handle both username and full email input
+const buildInternalEmail = (input: string): string => {
+  const normalized = normalizeUsername(input);
+  if (normalized.includes('@')) {
+    return normalized;
+  }
+  return `${normalized}@school.local`;
+};
+
+const usernameSchema = z.string()
+  .min(1, 'שם משתמש הוא שדה חובה')
+  .refine(
+    (val) => !/\s/.test(val.trim()),
+    { message: 'שם משתמש לא יכול להכיל רווחים' }
+  )
+  .refine(
+    (val) => {
+      const cleaned = val.trim().replace(/\s+/g, '').toLowerCase();
+      // Allow full email or username with letters, numbers, dots, underscores, hyphens
+      if (cleaned.includes('@')) {
+        return /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(cleaned);
+      }
+      return /^[a-z0-9._-]+$/.test(cleaned);
+    },
+    { message: 'שם משתמש יכול להכיל רק אותיות אנגליות קטנות, מספרים, נקודות, קווים תחתונים ומקפים' }
+  );
+
 const passwordSchema = z.string().min(6, 'הסיסמה חייבת להכיל לפחות 6 תווים');
 
 export default function Auth() {
@@ -89,8 +120,8 @@ export default function Auth() {
     if (!validateForm()) return;
     setLoading(true);
     try {
-      // Convert username to internal email format
-      const internalEmail = `${username.toLowerCase()}@school.local`;
+      // Convert username to internal email format with proper normalization
+      const internalEmail = buildInternalEmail(username);
       const {
         error
       } = await signIn(internalEmail, password);
@@ -190,13 +221,16 @@ export default function Auth() {
               <div className="relative">
                 <User className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input id="username" type="text" placeholder="שם משתמש" value={username} onChange={e => {
-                setUsername(e.target.value.toLowerCase());
-                setErrors({
-                  ...errors,
-                  username: undefined
-                });
-              }} className="pr-10" dir="ltr" />
+                  // Trim on paste/input but allow typing
+                  const value = e.target.value;
+                  setUsername(value.toLowerCase());
+                  setErrors({
+                    ...errors,
+                    username: undefined
+                  });
+                }} className="pr-10" dir="ltr" />
               </div>
+              <p className="text-xs text-muted-foreground">הקלד שם משתמש בלבד, ללא רווחים</p>
               {errors.username && <p className="text-sm text-destructive">{errors.username}</p>}
             </div>
 
