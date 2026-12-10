@@ -1,73 +1,163 @@
-# Welcome to your Lovable project
+# StemC
 
-## Project info
+האתר StemC – בית ספר קיסריה הוא מערכת לימודית דיגיטלית לתלמידים ולמורים:
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+תלמידים נכנסים עם משתמש אישי, רואים נושאי לימוד ומגישים משימות.
 
-## How can I edit this code?
+מורים ומנהלים נכנסים למערכת ניהול תוצרים, בודקים הגשות, כותבים הערות ונותנים ציונים.
 
-There are several ways of editing your application.
+לכל משתמש יש הרשאה מוגדרת (תלמיד / מורה / מנהל).
 
-**Use Lovable**
+המערכת מחוברת ל־Supabase לניהול משתמשים, מסד נתונים והרשאות.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+בשלב הראשון נבנה שלד מאובטח: התחברות, הרשאות, ניתוב לפי תפקיד ומסכים בסיסיים. מחוברת ל־Supabase לניהול משתמשים, מסד נתונים והרשאות.
 
-Changes made via Lovable will be committed automatically to this repo.
+בשלב הראשון נבנה שלד מאובטח: התחברות, הרשאות, ניתוב לפי תפקיד ומסכים בסיסיים.
 
-**Use your preferred IDE**
+🔹 שלב 1 – שלד מערכת + Authentication + הרשאות
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+📌 את הפרומפט הבא שולחים עכשיו ל-Lovable, בלי להוסיף כלום.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+🟦 פרומפט שלב 1 (להדבקה ב-Lovable)
 
-Follow these steps:
+בנה אתר Web רספונסיבי (Mobile-First) בשם:
+“StemC – בית ספר קיסריה”,
+כולו בעברית (RTL), מחובר ל-Supabase.
+
+מטרה בשלב זה
+
+לבנות שלד מערכת עובד ומאובטח הכולל:
+
+התחברות משתמשים
+
+ניהול תפקידים
+
+ניתוב לפי הרשאה
+
+מסכים ריקים (Skeleton) להמשך פיתוח
+
+אין לממש עדיין משימות, קבצים או תכנים לימודיים.
+
+🔐 Authentication (חובה)
+
+להשתמש ב-Supabase Auth עם:
+
+Email + Password
+
+לכל משתמש user_id קבוע (UUID).
+
+אין להסתמך על שם משתמש כמפתח.
+
+לאפשר:
+
+איפוס סיסמה
+
+החלפת סיסמה
+
+🗄️ Database – משתמשים והרשאות
+
+ליצור טבלת profiles עם:
+
+user_id (FK ל-auth.users)
+
+role – אחד מהבאים:
+
+admin
+
+teacher
+
+student
+
+is_active (boolean)
+
+🔒 אבטחה (RLS – חובה)
+
+להפעיל Row Level Security.
+
+משתמש לא פעיל (is_active = false) לא יכול לגשת למערכת.
+
+אין לאפשר גישה למסכים לפי UI בלבד – רק לפי הרשאות מה-DB.
+
+🧭 ניתוב אחרי התחברות
+
+משתמש עם role = student ← דף פלייליסט נושאים (ריק בשלב זה)
+
+משתמש עם role = teacher או admin ← דף תוצרים / ניהול (ריק בשלב זה)
+
+🏠 מסכים שיש לבנות (שלד בלבד)
+
+דף פתיחה / התחברות
+
+כותרת:
+StemC – בית ספר קיסריה
+
+שדות:
+
+אימייל
+
+סיסמה
+
+כפתור התחברות
+
+קישור “שכחתי סיסמה”
+
+דף פלייליסט נושאים (Student)
+
+כותרת בלבד
+
+טקסט:
+“שלב זה – מסך שלד, תוכן יתווסף בהמשך”
+
+דף תוצרים / ניהול (Teacher / Admin)
+
+כותרת בלבד
+
+טקסט:
+“שלב זה – מסך שלד, תוכן יתווסף בהמשך”
+
+🎨 עיצוב בסיסי
+
+תמיכה מלאה ב-RTL
+
+עיצוב נקי, בהיר או כהה (לא קריטי בשלב זה)
+
+מבנה רספונסיבי למובייל
+
+✅ מה נחשב הצלחה לשלב 1
+
+לאחר הבנייה, צריך להתקיים:
+
+ניתן ליצור משתמשים ב-Supabase
+
+התחברות עובדת
+
+ניתוב נכון לפי role
+
+משתמש תלמיד לא יכול להגיע לדף מורה
+
+משתמש מורה לא יכול להגיע לדף תלמיד
+
+RLS פעיל
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://stemc-connect.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/637f7f93-c43e-4d96-87b5-601275b7097a).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
